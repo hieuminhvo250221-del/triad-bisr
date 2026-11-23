@@ -161,3 +161,47 @@ Thứ tự làm việc:
 - Pha 3 đặc tả kiến trúc: BIRA hai lượt theo từng phân vùng (bộ lưu lỗi chỉ cỡ một phân vùng), bảng lái
   cột P x S, cấu hình P = 1 là trường hợp cơ sở.
 - Pha 4-8 như cũ, thêm: bảng phân vùng (tham số P), bộ tham lam để so PPA, baseline autoMBIST.
+
+## 10. Kế hoạch nâng cấp (duyệt ngày 2026-11-23): bằng chứng trước, rồi mở rộng
+
+Căn cứ: `docs/08_prior_art_survey.md` (khảo sát trước khi làm) và `docs/claims.yaml` (sổ tuyên bố).
+Mục này thay cho phát biểu đóng góp ở mục 8 và 9.
+
+**Kết quả khảo sát.** Các hướng mở rộng A (nhiều bộ nhớ), B (sửa khi vận hành), C (SoC RISC-V) và cả ý
+tưởng "ngân sách ECC do người dùng đặt" đều đã có công trình, sản phẩm hoặc bằng sáng chế. Vì vậy tuyên bố
+được chia ba mức:
+
+- **Mức 1 – nhận là mới, hẹp, có chứng minh:** (a) chặn trên bộ lưu lỗi `R + S(R+K) + K` và tính chặt;
+  (b) bộ giải chính xác (rẽ nhánh + mua lại), đa thức khi S cố định, các kết quả NP-đầy đủ; (c) quy hoạch
+  động chính xác chung cho phân vùng và bộ nhớ với từ dự phòng gộp và ngân sách K toàn cục.
+- **Mức 2 – đóng góp kỹ thuật có số đo:** hiện thực mở RTL-to-GDS trên macro thật, hệ nhiều bộ nhớ chia
+  chi phí, sign-off, không gian thiết kế cùng diện tích, chứng minh kiểm bằng máy.
+- **Mức 3 – tái hiện/tích hợp, không nhận mới:** ý tưởng ngân sách K, cơ chế phân vùng, sửa khi vận hành,
+  SoC RISC-V, baseline kiểu EBISR.
+
+**Quyết định của người dùng.** Làm gói A + B (bản đầy đủ) + C (trình diễn) + F + G; chứng minh viết tay,
+kiểm bằng máy và hình thức hoá bằng Lean 4; không có toàn văn các bài IEEE nên mọi so sánh ghi rõ "dựa
+trên tóm tắt"; hỗn hợp lỗi `kang_*` (không tìm thấy nguồn) bị loại khỏi bảng chính, thay bằng Öhler d1–d3.
+
+**Các pha** (mỗi pha kết thúc bằng cập nhật `docs/STATUS.md`, `docs/claims.yaml`, dữ liệu web và commit):
+
+| Pha | Nội dung | Tiêu chí xong |
+|---|---|---|
+| 0 | Khảo sát, sổ tuyên bố, sửa related work của paper và web | `python tools/check_claims.py` sạch |
+| 1 | Bằng chứng trên thiết kế hiện tại: hỗn hợp lỗi đã xác minh, khoảng tin cậy, oracle ILP độc lập, 4096×39 với 10 000 mẫu, hồi quy Verilator ≥ 10⁵ bản đồ có coverage, test bổ sung, hình thức cho `alloc_dp` và đường lái cột, FIT có trích dẫn | Mọi tuyên bố mức 2 hiện có rời trạng thái `partial` hoặc ghi rõ lý do |
+| 2 | Lý thuyết đầy đủ + Lean 4 (mốc L1–L5; cổng GL sau L2) | `lake build` không có `sorry` cho các mốc đã nhận |
+| 3 | Tham số hoá RTL (độ rộng địa chỉ, độ rộng mã, ECC (39,32)), pipeline, mục tiêu ≥ 50 MHz cho logic wrapper | Cấu hình cũ khớp từng bit với kết quả pha 1 |
+| 4 | Sign-off bằng LibreLane (cổng GF: số vòng lặp có giới hạn) | Bảng 0/≠0 cho từng hạng mục từ lần chạy có nhật ký |
+| 5 | TRIAD-M: 3 bộ nhớ không đồng nhất, một bộ phân tích, từ dự phòng gộp, K toàn cục | Mô hình vàng + RTL + P&R; diện tích theo số bộ nhớ |
+| 6 | TRIAD-L: ghi nhận lỗi ECC, phân biệt cứng/mềm, scrubbing qua cổng đọc thứ hai, chuyển sang spare, mô hình vòng đời | So bốn chính sách; scoreboard toàn vẹn dữ liệu |
+| 7 | TRIAD-SoC: PicoRV32 + firmware, ba kịch bản mô phỏng | Nhật ký UART trong `results/soc/` |
+| 8 | Paper, slide, web, tài liệu chuẩn bị bảo vệ | `check_claims.py --strict` sạch |
+
+**Cổng tính mới:** chạy lại tìm kiếm có mục tiêu trước pha 5, trước pha 6 và trước bản cuối; ghi vào bảng
+ở mục 5 của `docs/08_prior_art_survey.md`.
+
+**Thứ tự cắt nếu thiếu thời gian:** GDS của SoC → chuyển sang cột dự phòng lúc vận hành → GLS có SDF →
+Lean L5 → Lean L4 → mã (39,32).
+
+**Không được viết:** "đầu tiên kết hợp ECC với dự phòng", "ngân sách ECC lập trình được là mới", "phân
+vùng là mới", "dùng chung bộ phân tích là mới", "sửa khi vận hành là mới", "phân vùng luôn tốt hơn".

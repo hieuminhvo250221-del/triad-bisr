@@ -127,3 +127,36 @@ def test_defect_geometry():
     for seed in range(50):
         pair = sample(random.Random(seed), geom, 1, {"pair_h": 1.0})
         assert all(m.bit_count() == 1 for m in pair.values())
+
+
+def test_defect_mixes_are_reproducible_and_documented():
+    """Old mixes keep their random streams (published CSVs stay reproducible); new kinds stay in range."""
+    import hashlib
+
+    from triad.defects import LOGICAL, MIXES, PROVENANCE, Geometry, sample, sample_mix
+
+    geom = Geometry(256, 30, 2)
+    digest = hashlib.sha256()
+    for mix in ("cells", "mixed", "lines", "kang_dl", "kang_dh", "date06"):
+        rng = random.Random(f"repro/{mix}")
+        for n in (1, 5, 20):
+            digest.update(repr(sorted(sample(rng, geom, n, MIXES[mix]).items())).encode())
+    assert digest.hexdigest() == "a8d4358963161284e61587c9006e9f60f3f6ebe495aaec5df60dd84eb6361f90"
+    for mix in MIXES:
+        assert abs(sum(MIXES[mix].values()) - 1.0) < 0.01, mix  # rng.choices normalises the weights
+        assert PROVENANCE[mix]["status"] in ("own", "verified", "unverified")
+        rng = random.Random(f"range/{mix}")
+        for _ in range(200):
+            faults = sample_mix(rng, geom, 6, mix)
+            assert faults and all(0 <= w < 256 and 0 < m < 1 << 30 for w, m in faults.items())
+    # logical reading: a horizontal pair stays inside one word, so single-defect maps have one word
+    rng = random.Random(1)
+ 
+    assert LOGICAL == {"date06_logic"}
+    two_bits_one_word = sum(
+        1 for _ in range(400)
+        if (f := sample_mix(rng, geom, 1, "date06_logic")) and len(f) == 1 and next(iter(f.values())).bit_count() == 2)
+    assert two_bits_one_word > 40
+    rng = random.Random(1)
+    assert not any(len(f) == 1 and next(iter(f.values())).bit_count() == 2
+                   for f in (sample_mix(rng, geom, 1, "date06") for _ in range(400)))

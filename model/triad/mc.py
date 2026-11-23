@@ -18,7 +18,7 @@ from pathlib import Path
 
 from .baselines import ALGORITHMS
 from .core import Policy, Resources
-from .defects import MIXES, Geometry, sample
+from .defects import MIXES, Geometry, sample_mix
 from .partitioned import solve_partitioned
 from .solver import solve
 
@@ -44,8 +44,9 @@ def run_task(task: tuple) -> list[dict]:
     acc: dict[tuple[Resources, str], list[int]] = {}
     search: dict[Resources, list[int]] = {}
     for _ in range(trials):
-        faults = sample(rng, geom, n_defects, MIXES[mix_name])
+        faults = sample_mix(rng, geom, n_defects, mix_name)
         two_d: dict[tuple[str, int, int], object] = {}
+        part_cache: dict = {}  # per-partition solver runs, shared by the settings that differ only in K
         for res in settings:
             st: dict = {}
             triad = solve(faults, res, Policy.RELIABILITY_FIRST, st)
@@ -72,7 +73,7 @@ def run_task(task: tuple) -> list[dict]:
                     a[3] += triad.ecc_words
                     a[4] += triad.spares
             for parts in part_list:  # address-partitioned steering (dominates the plain scheme)
-                psol = solve_partitioned(faults, res, geom.words, parts)
+                psol = solve_partitioned(faults, res, geom.words, parts, cache=part_cache)
                 a = acc.setdefault((res, f"triad_p{parts}"), [0, 0, 0, 0, 0])
                 if psol is not None:
                     a[0] += 1

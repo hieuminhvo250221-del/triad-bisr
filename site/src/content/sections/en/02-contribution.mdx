@@ -4,14 +4,18 @@ kicker: "CONTRIBUTION"
 order: 2
 id: contribution
 ---
-Repairing a memory with spare rows and columns is old, and so is combining repair with ECC. This project
-does not claim either idea. The table separates what earlier work already provides from what is added here,
-based on the literature surveyed for the project; full texts of some papers were not available, so the
-right-hand column is a claim about what was found, not a proof of absence.
+Repairing a memory with spare rows and columns is old. So is combining repair with ECC, limiting how much
+of the ECC is spent on hard faults, steering a spare column per row partition, sharing one analyser among
+several memories, and repairing in the field. A literature survey made before extending the project found
+published work, products or patents for each of these. The table lists them next to what the project does
+with each idea.
 
 <DataTable id="prior-art" />
 
-The claim is therefore the combination, implemented and measured: an on-chip allocator that is exact for
-its resource model, treats ECC as a budgeted third resource, steers spare columns per address partition
-from a small table in the wrapper, and is carried through an open RTL-to-GDS flow around a macro that has
-no spare cells of its own.
+What is claimed as new is therefore narrow, and it is the part that comes with proofs: the bound on the
+fault store, the exact minimisation of ECC-reliant words under a word budget, and the exact joint
+allocation across address partitions. Everything else is engineering that is measured (an open RTL-to-GDS
+implementation around a macro with no spare cells of its own) or a reproduction of known techniques. For
+most of the papers only the abstract was available, so "claimed" means "not found in the survey", not a
+proof that nobody did it. The full survey and the register of claims are in the repository
+(`docs/08_prior_art_survey.md`, `docs/claims.yaml`).

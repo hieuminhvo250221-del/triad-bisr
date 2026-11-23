@@ -1,28 +1,34 @@
 # Hand-written tables (text only, no measured numbers). Each cell has an en and a vi string.
 prior-art:
   caption:
-    en: "Prior work and what this project adds"
-    vi: "Công trình trước và phần đề tài bổ sung"
+    en: "Prior work and where this project stands (survey of 23 November 2026, mostly from abstracts)"
+    vi: "Công trình trước và vị trí của đề tài (khảo sát ngày 23/11/2026, phần lớn dựa trên tóm tắt)"
   columns:
     - {en: "Topic", vi: "Chủ đề"}
     - {en: "Already published", vi: "Đã công bố"}
-    - {en: "Added here", vi: "Phần bổ sung"}
+    - {en: "This project", vi: "Đề tài này"}
   rows:
-    - - {en: "Repair analysis with spares and ECC", vi: "Phân tích sửa với dự phòng và ECC"}
-      - {en: "Optimal analysis on the tester for memories with in-memory ECC (Lv et al., IEEE TC 2021); ECC-aware pattern matching (Han et al., IEEE Access 2021)", vi: "Phân tích tối ưu trên máy test cho bộ nhớ có ECC bên trong (Lv và cộng sự, IEEE TC 2021); so khớp mẫu có xét ECC (Han và cộng sự, IEEE Access 2021)"}
-      - {en: "The same joint problem solved exactly on the chip, with a programmable cap K on ECC-reliant words", vi: "Cùng bài toán đồng thời, giải chính xác ngay trên chip, có trần K lập trình được cho số từ phụ thuộc ECC"}
-    - - {en: "On-chip repair that uses ECC", vi: "Sửa trên chip có dùng ECC"}
-      - {en: "ECC first, spares for what is left (EBISR, Lu et al., TVLSI 2016); BIRA with on-chip ECC (Sun et al., ISAS 2011)", vi: "ECC trước, dự phòng cho phần còn lại (EBISR, Lu và cộng sự, TVLSI 2016); BIRA với ECC trên chip (Sun và cộng sự, ISAS 2011)"}
-      - {en: "Spares and ECC allocated together, minimising the words that lose their soft-error protection", vi: "Phân bổ dự phòng và ECC cùng lúc, tối thiểu số từ mất khả năng chống lỗi mềm"}
+    - - {en: "Repair analysis that uses ECC for hard faults", vi: "Phân tích sửa có dùng ECC cho lỗi cứng"}
+      - {en: "ECC first, spares for the rest, on chip (EBISR: Lu et al., ATS 2015, TVLSI 2016); BIRA with on-chip ECC (Sun et al., ISAS 2011); sequencing ECC and BIRA on production bitmaps (Wu et al., ITC 2012); optimal analysis on the tester (Lv et al., IEEE TC 2021); ECC-aware pattern matching (Han et al., IEEE Access 2021)", vi: "ECC trước, dự phòng cho phần còn lại, trên chip (EBISR: Lu và cộng sự, ATS 2015, TVLSI 2016); BIRA với ECC trên chip (Sun và cộng sự, ISAS 2011); sắp thứ tự ECC và BIRA trên bitmap sản xuất (Wu và cộng sự, ITC 2012); phân tích tối ưu trên máy test (Lv và cộng sự, IEEE TC 2021); so khớp mẫu có xét ECC (Han và cộng sự, IEEE Access 2021)"}
+      - {en: "Claimed, narrowly: the number of ECC-reliant words is minimised exactly under a word budget, on the chip, with proofs", vi: "Nhận là mới, phạm vi hẹp: tối thiểu hoá chính xác số từ phụ thuộc ECC dưới một ngân sách theo số từ, ngay trên chip, có chứng minh"}
+    - - {en: "A user-set limit on ECC spent on repair", vi: "Giới hạn do người dùng đặt cho phần ECC dùng để sửa"}
+      - {en: "Post-silicon choice of how much correcting capability goes to yield (Romain et al., ETS 2024; Yun et al., ITC 2026; Tessent MemoryBIST ECC; US 11,430,537); a user-defined number of codewords in flash (Lu, Chao and Miyase, J. Electron. Test. 2026); selective replacement that leaves some defects to the code (IBM, US 4,450,559, 1984)", vi: "Chọn sau khi có silicon bao nhiêu khả năng sửa dành cho yield (Romain và cộng sự, ETS 2024; Yun và cộng sự, ITC 2026; Tessent MemoryBIST ECC; US 11,430,537); số từ mã do người dùng đặt trong flash (Lu, Chao và Miyase, J. Electron. Test. 2026); thay thế có chọn lọc, để một số lỗi cho mã sửa (IBM, US 4,450,559, 1984)"}
+      - {en: "Not claimed. The budget K is this known idea, counted in words", vi: "Không nhận. Ngân sách K chính là ý tưởng đã có này, tính theo số từ"}
     - - {en: "Spare column steered per row partition", vi: "Cột dự phòng lái theo phân vùng hàng"}
-      - {en: "Inside the array, configured by fuses (Rab, Bawa and Touba, DFTS 2009)", vi: "Bên trong mảng nhớ, cấu hình bằng cầu chì (Rab, Bawa và Touba, DFTS 2009)"}
-      - {en: "A soft steering table in the wrapper of an unmodified macro, allocated jointly with spare words and the ECC budget", vi: "Bảng lái mềm ở lớp vỏ của macro nguyên bản, phân bổ chung với từ dự phòng và ngân sách ECC"}
-    - - {en: "Repair around a macro without spares", vi: "Sửa quanh macro không có dự phòng"}
-      - {en: "Commercial wrapper-level repair; autoMBIST (open source, 2-D, heuristic on chip, no ECC)", vi: "Sửa ở lớp vỏ trong công cụ thương mại; autoMBIST (mã nguồn mở, 2D, heuristic trên chip, không ECC)"}
-      - {en: "Not new as such; used here as the setting and as the open baseline", vi: "Không mới; ở đây là bối cảnh và là mốc so sánh mã nguồn mở"}
+      - {en: "Inside the array, configured by fuses (Rab, Bawa and Touba, DFTS 2009); a replacement table indexed by part of the address (IBM, US 4,450,559)", vi: "Bên trong mảng nhớ, cấu hình bằng cầu chì (Rab, Bawa và Touba, DFTS 2009); bảng thay thế đánh địa chỉ bằng một phần địa chỉ (IBM, US 4,450,559)"}
+      - {en: "Mechanism not claimed. Claimed: exact joint allocation with spare words and the ECC budget by a dynamic programme, as a soft table in the wrapper of an unmodified macro", vi: "Không nhận cơ chế. Nhận: phân bổ chính xác chung với từ dự phòng và ngân sách ECC bằng quy hoạch động, dưới dạng bảng mềm ở lớp vỏ của macro nguyên bản"}
+    - - {en: "One analyser for several memories, global spares", vi: "Một bộ phân tích cho nhiều bộ nhớ, dự phòng toàn cục"}
+      - {en: "ReBISR (Tseng et al., ITC 2006, TVLSI 2010); shared parallel BISR (ITC 2008); optimal shared BIRA with a test chip (Chen, Li and Tseng, TCAD 2012); Kang et al., TVLSI 2016; global spares (Jeong and Kang, 2010; Bahl, DFT 2007); autoMBIST shared bus", vi: "ReBISR (Tseng và cộng sự, ITC 2006, TVLSI 2010); BISR song song dùng chung (ITC 2008); BIRA tối ưu dùng chung, có chip thử (Chen, Li và Tseng, TCAD 2012); Kang và cộng sự, TVLSI 2016; dự phòng toàn cục (Jeong và Kang, 2010; Bahl, DFT 2007); shared bus của autoMBIST"}
+      - {en: "Planned, as engineering: share the cost of the repair logic. Only the exact pooled allocation under one budget extends the claim above", vi: "Dự kiến làm, là đóng góp kỹ thuật: chia chi phí logic sửa lỗi. Chỉ phần phân bổ gộp chính xác dưới một ngân sách là mở rộng tuyên bố ở trên"}
+    - - {en: "In-field repair combined with ECC", vi: "Sửa khi vận hành kết hợp ECC"}
+      - {en: "Hard faults found by the ECC moved onto unused spares (Su, Yeh and Wu, DFT 2005; Mayuga et al., 2015–2020); online stage of EBISR; patents by IBM (US 7,386,771) and Infineon (US 8,356,212)", vi: "Lỗi cứng do ECC phát hiện được chuyển sang dự phòng còn thừa (Su, Yeh và Wu, DFT 2005; Mayuga và cộng sự, 2015–2020); giai đoạn online của EBISR; bằng sáng chế của IBM (US 7,386,771) và Infineon (US 8,356,212)"}
+      - {en: "Planned, not claimed: an integration under the same objective and budget", vi: "Dự kiến làm, không nhận mới: tích hợp dưới cùng hàm mục tiêu và ngân sách"}
+    - - {en: "Repair around a macro without spares; a CPU running through repaired memory", vi: "Sửa quanh macro không có dự phòng; CPU chạy qua bộ nhớ đã sửa"}
+      - {en: "Commercial wrapper-level repair; autoMBIST (open source, 2-D, heuristic analysers on chip, no ECC, PicoRV32 demonstration)", vi: "Sửa ở lớp vỏ trong công cụ thương mại; autoMBIST (mã nguồn mở, 2D, bộ phân tích heuristic trên chip, không ECC, có trình diễn PicoRV32)"}
+      - {en: "Not claimed; the setting, and the open baseline", vi: "Không nhận; đây là bối cảnh và là mốc so sánh mã nguồn mở"}
     - - {en: "Theory of spare allocation", vi: "Lý thuyết phân bổ dự phòng"}
-      - {en: "NP-completeness (Kuo and Fuchs, 1987); exact algorithms and a tight kernel for constrained bipartite vertex cover (Fernau and Niedermeier, 2001; Jansen, 2016)", vi: "NP-đầy đủ (Kuo và Fuchs, 1987); thuật toán chính xác và nhân chặt cho phủ đỉnh hai phía có ràng buộc (Fernau và Niedermeier, 2001; Jansen, 2016)"}
-      - {en: "The same questions for the version with an ECC budget: hardness, must-repair rules, fault-store bound, polynomial case", vi: "Cùng các câu hỏi đó cho phiên bản có ngân sách ECC: độ khó, luật must-repair, chặn bộ lưu lỗi, trường hợp đa thức"}
+      - {en: "NP-completeness (Kuo and Fuchs, 1987); exact algorithms and a tight kernel for constrained bipartite vertex cover (Fernau and Niedermeier, 2001; Jansen, 2016); partial vertex cover with two budgets on bipartite graphs is NP-hard (Caskurlu et al., 2017); bounded-degree vertex deletion (Fellows et al., 2011)", vi: "NP-đầy đủ (Kuo và Fuchs, 1987); thuật toán chính xác và nhân chặt cho phủ đỉnh hai phía có ràng buộc (Fernau và Niedermeier, 2001; Jansen, 2016); phủ đỉnh một phần hai ngân sách trên đồ thị hai phía là NP-khó (Caskurlu và cộng sự, 2017); xoá đỉnh để bậc bị chặn (Fellows và cộng sự, 2011)"}
+      - {en: "Claimed: the same questions for the version with an ECC budget — hardness, must-repair rules, the fault-store bound R + S(R+K) + K, a polynomial case", vi: "Nhận: cùng các câu hỏi đó cho phiên bản có ngân sách ECC — độ khó, luật must-repair, chặn bộ lưu lỗi R + S(R+K) + K, trường hợp đa thức"}
 
 modules:
   caption:

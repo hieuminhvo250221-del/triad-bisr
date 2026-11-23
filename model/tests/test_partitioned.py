@@ -70,3 +70,27 @@ def test_finer_partitions_never_leave_more_ecc_words():
                 compared += 1
             prev = sol if sol is not None else prev
     assert compared > 1000
+
+
+@pytest.mark.parametrize("policy", list(Policy))
+def test_pruned_and_cached_runs_equal_the_plain_dynamic_programme(policy):
+    """Skipping dominated allowances and sharing solver runs between budgets must not change the optimum."""
+    rng = random.Random(21)
+    geom = Geometry(64, 12, 2)
+    repaired = unrepairable = 0
+    for _ in range(700):
+        faults = sample(rng, geom, rng.randint(1, 14), MIXES[rng.choice(("cells", "mixed", "lines", "oehler_d2"))])
+        rows, cols, parts = rng.randint(0, 4), rng.randint(0, 3), rng.choice((1, 2, 4, 8))
+        cache: dict = {}
+        for budget in (0, 1, 3, 99):
+            res = Resources(rows, cols, budget)
+            ref = solve_partitioned(faults, res, geom.words, parts, policy, prune=False)
+            got = solve_partitioned(faults, res, geom.words, parts, policy, cache=cache)
+            assert (ref is None) == (got is None), (faults, res, parts)
+            if got is None:
+                unrepairable += 1
+            else:
+                assert is_valid_part(faults, geom.words, parts, res, got), (faults, res, parts)
+                assert got.objective(policy) == ref.objective(policy), (faults, res, parts, got, ref)
+                repaired += 1
+    assert repaired > 500 and unrepairable > 100

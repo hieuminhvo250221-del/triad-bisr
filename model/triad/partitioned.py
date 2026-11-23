@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from itertools import combinations, product
 from typing import Optional
 
-from .core import FaultMap, Policy, Resources, col_mask
+from .core import FaultMap, Policy, Resources, Solution, col_mask
 from .solver import solve
 
 UNLIMITED = 1 << 30
@@ -69,17 +69,50 @@ def is_valid_part(faults: FaultMap, n_words: int, parts: int, res: Resources, so
     return ecc is not None and ecc == sol.ecc_words and ecc <= res.ecc_budget
 
 
+EMPTY = Solution(frozenset(), frozenset(), 0)
+
+
+def partition_options(sub: FaultMap, max_rows: int, max_cols: int, prune: bool = True) -> dict[tuple[int, int, int], Solution]:
+    """Repairs of one partition, keyed by (spare words used, columns used, ECC words).
+
+    For every allowance (r, c) the single-partition solver gives the minimum number of ECC words.
+    With `prune`, an allowance is skipped when a repair with E = 0 is already known that fits into
+    it: the skipped result would have E = 0 and no more spares, and the solver run at that smaller
+    usage (visited earlier, rows outer and columns inner) has already produced an option that is
+    no worse in every coordinate.  Dominated options never improve the dynamic programme.
+    """
+    if not sub:
+        return {(0, 0, 0): EMPTY}
+    options: dict[tuple[int, int, int], Solution] = {}
+    zero: list[tuple[int, int]] = []
+    for r in range(max_rows + 1):
+        for c in range(max_cols + 1):
+            if prune and any(r0 <= r and c0 <= c for r0, c0 in zero):
+                continue
+            sol = solve(sub, Resources(r, c, UNLIMITED), Policy.RELIABILITY_FIRST)
+            if sol is None:
+                continue
+            options[(len(sol.rows), len(sol.cols), sol.ecc_words)] = sol
+            if sol.ecc_words == 0:
+                zero.append((len(sol.rows), len(sol.cols)))
+    return options
+
+
 def solve_partitioned(faults: FaultMap, res: Resources, n_words: int, parts: int,
-                      policy: Policy = Policy.RELIABILITY_FIRST) -> Optional[PartSolution]:
+                      policy: Policy = Policy.RELIABILITY_FIRST, cache: Optional[dict] = None,
+                      prune: bool = True) -> Optional[PartSolution]:
+    """Exact allocation.  `cache` (a dict owned by the caller, valid for ONE fault map) lets
+    settings that differ only in the ECC budget share the per-partition solver runs."""
+    key = (parts, res.rows, res.cols, prune)
+    if cache is not None and key in cache:
+        all_options = cache[key]
+    else:
+        all_options = [partition_options(sub, res.rows, res.cols, prune) for sub in split(faults, n_words, parts)]
+        if cache is not None:
+            cache[key] = all_options
     # table[(spare words used, ECC words)] = (column segments used, per-partition solutions)
     table: dict[tuple[int, int], tuple[int, list]] = {(0, 0): (0, [])}
-    for sub in split(faults, n_words, parts):
-        options = {}
-        for r in range(res.rows + 1):
-            for c in range(res.cols + 1):
-                sol = solve(sub, Resources(r, c, UNLIMITED), Policy.RELIABILITY_FIRST)
-                if sol is not None and sol.ecc_words <= res.ecc_budget:
-                    options[(len(sol.rows), len(sol.cols), sol.ecc_words)] = sol
+    for options in all_options:
         new: dict[tuple[int, int], tuple[int, list]] = {}
         for (r0, e0), (c0, chosen) in table.items():
             for (r1, c1, e1), sol in options.items():

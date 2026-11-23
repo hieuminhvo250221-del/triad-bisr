@@ -2,6 +2,11 @@
 
 Read `docs/00_plan.md` (approved plan, contribution claims, gates) and `docs/STATUS.md` (progress log)
 first.  Update `docs/STATUS.md` after every milestone.
+The current plan is section 10 of `docs/00_plan.md` (evidence first, then multi-memory, in-field repair,
+SoC).  What may be claimed is fixed by `docs/08_prior_art_survey.md` and `docs/claims.yaml`: three levels
+(1 new and proved, 2 engineering, 3 reproduction).  Never write that the ECC budget, partitioned steering,
+a shared analyser or in-field repair is new.  Re-run the novelty gate (targeted searches, logged in section
+5 of the survey) before phases 5 and 6 and before the final text.
 
 ## Where things run
 
@@ -95,8 +100,13 @@ python -m pytest -q                         # golden models vs exhaustive search
 bash tb/regress.sh 24                       # cocotb: datapath unit tests + system tests for 3 configurations
 bash tb/mutation_check.sh                   # 10 RTL mutants must all be caught by the directed system test
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
-cd model && python -m triad.mc --preset protocol --mixes kang_dl --trials 10000 --out ../build/proto/x.csv
+cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/x.csv
+python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)
 ```
+
+- Defect mixes: `PROVENANCE` in `model/triad/defects.py` says which are read from the original paper
+  (`date06`, `date06_logic`, `oehler_d1..d3`), which are ours, and which are unverified (`kang_*`: keep
+  out of headline tables).  Changing the sampling of an existing mix breaks the reproducibility test.
 
 - cocotb runs on the apt Icarus 11 (`ICARUS_BIN_DIR=/usr/bin` in `tb/Makefile`): the OSS CAD Suite `vvp`
   embeds its own Python and cannot load the venv.  Verilator 5 from OSS CAD Suite is used for lint.
@@ -113,7 +123,8 @@ cd model && python -m triad.mc --preset protocol --mixes kang_dl --trials 10000 
   `requirements.txt` / `docs/env/ENVIRONMENT.md`.
 - Every number in the paper/slides must come from a script under version control and a file in `results/`.
 - Honest reporting: never claim sign-off results that were not produced by a logged run.
-- Git: commit at milestones, do not push.  Docs for the user are in Vietnamese; code, paper and slides in English.
+- Every claim in paper, slides or site needs an entry in `docs/claims.yaml`; update its status with the evidence.
+- Git: commit at milestones; push only when the user asks.  Docs for the user are in Vietnamese; code, paper and slides in English.
 
 ## Website (site/)
 

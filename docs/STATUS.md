@@ -2,7 +2,31 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-23 — Khảo sát trước khi nâng cấp, sổ tuyên bố, hỗn hợp lỗi đã xác minh (pha 0, đầu pha 1)
 
+- Người dùng duyệt kế hoạch nâng cấp: A (nhiều bộ nhớ) + B (sửa khi vận hành, bản đầy đủ) + C (SoC, trình
+  diễn) + F (sign-off) + G (lý thuyết, có Lean 4), bằng chứng làm trước. Kế hoạch: mục 10 của `docs/00_plan.md`.
+- Khảo sát (`docs/08_prior_art_survey.md`, khoảng 40 lượt tìm, phần lớn chỉ đọc tóm tắt): A, B, C và ý
+  tưởng "ngân sách ECC do người dùng đặt" **đều đã có** công trình, sản phẩm hoặc bằng sáng chế (Siemens
+  ETS 2024 / ITC 2026 / US 11,430,537; Lu–Chao–Miyase 2026 cho flash; IBM US 4,450,559; ReBISR; Chen 2012;
+  Kang 2016; Jeong 2010; Su 2005; Mayuga 2015–2020; autoMBIST). Ba điểm chưa thấy trùng: chặn trên bộ lưu
+  lỗi, bộ giải chính xác có chứng minh, phân bổ chính xác chung giữa phân vùng/bộ nhớ.
+- Sổ tuyên bố `docs/claims.yaml` (19 mục, ba mức) + `tools/check_claims.py` (kiểm file bằng chứng và khoá
+  trích dẫn). Hiện: 4 `proof`, 4 `measured`, 7 `partial`, 4 `planned`.
+- Paper: viết lại phần công trình liên quan và ba đóng góp theo mức; thêm 38 mục vào `refs.bib` (thông tin
+  thư mục lấy từ Crossref và Google Patents). Web: bảng "prior-art" và mục đóng góp viết lại (Anh/Việt).
+- Hỗn hợp lỗi: thêm `oehler_d1..d3` (bảng 1 của Öhler et al., ETS 2007, đọc từ bản gốc; độ dài line và hình
+  dạng cụm là giả định của ta) và `date06_logic` (DATE 2006 theo ma trận logic như trong bài). `kang_*`
+  không tìm thấy nguồn: gắn nhãn `unverified` trong `PROVENANCE`, loại khỏi bảng chính. Có test bảo đảm
+  dòng ngẫu nhiên của các hỗn hợp cũ không đổi (CSV cũ vẫn tái lập được).
+- Tăng tốc bộ giải phân vùng (bỏ các mức cấp phát bị trội, dùng chung kết quả giữa các K): CSV trùng
+  từng byte với bản cũ trên một lần chạy thử; nhanh hơn khoảng 1,5 lần (256×30) tới 1,6 lần (4096×39).
+- Môi trường: biến `GIT_CONFIG_COUNT` do một ứng dụng khác chèn vào shell làm `git` lỗi
+  ("missing config value GIT_CONFIG_VALUE_0"); chạy git với `GIT_CONFIG_VALUE_0= GIT_CONFIG_VALUE_5=`.
+
+### Đang chạy / việc tiếp theo
+Giao thức 10 000 mẫu cho bốn hỗn hợp mới (nền); rồi khoảng tin cậy, oracle ILP, 4096×39, hồi quy
+Verilator, test bổ sung, hình thức, FIT (pha 1).
 
 ## Baseline, độ tin cậy, paper, website
 

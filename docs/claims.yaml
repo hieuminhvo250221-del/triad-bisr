@@ -1,0 +1,185 @@
+# Claim register of TRIAD-BISR.  Every statement made in the thesis, paper, slides or website must be
+# traceable to an entry here.  Checked by `python tools/check_claims.py` (add --strict for the final gate).
+#
+# level:  1 = claimed as new (narrow, with proof); always worded "to our knowledge, based on the abstracts
+#             of the surveyed work" (docs/08_prior_art_survey.md)
+#         2 = engineering contribution, measured
+#         3 = reproduction / integration of known techniques, not claimed as new
+# status: lean      = mechanised in Lean 4, no sorry
+#         proof     = written proof + machine check on instances (exhaustive or random against a reference)
+#         measured  = number produced by a logged run, file under results/
+#         partial   = evidence exists but with the gap named in `caveats`
+#         planned   = not done yet (evidence may be missing)
+# nearest_prior: keys of paper/refs.bib.
+
+claims:
+  - id: L1-bound
+    level: 1
+    statement: "After the budget-aware must-repair rules, a repairable instance keeps at most R + S(R+K) + K faulty words; the bound is attained for S >= 1 or K >= 1."
+    nearest_prior: [jansen2016, lv2021, kuo1987]
+    evidence: [docs/04_theory.md, model/tests/test_theory.py, model/triad/solver.py]
+    reproduce: "python -m pytest -q model/tests/test_theory.py"
+    status: proof
+    caveats: "Proof not reviewed by a second person; Lean formalisation planned (phase 2, L2). Full text of lv2021 not read."
+
+  - id: L1-exact
+    level: 1
+    statement: "Three-way branching on a conflict word followed by largest-gain-first buy-back returns a repair with the minimum number of ECC-reliant words (or the fewest spares) after at most 3^(R+S) leaves; for fixed S the problem is solved in O(W^S |F|)."
+    nearest_prior: [lv2021, fernau2001, chen2003]
+    evidence: [docs/04_theory.md, model/tests/test_solver.py, model/tests/test_theory.py, model/triad/solver.py, model/triad/colenum.py]
+    reproduce: "python -m pytest -q model/tests/test_solver.py model/tests/test_theory.py"
+    status: proof
+    caveats: "Checked against exhaustive search on small instances only; independent ILP oracle and Lean (L3) planned."
+
+  - id: L1-hardness
+    level: 1
+    statement: "Tri-resource repair is NP-complete for every fixed K >= 0, for unbounded K, and for unbounded K with R = 0."
+    nearest_prior: [kuo1987, caskurlu2017, mkrtchyan2020, fellows2011]
+    evidence: [docs/04_theory.md, model/tests/test_theory.py]
+    reproduce: "python -m pytest -q model/tests/test_theory.py -k hardness"
+    status: proof
+    caveats: "Reductions are exercised on random instances; the written proofs of parts (a) and (b) are unreviewed."
+
+  - id: L1-partition
+    level: 1
+    statement: "With spare columns steered per address partition, the optimum is obtained exactly by solving each partition for every number of spare words and combining them with a dynamic programme over the shared spare words and the shared ECC budget."
+    nearest_prior: [rab2009, bond1984patent, jeong2010global]
+    evidence: [docs/04_theory.md, model/tests/test_partitioned.py, model/triad/partitioned.py]
+    reproduce: "python -m pytest -q model/tests/test_partitioned.py"
+    status: proof
+    caveats: "Extension to several heterogeneous memories (Proposition 9) is planned (phase 5)."
+
+  - id: L2-rtl-model
+    level: 2
+    statement: "The RTL allocator reproduces the hardware-faithful golden model (verdict, ECC words, steering table, spare words) for three parameter sets; seeded RTL bugs are detected."
+    nearest_prior: [automb]
+    evidence: [results/verification/summary.yaml, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
+    reproduce: "bash tb/regress.sh 24 && bash tb/mutation_check.sh"
+    status: partial
+    caveats: "Tens of fault maps per configuration; the 10^5-map Verilator regression with coverage is planned (phase 1.5)."
+
+  - id: L2-formal
+    level: 2
+    statement: "The (30,24) code corrects every single and detects every double error (induction); steered columns never reach the user output (bounded)."
+    nearest_prior: [hsiao1970]
+    evidence: [formal/ecc.sby, formal/steer.sby, results/verification/summary.yaml]
+    reproduce: "bash formal/run.sh"
+    status: partial
+    caveats: "Steering property is a bounded proof of depth 11; alloc_dp and the enumerator are not yet proved."
+
+  - id: L2-gds
+    level: 2
+    statement: "The wrapper with the unmodified OpenRAM macro is taken from RTL to GDS with open tools: routing, LVS, setup/hold and the GDS design-rule check (macro abstracted) pass."
+    nearest_prior: [automb, cirimelli2023]
+    evidence: [results/asic/try15, flow/openlane/triad_bisr_top/config.json]
+    reproduce: "ol-flow -design $TRIAD_ROOT/flow/openlane/triad_bisr_top -tag try15 -overwrite"
+    status: partial
+    caveats: "Not sign-off clean: 1 antenna, 200 max-slew pins, 1705 max-fanout violations; macro is black-box IP with a single timing corner; power excludes the macro; gate-level simulation is functional only."
+
+  - id: L2-protocol
+    level: 2
+    statement: "Repair rate, n90 and yield of the exact allocator, its partitioned variants and the baselines on identical fault maps, 10 000 maps per point, 256 x 30 array."
+    nearest_prior: [tseng2006date, oehler2007, cho2016survey]
+    evidence: [results/protocol/protocol_summary.csv, results/protocol/raw, model/triad/mc.py, model/analysis/protocol_report.py]
+    reproduce: "cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/protocol_oehler_d2.csv"
+    status: partial
+    caveats: "Committed results still use the unverified kang_* mixes and lack confidence intervals; re-run with oehler_d1..d3 and date06_logic in progress (phase 1.1, 1.2)."
+
+  - id: L2-large
+    level: 2
+    statement: "The same protocol on a 4096 x 39 array with R = 8."
+    nearest_prior: [cho2016survey]
+    evidence: [results/protocol_large]
+    reproduce: "cd model && python -m triad.mc --preset protocol_large --mixes mixed --trials 1000 --out ../build/proto/protocol_large_mixed.csv"
+    status: partial
+    caveats: "1 000 maps per point instead of 10 000."
+
+  - id: L2-automb
+    level: 2
+    statement: "On identical fault maps the exact solver of autoMBIST and ours agree; its on-chip heuristics are compared with repair with ECC and partitions."
+    nearest_prior: [automb]
+    evidence: [results/automb/automb_compare.csv, model/analysis/automb_compare.py]
+    reproduce: "python model/analysis/automb_compare.py"
+    status: measured
+    caveats: "Decision-level models only; no hardware comparison on the same macro."
+
+  - id: L2-fit
+    level: 2
+    statement: "Each ECC-reliant word adds a fixed DUE rate, so the budget K is a ceiling on the soft-error cost of repair."
+    nearest_prior: [lu2016, han2021, mayuga2016]
+    evidence: [results/reliability/fit_summary.csv, docs/07_reliability.md, model/triad/reliability.py]
+    reproduce: "python model/analysis/fit_report.py"
+    status: partial
+    caveats: "Raw soft-error rate is an assumption (1000 FIT/Mbit); single-bit upsets only."
+
+  - id: L2-area
+    level: 2
+    statement: "Synthesised area of the wrapper against the number of partitions and spare words."
+    nearest_prior: [tseng2010rebisr]
+    evidence: [results/ppa/synth_sweep.csv, flow/yosys/sweep.sh]
+    reproduce: "bash flow/yosys/sweep.sh"
+    status: measured
+    caveats: "Repair logic is about half the macro area for this 1-kbyte memory."
+
+  - id: L2-multimem
+    level: 2
+    statement: "One shared analyser, a pooled set of spare words and a chip-level ECC budget for several heterogeneous memories; area per memory against the number of memories."
+    nearest_prior: [tseng2010rebisr, chen2012bira, kang2016, jeong2010global, bahl2007, kim2025patent, automb]
+    evidence: []
+    reproduce: ""
+    status: planned
+    caveats: "Sharing an analyser and global spares are prior art; only the exact pooled allocation with a budget is level 1 (L1-partition)."
+
+  - id: L2-lean
+    level: 2
+    statement: "The bound and the exactness theorems are mechanised in Lean 4."
+    nearest_prior: [jansen2016]
+    evidence: []
+    reproduce: "cd proofs && lake build"
+    status: planned
+    caveats: "Not claimed as the first formalisation of a redundancy-analysis algorithm; only two searches were made for earlier ones."
+
+  - id: L3-budget-idea
+    level: 3
+    statement: "A user-set limit on how much ECC capability is spent on hard faults."
+    nearest_prior: [romain2024, yun2026, lu2026flash, nadeau2022patent, bond1984patent, racine2025]
+    evidence: [docs/08_prior_art_survey.md]
+    reproduce: ""
+    status: measured
+    caveats: "Prior art; used, not claimed."
+
+  - id: L3-partition-idea
+    level: 3
+    statement: "A spare column that repairs a different bit in each row partition."
+    nearest_prior: [rab2009, bond1984patent]
+    evidence: [docs/08_prior_art_survey.md]
+    reproduce: ""
+    status: measured
+    caveats: "Prior art; here realised as a soft table in the wrapper."
+
+  - id: L3-infield
+    level: 3
+    statement: "In-field promotion of ECC-reliant words to free spares, scrubbing and budget accounting over the lifetime."
+    nearest_prior: [su2005, mayuga2015, mayuga2016, mayuga2020, lu2016, shuma2008patent, oberlaender2013patent]
+    evidence: []
+    reproduce: ""
+    status: planned
+    caveats: "Integration of published techniques under the same objective and budget."
+
+  - id: L3-soc
+    level: 3
+    statement: "A RISC-V core running a program through the self-repaired memory."
+    nearest_prior: [automb]
+    evidence: []
+    reproduce: ""
+    status: planned
+    caveats: "Demonstration; autoMBIST has shown the same with PicoRV32."
+
+  - id: L3-ebisr
+    level: 3
+    statement: "ECC-first baselines in the spirit of EBISR."
+    nearest_prior: [lu2015ats, lu2016]
+    evidence: [model/triad/baselines.py, model/tests/test_solver.py]
+    reproduce: "python -m pytest -q model/tests/test_solver.py"
+    status: partial
+    caveats: "Built from the abstract and secondary descriptions; the full paper was not available."

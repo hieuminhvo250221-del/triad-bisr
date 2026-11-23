@@ -52,27 +52,44 @@ on-chip analysers are usually heuristics. Separately, a single-error-correcting,
 \cite{lu2016,sun2011,lv2021,han2021}. The cost is reliability: a word that spends its correction on a
 hard fault has none left for a soft error.
 
-Neither idea is new, and we claim neither. Lv \emph{et al.} give an optimal repair analysis for
-memories with in-memory ECC, run on the tester \cite{lv2021}; Han \emph{et al.} reduce ECC use in a
-tester-side pattern-matching analysis \cite{han2021}; EBISR applies ECC first and spares to what is
-left, on chip \cite{lu2016}; Sun \emph{et al.} describe a BIRA that exploits on-chip ECC
-\cite{sun2011}. Steering a spare column to different bits in different row partitions was proposed by
-Rab, Bawa and Touba inside the array with fuses \cite{rab2009}. Wrapper-level repair of macros without
-spares exists in commercial tools and in the open-source autoMBIST generator \cite{automb}. These
-statements rest on the literature we surveyed; the full texts of \cite{lv2021,lu2016,han2021} were not
-available to us, so we do not claim that no earlier work overlaps with ours.
+None of the ingredients is new, and we claim none of them.
+\emph{ECC for hard faults.} EBISR applies ECC first and spares to what is left, on chip
+\cite{lu2015ats,lu2016}; Sun \emph{et al.} describe a BIRA that exploits on-chip ECC \cite{sun2011};
+Wu \emph{et al.} sequence ECC and BIRA using production bitmaps \cite{wu2012eemr}; Lv \emph{et al.}
+give an optimal tester-side analysis for memories with in-memory ECC \cite{lv2021}, and Han
+\emph{et al.} a pattern-matching one that spends less ECC \cite{han2021}.
+\emph{A limit on that use.} A commercial flow lets the user decide after silicon how much of the
+correcting capability goes to yield \cite{romain2024,yun2026,racine2025,nadeau2022patent}; a scheme
+for flash lets a user-defined number of codewords spend part of their correction on defects
+\cite{lu2026flash}; and choosing which defects to replace and which to leave to the code goes back to
+\cite{bond1984patent}.
+\emph{Steering.} A spare column that repairs different bits in different row partitions was proposed
+inside the array with fuses \cite{rab2009}; the replacement table of \cite{bond1984patent} is already
+indexed by part of the address.
+\emph{Sharing and wrappers.} One analyser serving several memories
+\cite{tseng2010rebisr,tseng2008shared,chen2012bira,kang2016}, global spares
+\cite{jeong2010global,bahl2007}, and wrapper-level repair of macros without spares, in commercial tools
+and in the open-source autoMBIST generator \cite{automb}, are established.
+\emph{In the field.} Moving hard faults found by the ECC onto unused spares during operation is
+described in \cite{su2005,mayuga2016,mayuga2020}; unused spares have also been used to strengthen the
+code itself \cite{datta2009}.
+For most of these papers we had the abstract but not the full text, so the comparison is with what the
+abstracts state, and we do not claim that no earlier work overlaps with ours.
 
-What we add is the combination, implemented and measured:
+Within that landscape the paper adds the following, in decreasing order of novelty:
 \begin{itemize}
-\item a formulation in which ECC is a third repair resource with a programmable cap $K$ on
-ECC-reliant words, with hardness, must-repair rules, a tight fault-store bound and a polynomial case
-(Section~\ref{sec:theory});
-\item an on-chip allocator that is exact for this model, with spare columns steered per address
-partition from a table in the wrapper of an unmodified macro (Section~\ref{sec:arch});
-\item an evaluation on identical fault maps against exact two-dimensional repair, ECC-first schemes
-and the on-chip analysers of autoMBIST, with the reliability cost in FIT (Section~\ref{sec:eval});
-\item an open RTL-to-GDS implementation in SkyWater 130\,nm with its sign-off status reported as it
-is (Section~\ref{sec:impl}).
+\item \emph{Theory} (Section~\ref{sec:theory}). For repair with spare words, spare columns and at most
+$K$ ECC-reliant words we give NP-completeness for every fixed $K$, must-repair rules, a tight bound of
+$R+S(R+K)+K$ faulty words on the fault store, an exact search, a polynomial algorithm for a fixed
+number of spare columns, and an exact decomposition over address partitions. To our knowledge, the
+bound and the exact minimisation of ECC-reliant words under a word budget have not been stated before.
+\item \emph{Engineering} (Sections~\ref{sec:arch} and~\ref{sec:impl}). An on-chip allocator that is
+exact for this model, with spare columns steered per address partition from a table in the wrapper of
+an unmodified macro, taken through an open RTL-to-GDS flow in SkyWater 130\,nm with its sign-off
+status reported as it is.
+\item \emph{Measurement} (Section~\ref{sec:eval}). A comparison on identical fault maps with exact
+two-dimensional repair, ECC-first schemes and the on-chip analysers of autoMBIST, with the reliability
+cost in FIT.
 \end{itemize}
 
 \section{Budgeted Tri-Resource Repair}\label{sec:theory}
@@ -82,6 +99,11 @@ words replaced by spare words and a set $Y\subseteq B$, $|Y|\le S$, of replaced 
 (i) every word outside $X$ has at most one faulty bit outside $Y$, and (ii) the number $E$ of words
 outside $X$ with exactly one such bit is at most $K$. Condition (i) is what SEC-DED can absorb;
 (ii) is the ECC budget. With $K=0$ this is constrained bipartite vertex cover \cite{kuo1987,fernau2001,chen2003}.
+For $K>0$ it is related to, but different from, two problems in the literature: partial vertex cover
+with two budgets on bipartite graphs bounds the number of uncovered edges and is NP-hard
+\cite{apollonio2014,caskurlu2017,mkrtchyan2020}, and bounded-degree vertex deletion bounds the degree of
+every remaining vertex \cite{fellows2011}. Here the degree bound applies to the word side only, and the
+budget counts the words left with degree one.
 
 \begin{theorem}\label{th:np}
 The problem is NP-complete for every fixed $K\ge 0$, for unbounded $K$, and for unbounded $K$ with

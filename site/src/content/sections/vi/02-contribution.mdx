@@ -4,14 +4,17 @@ kicker: "ĐÓNG GÓP"
 order: 2
 id: contribution
 ---
-Sửa bộ nhớ bằng hàng và cột dự phòng là kỹ thuật cũ, kết hợp sửa lỗi với ECC cũng vậy. Đề tài không nhận
-hai ý tưởng đó là của mình. Bảng dưới tách phần các công trình trước đã có khỏi phần được bổ sung ở đây,
-dựa trên tài liệu đã khảo sát; một số bài chưa có toàn văn, nên cột bên phải là nhận định về những gì tìm
-được, không phải chứng minh rằng chưa ai làm.
+Sửa bộ nhớ bằng hàng và cột dự phòng là kỹ thuật cũ. Kết hợp sửa lỗi với ECC, giới hạn phần ECC dùng cho
+lỗi cứng, lái cột dự phòng theo phân vùng hàng, dùng chung một bộ phân tích cho nhiều bộ nhớ và sửa khi
+đang vận hành cũng vậy. Lượt khảo sát tài liệu làm trước khi mở rộng đề tài đã tìm thấy bài báo, sản phẩm
+hoặc bằng sáng chế cho từng ý tưởng đó. Bảng dưới liệt kê chúng bên cạnh việc đề tài làm gì với mỗi ý tưởng.
 
 <DataTable id="prior-art" />
 
-Vì vậy điều được khẳng định là sự kết hợp, đã hiện thực và đo đạc: một bộ phân bổ trên chip chính xác với
-mô hình tài nguyên của nó, coi ECC là tài nguyên thứ ba có ngân sách, lái cột dự phòng theo phân vùng địa
-chỉ bằng một bảng nhỏ ở lớp vỏ, và được đưa qua luồng RTL-to-GDS mã nguồn mở quanh một macro không có ô
-dự phòng nào bên trong.
+Vì vậy phần được nhận là mới khá hẹp, và đó là phần có chứng minh: chặn trên của bộ lưu lỗi, việc tối
+thiểu hoá chính xác số từ phụ thuộc ECC dưới một ngân sách theo số từ, và phân bổ chính xác chung giữa
+các phân vùng địa chỉ. Mọi thứ còn lại là đóng góp kỹ thuật có số đo (một hiện thực RTL-to-GDS mã nguồn mở
+quanh một macro không có ô dự phòng nào bên trong) hoặc là tái hiện kỹ thuật đã biết. Với phần lớn bài
+báo, đề tài chỉ có tóm tắt, nên "nhận" nghĩa là "không tìm thấy trong lượt khảo sát", không phải chứng
+minh rằng chưa ai làm. Bản khảo sát đầy đủ và sổ tuyên bố nằm trong kho mã
+(`docs/08_prior_art_survey.md`, `docs/claims.yaml`).
