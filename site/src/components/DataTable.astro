@@ -2,6 +2,7 @@
 import { data, get } from "../lib/data";
 import { t, fmt, getLang, dict } from "../i18n";
 import Status from "./Status.astro";
+import { MIXES, HEADLINE_MIX } from "../lib/repairChart";
 
 interface Props {
   id: string;
@@ -128,9 +129,9 @@ function tbl(): Tbl {
         ["triad_rel", "TRIAD, no partitions (exact)"], ["ef_exact_bb", "ECC-first + buy-back"],
         ["exact_2d", "2-D exact, no ECC"], ["esp_2d", "ESP, no ECC"],
       ];
-      const mixes = ["date06", "mixed", "kang_dl", "kang_dh"];
       const rows: Row[] = [];
-      for (const mix of mixes) {
+      let half = 0;
+      for (const mix of MIXES) {
         for (const K of [0, 8]) {
           rows.push({
             cells: [
@@ -138,13 +139,16 @@ function tbl(): Tbl {
               ...algos.map(([algo]): Cell => {
                 const r = data.protocol.summary.find(
                   (x) => x.mix === mix && x.R === 2 && x.S === 2 && x.K === K && x.algo === algo);
-                return { v: r ? fd(r.n90, 1) : "—", cls: "numcol" };
+                if (!r) throw new Error(`n90 table: no row for ${mix} K=${K} ${algo}`);
+                half = Math.max(half, (Number(r.n90_hi) - Number(r.n90_lo)) / 2);
+                return { v: fd(r.n90, 1), cls: "numcol" };
               }),
             ],
           });
         }
       }
       return {
+        note: t("n90Note").replace("{half}", fd(half, 1)),
         caption: t("n90Caption"),
         cols: [`${t("n90Mix")} / ${t("n90K")}`, ...algos.map(([, l]) => l)],
         rows,
@@ -156,7 +160,7 @@ function tbl(): Tbl {
       const amRows = am.rows;
       const cols = ["amb_greedy_word", "amb_deferred_word", "amb_exact_word",
                     "amb_deferred_phys", "amb_exact_phys", "triad_k8", "triad_p16_k0", "triad_p16_k8"];
-      const mixes = ["date06", "mixed", "kang_dl", "kang_dh"].filter((m) =>
+      const mixes = MIXES.filter((m) =>
         Object.keys(amRows).some((k) => k.startsWith(m + ",")));
       const rows: Row[] = [];
       for (const mix of mixes) {
@@ -204,10 +208,10 @@ function tbl(): Tbl {
         ["ef_exact_bb", "ECC-first + buy-back"], ["ef_exact", "ECC-first, no buy-back"],
       ];
       const rows: Row[] = [];
-      for (const d of [4, 8, 12]) {
+      for (const d of [2, 4, 6]) {
         for (const [algo, label] of algos) {
           const r = data.reliability.rows.find(
-            (x) => x.mix === "mixed" && x.R === 2 && x.S === 2 && x.K === 8 &&
+            (x) => x.mix === HEADLINE_MIX && x.R === 2 && x.S === 2 && x.K === 8 &&
                    x.defects === d && x.algo === algo);
           if (!r) continue;
           rows.push({
@@ -221,10 +225,28 @@ function tbl(): Tbl {
           });
         }
       }
+      if (!rows.length) throw new Error(`fit table: no rows for ${HEADLINE_MIX}`);
       return {
-        caption: t("fitCaption"),
+        caption: t("fitCaption").replace("{mix}", HEADLINE_MIX),
         cols: [t("fitDefects"), t("fitAlgo"), t("fitRate"), t("fitEcc"), t("fitPaired"), t("fitDue")],
         rows,
+      };
+    }
+    case "fit-sens": {
+      const sens = data.reliability.sensitivity.filter((x) => x.lifetime_h === 8760 && x.mbu !== 0.05);
+      if (!sens.length) throw new Error("fit-sens: no sensitivity rows");
+      return {
+        caption: t("fitSensCaption"),
+        cols: [t("fitSensRate"), t("fitSensMbu"), t("fitSensClean"), t("fitSensWord"), t("fitSensCeil")],
+        rows: sens.map((x) => ({
+          cells: [
+            { v: fmt(x.fit_per_mbit), cls: "numcol" },
+            { v: `${fd(Number(x.mbu) * 100, 0)} %`, cls: "numcol" },
+            { v: Number(x.clean_memory_due_fit) < 0.0005 ? "< 0.001" : fd(x.clean_memory_due_fit, 3), cls: "numcol" },
+            { v: fd(x.per_word_due_fit, 4), cls: "numcol" },
+            { v: fd(x.k8_ceiling_due_fit, 3), cls: "numcol" },
+          ],
+        })),
       };
     }
     case "ppa-breakdown": {

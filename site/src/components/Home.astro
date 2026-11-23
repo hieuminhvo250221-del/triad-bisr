@@ -1,4 +1,5 @@
 ---
+import { HEADLINE_MIX } from "../lib/repairChart";
 import Base from "../layouts/Base.astro";
 import { getCollection, getEntry, render } from "astro:content";
 import { data, gateResult, get, num } from "../lib/data";
@@ -43,9 +44,9 @@ const rendered = await Promise.all(
 const sum = get("protocol.summary") as typeof data.protocol.summary;
 const find90 = (algo: string) => {
   const r = sum.find(
-    (x) => x.mix === "mixed" && x.R === 2 && x.S === 2 && x.K === 8 && x.algo === algo,
+    (x) => x.mix === HEADLINE_MIX && x.R === 2 && x.S === 2 && x.K === 8 && x.algo === algo,
   );
-  if (!r) throw new Error(`protocol summary: no ${algo} mixed R2 S2 K8 row`);
+  if (!r) throw new Error(`protocol summary: no ${algo} ${HEADLINE_MIX} R2 S2 K8 row`);
   return r.n90;
 };
 const n90 = find90("triad_p16");

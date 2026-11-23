@@ -11,6 +11,10 @@ id: limitations
 - Partitions are tested one at a time, so coupling faults between partitions and address-decoder faults
   only show in the final verification pass, which reports failure instead of re-analysing.
 - Spare words are flip-flops and are assumed fault-free.
-- The defect mixes are assumptions; results are reported per mix because they depend on it.
-- Soft-error rates are assumed, and multi-bit upsets are not modelled.
+- Four of the six defect mixes take their percentages from published papers, but line length and cluster
+  shape are our assumptions. Results are reported per mix because they depend on it.
+- The raw soft-error rate is taken from the literature, not measured on this macro. Upsets that flip two
+  bits of one word enter only as a sensitivity parameter.
 - The ECC-first baselines were built from published descriptions, without the full papers.
+- Most related work was available to us as abstracts only. "Claimed" on this page means "not found in the
+  survey".

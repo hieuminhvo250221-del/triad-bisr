@@ -2,6 +2,40 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-24 — Pha 1 (bằng chứng): hỗn hợp lỗi đã xác minh, khoảng tin cậy, oracle ILP, test có hướng, hình thức
+
+- **Giao thức 10 000 mẫu** chạy lại cho `oehler_d1..d3`, `date06_logic` (cùng `date06`, `mixed`); kết quả ở
+  `results/protocol/`. `protocol_report.py` thêm khoảng Wilson 95 % cho tỉ lệ sửa và khoảng bootstrap 95 %
+  cho n90 (nửa độ rộng: trung vị 0,04, lớn nhất 0,21 khuyết tật). `kang_*` còn trong `results/` nhưng
+  gắn nhãn `unverified` và không còn lên web/paper.
+- **Kết quả đổi so với trước** (R = 2, S = 2): với hỗn hợp Öhler (20 % lỗi cả hàng/cột) lợi ích nhỏ hơn
+  nhiều so với hỗn hợp tự đặt: d2, n90 = 2,4 (2D chính xác) → 3,9 (K = 8) → 4,1 (16 phân vùng, K = 8).
+  Với DATE'06 trên ma trận: 2,8 → 6,6 → 18,7. Bộ tham lam cùng công thức chỉ sửa được 70 % số bộ nhớ mà
+  bộ chính xác sửa được ở `date06_logic`, R = 4, K = 2 (các hỗn hợp khác: từ 94 % trở lên). Con số đầu
+  trang web đổi từ 9,3 (hỗn hợp tự đặt) sang 4,1 (Öhler d2).
+- **Oracle độc lập**: `model/triad/oracle_ilp.py` (quy hoạch nguyên, HiGHS qua scipy, không dùng chung mã
+  với các bộ giải). `model/analysis/oracle_sweep.py`: vét cạn mọi bản đồ lỗi 3×3 và 4×3 với 27 cấu hình
+  tài nguyên, hai chính sách, cộng 100 000 bản đồ ngẫu nhiên (64×12, 256×30; có và không phân vùng):
+  348 832 trường hợp, 0 sai khác (`results/verification/oracle_sweep.csv`).
+- **FIT**: mức 1000 FIT/Mbit nay có nguồn (Mitra et al., Computer 2005, đọc bản gốc); dải 2079–4658
+  FIT/Mbit cho SRAM bulk 130 nm lấy từ bảng 1 của Autran et al. 2015 **qua đoạn trích của công cụ tìm
+  kiếm, chưa mở được PDF**. Thêm tham số upset kép trong cùng từ và bảng độ nhạy
+  (`results/reliability/fit_sensitivity.csv`). Nếu 1 % upset lật hai bit cùng từ thì các từ sạch đã góp
+  0,077 FIT, lớn hơn 5 từ phụ thuộc ECC: K chặn phần cộng thêm, không chặn tốc độ lỗi của cả bộ nhớ.
+- **Test có hướng mới** (cocotb, 10/10 ở cả ba cấu hình): SA0 và SA1 trong cùng một từ, biên ngân sách K,
+  lỗi mềm sau khi sửa (từ sạch, từ phụ thuộc ECC khi lỗi cứng đang kích hoạt và khi bị che). Thêm 3 đột
+  biến: 16/16 bị phát hiện.
+- **Hình thức**: `formal/roundtrip.sby` chứng minh bằng k-quy nạp (không chặn độ sâu, từ trạng thái bất
+  kỳ) rằng một từ ghi qua lái cột + ECC, hoặc qua từ dự phòng, đọc lại đúng; phạm vi: một từ, PBITS = 1,
+  R = 1. `formal/dp.sby` kiểm `alloc_dp` với mọi đầu vào: tối ưu và các lựa chọn ghi lại đạt đúng tối ưu;
+  đạt ở 4 phân vùng (R = 2, R = 4) và 8 phân vùng (R = 2); 16 phân vùng (cấu hình của layout) đang chạy. `steer.sby` cũ (lưu lượng tự do) vẫn
+  chỉ tới độ sâu 11.
+- Mô hình: 108 test đạt. Sổ tuyên bố: 4 `proof`, 5 `measured`, 6 `partial`, 4 `planned`.
+- Paper: phần Evaluation đang viết lại để lấy số qua script; chờ kết quả autoMBIST, chưa commit.
+- Đang chạy nền: 4096×39 với 10 000 mẫu (oehler_d2, mixed, date06_logic; dải khuyết tật rút còn 2–32);
+  so sánh autoMBIST trên các hỗn hợp mới.
+- Chưa làm trong pha 1: hồi quy Verilator 10^5 bản đồ (1.5). Lean 4 chưa cài.
+
 ## 2026-11-23 — Khảo sát trước khi nâng cấp, sổ tuyên bố, hỗn hợp lỗi đã xác minh (pha 0, đầu pha 1)
 
 - Người dùng duyệt kế hoạch nâng cấp: A (nhiều bộ nhớ) + B (sửa khi vận hành, bản đầy đủ) + C (SoC, trình

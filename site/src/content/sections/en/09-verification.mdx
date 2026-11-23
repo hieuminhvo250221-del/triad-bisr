@@ -12,6 +12,9 @@ word through the user port.
 
 <DataTable id="gates" />
 
-Two entries are marked open on purpose. The formal proof of the steering datapath is bounded at 11
-cycles; deeper bounds did not finish. The gate-level simulation of the routed netlist is functional,
+The allocators are also compared with an integer-programming formulation that shares no code with them.
+Two formal results are unbounded: the code, and a word written through steering, ECC or a spare word
+reading back from any starting state. The dynamic programme is checked for every input at the sizes
+listed. Two entries are marked open on purpose. Free-form traffic on the steering datapath is checked to
+11 cycles only. The gate-level simulation of the routed netlist is functional,
 without back-annotated delays.

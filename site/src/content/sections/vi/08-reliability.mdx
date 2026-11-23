@@ -4,15 +4,26 @@ kicker: "ĐỘ TIN CẬY"
 order: 8
 id: reliability
 ---
-Một từ dựa vào ECC cho lỗi cứng sẽ không còn gì để chống lỗi mềm: một upset ở 29 bit còn lại trở thành
-lỗi không sửa được, có phát hiện. Mô hình chỉ tính upset đơn bit và giả định 1000 FIT mỗi megabit, vì
-chưa có số đo lỗi mềm cho macro này; kết quả tỉ lệ theo giả định đó.
+Một từ dựa vào ECC cho lỗi cứng thì không còn gì cho lỗi mềm: một upset ở 29 bit còn lại trở thành lỗi
+không sửa được, chỉ phát hiện được. Chưa có số đo lỗi mềm nào cho macro này. Mức danh định 1000 FIT mỗi
+megabit là giá trị trung bình cho SRAM do Mitra và cộng sự báo cáo (IEEE Computer, 2005); phép đo thời
+gian thực trên SRAM bulk 130 nm của Autran và cộng sự (Microelectronics Reliability, 2015) cho
+2079 FIT/Mbit dưới lòng đất và 4658 FIT/Mbit trên núi cao. Kết quả tỉ lệ với mức này, nên bảng thứ hai
+quét nó.
 
 <DataTable id="fit-constants" />
 
 <DataTable id="fit" />
 
 Chi phí tuyến tính theo số từ phụ thuộc ECC, nên ngân sách K là trần cứng của nó. Trên cùng các die, bộ
-phân bổ đồng thời dùng ít từ ECC hơn nhiều so với sơ đồ ECC-trước khi ít khuyết tật, và lái cột theo phân
-vùng giảm con số này thêm nữa. Các baseline ECC-trước dựng theo mô tả đã công bố của EBISR ở mức đại ý,
-chưa đối chiếu toàn văn bài báo.
+phân bổ đồng thời dùng ít từ ECC hơn nhiều so với sơ đồ ECC-trước không mua lại, và lái cột theo phân vùng
+giảm thêm con số đó. Các baseline ECC-trước dựng theo mô tả đã công bố của EBISR ở mức khái quát, chưa
+đối chiếu toàn văn bài báo.
+
+<DataTable id="fit-sens" />
+
+Mô hình danh định chỉ tính upset một bit. Macro xen kẽ hai từ trên một hàng vật lý, nên hai ô của một
+upset kép theo chiều ngang thuộc hai từ khác nhau; chỉ upset rộng hơn thế mới lật được hai bit của cùng
+một từ. Nếu một phần nhỏ upset làm được điều đó thì các từ sạch sẽ chi phối tốc độ lỗi phát hiện được của
+cả bộ nhớ, như bảng quét cho thấy. Vì vậy ngân sách K chặn phần mà việc sửa bằng ECC cộng thêm, không
+phải tốc độ lỗi của cả bộ nhớ.

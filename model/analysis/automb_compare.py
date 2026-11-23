@@ -24,14 +24,14 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from triad.core import Policy, Resources
-from triad.defects import MIXES, Geometry, sample
+from triad.defects import Geometry, sample_mix
 from triad.partitioned import solve_partitioned
 from triad.solver import solve
 
 GEOM = (256, 30, 2)
 R, S = 2, 2
 SEED = 20261122          # the seed of triad.mc
-MIX_NAMES = ("kang_dl", "kang_dh", "date06", "mixed")
+MIX_NAMES = ("oehler_d1", "oehler_d2", "oehler_d3", "date06_logic", "date06", "mixed")
 DEFECTS = range(1, 21)
 COLS = ["amb_greedy_word", "amb_deferred_word", "amb_exact_word", "amb_greedy_phys", "amb_deferred_phys",
         "amb_exact_phys", "exact_2d", "triad_k8", "triad_p16_k0", "triad_p16_k8"]
@@ -52,7 +52,7 @@ def run(task):
     pol = random.Random(f"polarity/{SEED}/{mix}/{n}")
     acc = dict.fromkeys(COLS, 0)
     for _ in range(trials):
-        faults = sample(rng, geom, n, MIXES[mix])
+        faults = sample_mix(rng, geom, n, mix)
         cells = {(w, b) for w, m in faults.items() for b in range(geom.bits) if m >> b & 1}
         stuck = {c: pol.getrandbits(1) for c in sorted(cells)}
         events = march_c_events(stuck, geom.words)

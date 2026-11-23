@@ -14,14 +14,18 @@ CFG = HwConfig(pbits=PBITS, rows=R)
 GEOM = Geometry(256, 32, 2)  # all 32 physical bits, so the spare columns can be faulty too
 
 
-async def bist(dut, raw, budget, rng, reset=True):
-    """Inject `raw` as stuck-at faults (random polarity), run self-repair, return the status.
+async def bist(dut, raw, budget, rng, reset=True, sa0=None):
+    """Inject `raw` as stuck-at faults, run self-repair, return the status.
 
+    Polarity is random unless `sa0` gives, per address, the mask of faulty bits that are stuck at 0
+    (the other faulty bits of that address are then stuck at 1).
     With reset=False the previous state is left in place: the controller is expected to clear
     the repair configuration itself (cfg_clear) when the new run starts."""
     for a in range(256):
         m = raw.get(a, 0)
         pol = rng.getrandbits(32)
+        if sa0 is not None and a in sa0:
+            pol = sa0[a]
         dut.dut.u_sram.sa0[a].value = m & pol
         dut.dut.u_sram.sa1[a].value = m & ~pol
     for name in ("bist_start", "req_en", "req_we", "req_addr", "req_wdata", "sig_shift", "sig_in"):
@@ -70,10 +74,10 @@ async def user_check(dut, rng, ecc_words):
     return bad
 
 
-async def compare(dut, raw, budget, rng):
+async def compare(dut, raw, budget, rng, sa0=None):
     ref = allocate(raw, CFG, budget)
     assert check(raw, CFG, budget, ref)
-    got = await bist(dut, raw, budget, rng)
+    got = await bist(dut, raw, budget, rng, sa0=sa0)
     tag = f"faulty words={len(raw)} K={budget} model={ref.repairable}/{ref.ecc_words} rtl={got}"
     if not raw:
         assert got["passed"] == 1 and got["code"] == 0, tag
@@ -228,6 +232,94 @@ async def user_port_ignored_while_busy(dut):
     assert repair_state(dut) == (ref.steer, ref.spare_words)
 
 
+async def write_word(dut, addr, data):
+    dut.req_en.value, dut.req_we.value, dut.req_addr.value, dut.req_wdata.value = 1, 1, addr, data
+    await FallingEdge(dut.clk)
+    dut.req_en.value, dut.req_we.value = 0, 0
+    await FallingEdge(dut.clk)          # the macro model has stored the word by now
+
+
+async def read_word(dut, addr):
+    dut.req_en.value, dut.req_we.value, dut.req_addr.value = 1, 0, addr
+    await FallingEdge(dut.clk)
+    dut.req_en.value = 0
+    await FallingEdge(dut.clk)
+    assert dut.rvalid.value == 1
+    return int(dut.rdata.value), int(dut.rd_ce.value), int(dut.rd_ue.value)
+
+
+def flip(dut, addr, mask):
+    """Soft error: flip stored bits of the macro model behind the wrapper's back."""
+    cell = dut.dut.u_sram.mem[addr]
+    cell.value = int(cell.value) ^ mask
+
+
+@cocotb.test()
+async def opposite_polarity_in_one_word(dut):
+    """Stuck-at-0 and stuck-at-1 cells in one word: every read exposes only one of them (the test escape
+    described in US 11,430,537).  The analyser must accumulate both, or it would leave the word to ECC."""
+    rng = random.Random(12)
+    cases = [
+        ({40: 1 << 3 | 1 << 9}, {40: 1 << 3}),
+        ({40: 1 << 3 | 1 << 9 | 1 << 20}, {40: 1 << 3 | 1 << 20}),
+        ({40: 1 << 3 | 1 << 9, 41: 1 << 9 | 1 << 14, 42: 1 << 3 | 1 << 14}, {40: 1 << 3, 41: 1 << 14, 42: 1 << 3}),
+        ({40: 1 << 3 | 1 << 30}, {40: 1 << 30}),     # the second cell is in spare column 0
+    ]
+    repairable = 0
+    for raw, sa0 in cases:
+        for budget in (0, 1):
+            repairable += await compare(dut, raw, budget, rng, sa0=sa0)
+    assert repairable >= 4
+
+
+@cocotb.test()
+async def budget_boundary(dut):
+    """E ECC-reliant words are accepted with K = E and refused with K = E - 1."""
+    rng = random.Random(13)
+    raw = {16 + i: 1 << (i + 1) for i in range(R + 5)}   # one partition, a different column in every word
+    ref = allocate(raw, CFG, 31)
+    assert ref.repairable and ref.ecc_words == 3          # 2 columns steered, R spare words, 3 words left
+    assert not await compare(dut, raw, 2, rng)
+    assert await compare(dut, raw, 3, rng)
+
+
+@cocotb.test()
+async def soft_errors_after_repair(dut):
+    """Bit flips in stored data: corrected in a clean word, detected when two accumulate, and only
+    detected (not corrected) when one hits a word whose correction is spent on an active hard fault."""
+    rng = random.Random(14)
+    raw = {16 + i: 1 << (i + 1) for i in range(R + 3)}    # leaves exactly one word on ECC
+    ref = allocate(raw, CFG, 1)
+    assert ref.repairable and ref.ecc_words == 1
+    got = await bist(dut, raw, 1, rng, sa0=dict(raw))      # every faulty cell is stuck at 0
+    assert got["passed"] == 1 and got["ecc"] == 1, got
+    (victim,) = [w for w, m in raw.items() if w not in ref.spare_words
+                 and effective(m, ref.steer[w // CFG.win], CFG.code_bits)]
+    col = raw[victim].bit_length() - 1                     # its remaining stuck-at-0 column: a data bit
+    ones = 0xFFFFFF
+
+    await write_word(dut, victim, ones)                    # stored 1 on a stuck-at-0 cell: fault active
+    assert await read_word(dut, victim) == (ones, 1, 0)
+    flip(dut, victim, 1 << 23)                             # one soft error on top
+    _, _, ue = await read_word(dut, victim)
+    assert ue == 1                                         # detected, not correctable: the cost of repair by ECC
+
+    masked = ones & ~(1 << col)
+    await write_word(dut, victim, masked)                  # stored 0 on a stuck-at-0 cell: fault masked
+    assert await read_word(dut, victim) == (masked, 0, 0)
+    flip(dut, victim, 1 << 23)
+    assert await read_word(dut, victim) == (masked, 1, 0)  # the same soft error is now corrected
+
+    clean, data = 200, rng.getrandbits(24)                 # a word without hard faults
+    await write_word(dut, clean, data)
+    assert await read_word(dut, clean) == (data, 0, 0)
+    flip(dut, clean, 1 << 5)
+    assert await read_word(dut, clean) == (data, 1, 0)
+    flip(dut, clean, 1 << 27)                              # second flip, in a check bit
+    _, _, ue = await read_word(dut, clean)
+    assert ue == 1
+
+
 @cocotb.test()
 async def directed_cases(dut):
     rng = random.Random(1)
@@ -255,7 +347,7 @@ async def random_defect_maps(dut):
     n = int(os.environ.get("TB_MAPS", "24"))
     repaired = 0
     for _ in range(n):
-        raw = sample(rng, GEOM, rng.randint(1, 24), MIXES[rng.choice(("cells", "mixed", "kang_dl"))])
+        raw = sample(rng, GEOM, rng.randint(1, 24), MIXES[rng.choice(("cells", "mixed", "oehler_d2"))])
         repaired += await compare(dut, raw, rng.choice((0, 2, 8)), rng)
     dut._log.info("random maps: %d repairable, %d not", repaired, n - repaired)
     assert 0 < repaired < n

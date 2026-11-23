@@ -30,6 +30,9 @@ mutate "bitmap overwrites instead of accumulating" alloc_enum.v     's/<= bm\[32
 mutate "verification result ignored"               bisr_ctrl.v      's/pass <= ~m_fail;/pass <= 1'"'"'b1;/' verify_failure
 mutate "signature chain shifts the wrong way"      triad_datapath.v 's/{sig_val\[L-2:0\], sig_in}/{sig_in, sig_val[L-2:0]}/' signature_roundtrip
 mutate "cfg_clear does not clear sw_valid"         triad_datapath.v 's/; sw_valid <= {R{1'"'"'b0}};/; sw_valid <= sw_valid;/' restart_without_reset
+mutate "fault report drops stuck-at-0 cells"       mbist_march.v    's/f_diff <= rraw ^ pat_r;/f_diff <= (rraw ^ pat_r) \& ~pat_r;/' opposite_polarity_in_one_word
+mutate "decoder never flags a double error"        ecc30_24.v       's/assign ue = (|s) \& ~ce;/assign ue = 1'"'"'b0;/' soft_errors_after_repair
+mutate "budget comparison accepts one word more"   bisr_ctrl.v      's/else if (best_total > {1'"'"'b0, cfg_k}) begin/else if (best_total > {1'"'"'b0, cfg_k} + 6'"'"'d1) begin/' budget_boundary
 cp "$keep"/*.v rtl/; rm -rf "$keep"
 echo "mutants not detected: $missed"
 exit "$missed"

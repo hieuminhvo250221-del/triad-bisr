@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Run the SymbiYosys checks: ecc.sby (prove) and steer.sby (BMC). Workdirs and logs go under
-# build/formal/ so the repo directory stays clean. [files] paths in the .sby files resolve
-# relative to this directory (formal/).
+# Run the SymbiYosys checks.  Workdirs and logs go under build/formal/ so the repo directory stays
+# clean.  [files] paths in the .sby files resolve relative to this directory (formal/).
+#   ecc.sby        SEC-DED code: corrects 1, detects 2 errors                          (induction)
+#   roundtrip.sby  repair datapath from an arbitrary state: steering + ECC, spare word (induction)
+#   dp.sby         dynamic programme: optimal and attained, for four (P, R) sizes      (complete bounded check)
+#   steer.sby      free-form traffic on the steering datapath                          (bounded, depth 11)
+# Usage: bash formal/run.sh [file | file:task ...]     (default: all)
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p ../build/formal
 fail=0
-for f in ecc steer; do
-    if sby -f -d "../build/formal/$f" "$f.sby" > "../build/formal/$f.log" 2>&1 \
-        && grep -q "DONE (PASS" "../build/formal/$f.log"; then
-        grep "DONE (PASS" "../build/formal/$f.log" | sed "s/^/$f.sby: /"
-    else
-        echo "$f.sby: FAIL"
-        tail -25 "../build/formal/$f.log"
-        fail=1
-    fi
+[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer
+for it in "$@"; do
+  f="${it%%:*}"; task=""; [ "$it" != "$f" ] && task="${it#*:}"
+  log="../build/formal/$f${task:+_$task}.log"
+  sby -f --prefix "../build/formal/$f" "$f.sby" $task > "$log" 2>&1 </dev/null
+  passes=$(grep -c "DONE (PASS" "$log"); bad=$(grep -c "DONE (\(FAIL\|ERROR\|UNKNOWN\|TIMEOUT\)" "$log")
+  grep "DONE (" "$log" | sed "s/^SBY [0-9: ]*//; s/^/$f.sby: /"
+  if [ "$passes" -eq 0 ] || [ "$bad" -ne 0 ]; then fail=1; tail -15 "$log"; fi
 done
 exit "$fail"

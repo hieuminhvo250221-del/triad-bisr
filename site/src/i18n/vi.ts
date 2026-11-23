@@ -21,7 +21,7 @@ export default {
   defectsLabel: "lỗi",
 
   /* --- hero stats --- */
-  statN90: "khuyết tật mỗi bộ nhớ chịu được ở tỉ lệ sửa 90 % (hỗn hợp mixed, K = 8)",
+  statN90: "khuyết tật mỗi bộ nhớ chịu được ở tỉ lệ sửa 90 %, 16 phân vùng, K = 8 (hỗn hợp d2 của Öhler và cộng sự)",
   statN90Sub: "sửa 2D chính xác, không ECC",
   statMut: "lỗi RTL cố ý chèn vào bị test phát hiện",
   statDie: "die, sky130, một macro OpenRAM",
@@ -95,9 +95,11 @@ export default {
 
   /* --- mix names --- */
   mixNames: {
-    date06: "Hỗn hợp DATE'06: ô, đôi, cụm",
-    kang_dl: "Phần lớn ô, 10 % hàng, 10 % cột",
-    kang_dh: "Ưu thế đường: 45 % ô, 28 % hàng, 27 % cột",
+    oehler_d1: "Öhler và cộng sự d1: 65 % ô, 20 % hàng và cột, 15 % đoạn và cụm",
+    oehler_d2: "Öhler và cộng sự d2: 50 % ô, 20 % hàng và cột, 30 % đoạn và cụm",
+    oehler_d3: "Öhler và cộng sự d3: 20 % ô, 20 % hàng và cột, 60 % đoạn và cụm",
+    date06_logic: "Hỗn hợp DATE'06 trên ma trận từ × bit, như trong bài",
+    date06: "Hỗn hợp DATE'06 trên mảng vật lý (column mux 2)",
     mixed: "Bộ hỗn hợp của ta",
   },
 
@@ -177,6 +179,7 @@ export default {
   ],
 
   n90Caption: "Số khuyết tật mỗi bộ nhớ chịu được ở tỷ lệ sửa 90 %, hai từ và hai cột dự phòng",
+  n90Note: "10.000 bản đồ lỗi mỗi điểm. Khoảng tin cậy 95 % (bootstrap) của mọi ô nằm trong ± {half} khuyết tật. Mọi thuật toán nhận cùng bản đồ.",
   n90Mix: "Hỗn hợp",
   n90K: "K",
 
@@ -203,7 +206,13 @@ export default {
   fitConstRowWord: "Mỗi từ phụ thuộc ECC thêm",
   fitConstRowNoEcc: "Cùng bộ nhớ không ECC",
 
-  fitCaption: "Tỷ lệ sửa, mức dùng ECC và FIT trên cùng bản đồ lỗi (mix = mixed, R = 2, S = 2, K = 8)",
+  fitCaption: "Tỷ lệ sửa, mức dùng ECC và FIT trên cùng bản đồ lỗi (mix = {mix}, R = 2, S = 2, K = 8)",
+  fitSensCaption: "Độ nhạy của mô hình FIT: tốc độ lỗi mềm thô và tỉ lệ upset lật thêm một bit trong cùng từ (không scrub trong một năm)",
+  fitSensRate: "tốc độ thô (FIT/Mbit)",
+  fitSensMbu: "lật kép trong cùng từ",
+  fitSensClean: "bộ nhớ không có từ phụ thuộc ECC (DUE FIT)",
+  fitSensWord: "mỗi từ phụ thuộc ECC thêm (DUE FIT)",
+  fitSensCeil: "trần ở K = 8 (DUE FIT)",
   fitDefects: "lỗi",
   fitAlgo: "Bộ phân bổ",
   fitRate: "tỷ lệ sửa (%)",

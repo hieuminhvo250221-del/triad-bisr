@@ -21,7 +21,7 @@ export default {
   defectsLabel: "defects",
 
   /* --- hero stats --- */
-  statN90: "defects per memory tolerated at 90 % repair rate (mixed defects, K = 8)",
+  statN90: "defects per memory tolerated at 90 % repair rate, 16 partitions, K = 8 (defect mix d2 of Öhler et al.)",
   statN90Sub: "exact 2-D repair without ECC",
   statMut: "injected RTL bugs caught by the tests",
   statDie: "die, sky130, one OpenRAM macro",
@@ -96,9 +96,11 @@ export default {
 
   /* --- mix names --- */
   mixNames: {
-    date06: "DATE'06 mix: cells, pairs, clusters",
-    kang_dl: "Mostly cells, 10 % rows, 10 % columns",
-    kang_dh: "Line-dominated: 45 % cells, 28 % rows, 27 % columns",
+    oehler_d1: "Öhler et al. d1: 65 % cells, 20 % rows and columns, 15 % lines and clusters",
+    oehler_d2: "Öhler et al. d2: 50 % cells, 20 % rows and columns, 30 % lines and clusters",
+    oehler_d3: "Öhler et al. d3: 20 % cells, 20 % rows and columns, 60 % lines and clusters",
+    date06_logic: "DATE'06 mix on the word × bit matrix, as in the paper",
+    date06: "DATE'06 mix on the physical array (column mux 2)",
     mixed: "Our mixed set",
   },
 
@@ -178,6 +180,7 @@ export default {
   ],
 
   n90Caption: "Defects per memory tolerated at a 90 % repair rate, two spare words and two spare columns",
+  n90Note: "10,000 fault maps per point. The 95 % bootstrap interval of every entry is within ± {half} defects. All allocators see the same maps.",
   n90Mix: "Mix",
   n90K: "K",
 
@@ -204,7 +207,13 @@ export default {
   fitConstRowWord: "Each ECC-reliant word adds",
   fitConstRowNoEcc: "Same memory without ECC",
 
-  fitCaption: "Repair rate, ECC use and FIT on the same fault maps (mix = mixed, R = 2, S = 2, K = 8)",
+  fitCaption: "Repair rate, ECC use and FIT on the same fault maps (mix = {mix}, R = 2, S = 2, K = 8)",
+  fitSensCaption: "Sensitivity of the FIT model: raw soft-error rate and share of upsets that flip a second bit of the same word (no scrubbing within a year)",
+  fitSensRate: "raw rate (FIT/Mbit)",
+  fitSensMbu: "same-word double flips",
+  fitSensClean: "memory without ECC-reliant words (DUE FIT)",
+  fitSensWord: "each ECC-reliant word adds (DUE FIT)",
+  fitSensCeil: "ceiling at K = 8 (DUE FIT)",
   fitDefects: "defects",
   fitAlgo: "Allocator",
   fitRate: "repair rate (%)",

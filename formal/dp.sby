@@ -1,0 +1,29 @@
+[tasks]
+p4r2
+p8r2
+p4r4
+p16r2
+
+[options]
+mode bmc
+p4r2: depth 11
+p4r4: depth 11
+p8r2: depth 19
+p16r2: depth 35
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal dp_formal.v
+read -formal alloc_dp.v
+p4r2: chparam -set PBITS 2 -set R 2 dp_formal
+p8r2: chparam -set PBITS 3 -set R 2 dp_formal
+p4r4: chparam -set PBITS 2 -set R 4 dp_formal
+p16r2: chparam -set PBITS 4 -set R 2 dp_formal
+prep -top dp_formal
+flatten
+
+[files]
+dp_formal.v
+../rtl/alloc_dp.v

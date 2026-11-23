@@ -26,10 +26,10 @@ claims:
     level: 1
     statement: "Three-way branching on a conflict word followed by largest-gain-first buy-back returns a repair with the minimum number of ECC-reliant words (or the fewest spares) after at most 3^(R+S) leaves; for fixed S the problem is solved in O(W^S |F|)."
     nearest_prior: [lv2021, fernau2001, chen2003]
-    evidence: [docs/04_theory.md, model/tests/test_solver.py, model/tests/test_theory.py, model/triad/solver.py, model/triad/colenum.py]
+    evidence: [docs/04_theory.md, model/tests/test_solver.py, model/tests/test_theory.py, model/tests/test_oracle.py, model/triad/oracle_ilp.py, results/verification/oracle_sweep.csv, model/triad/solver.py, model/triad/colenum.py]
     reproduce: "python -m pytest -q model/tests/test_solver.py model/tests/test_theory.py"
     status: proof
-    caveats: "Checked against exhaustive search on small instances only; independent ILP oracle and Lean (L3) planned."
+    caveats: "Checked against exhaustive search and against an independent ILP (results/verification/oracle_sweep.csv, 348 832 instances, 0 disagreements); written proof unreviewed, Lean (L3) planned."
 
   - id: L1-hardness
     level: 1
@@ -56,16 +56,16 @@ claims:
     evidence: [results/verification/summary.yaml, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
     reproduce: "bash tb/regress.sh 24 && bash tb/mutation_check.sh"
     status: partial
-    caveats: "Tens of fault maps per configuration; the 10^5-map Verilator regression with coverage is planned (phase 1.5)."
+    caveats: "Tens of fault maps per configuration plus directed tests (opposite polarities in one word, budget boundary, soft errors); the 10^5-map Verilator regression with coverage is planned (phase 1.5)."
 
   - id: L2-formal
     level: 2
-    statement: "The (30,24) code corrects every single and detects every double error (induction); steered columns never reach the user output (bounded)."
+    statement: "The (30,24) code corrects every single and detects every double error (induction); a word written through steering, ECC or a spare word reads back from any starting state (induction); the dynamic programme is optimal for every input at the checked sizes."
     nearest_prior: [hsiao1970]
-    evidence: [formal/ecc.sby, formal/steer.sby, results/verification/summary.yaml]
+    evidence: [formal/ecc.sby, formal/roundtrip.sby, formal/dp.sby, formal/steer.sby, results/verification/summary.yaml]
     reproduce: "bash formal/run.sh"
     status: partial
-    caveats: "Steering property is a bounded proof of depth 11; alloc_dp and the enumerator are not yet proved."
+    caveats: "Round-trip proof is for one word at PBITS=1, R=1; alloc_dp is checked at 4 partitions (R=2, R=4) and 8 partitions (R=2); the layout configuration (16 partitions) is still running; free-form traffic is bounded at depth 11; the enumerator and the controller are not proved."
 
   - id: L2-gds
     level: 2
@@ -82,8 +82,8 @@ claims:
     nearest_prior: [tseng2006date, oehler2007, cho2016survey]
     evidence: [results/protocol/protocol_summary.csv, results/protocol/raw, model/triad/mc.py, model/analysis/protocol_report.py]
     reproduce: "cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/protocol_oehler_d2.csv"
-    status: partial
-    caveats: "Committed results still use the unverified kang_* mixes and lack confidence intervals; re-run with oehler_d1..d3 and date06_logic in progress (phase 1.1, 1.2)."
+    status: measured
+    caveats: "Percentages of four mixes are read from the papers; line length and cluster shape are our assumptions. kang_* rows remain in results/ but are marked unverified and not shown."
 
   - id: L2-large
     level: 2
@@ -110,7 +110,7 @@ claims:
     evidence: [results/reliability/fit_summary.csv, docs/07_reliability.md, model/triad/reliability.py]
     reproduce: "python model/analysis/fit_report.py"
     status: partial
-    caveats: "Raw soft-error rate is an assumption (1000 FIT/Mbit); single-bit upsets only."
+    caveats: "Raw soft-error rate is from the literature (mitra2005, autran2015), not measured on this macro; same-word double upsets are a sensitivity parameter only (results/reliability/fit_sensitivity.csv)."
 
   - id: L2-area
     level: 2

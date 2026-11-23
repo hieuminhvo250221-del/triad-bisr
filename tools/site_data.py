@@ -140,7 +140,17 @@ def protocol_json() -> dict:
         {k: num(v) for k, v in r.items()}
         for r in read_csv(RESULTS / "protocol" / "protocol_summary.csv")
     ]
-    return {"defect_range": list(DEFECT_RANGE), "series": series, "summary": summary}
+    for col in ("provenance", "n90_lo", "n90_hi", "trials"):
+        if any(r.get(col) is None for r in summary):
+            die(f"protocol_summary.csv has no {col} column: re-run model/analysis/protocol_report.py")
+    # where each defect mix comes from: "verified" (read from the paper), "own", or "unverified".
+    # Mixes without a located source stay in results/ for reproducibility but are not shipped to the site.
+    mixes = {r["mix"]: r["provenance"] for r in summary}
+    shown = {m for m, p in mixes.items() if p != "unverified"}
+    series = {k: v for k, v in series.items() if k.split(",")[0] in shown}
+    summary = [r for r in summary if r["mix"] in shown]
+    return {"defect_range": list(DEFECT_RANGE), "series": series, "summary": summary,
+            "mixes": {m: mixes[m] for m in sorted(shown)}}
 
 
 def reliability_json() -> dict:
@@ -167,7 +177,11 @@ def reliability_json() -> dict:
     missing = [k for k, v in const.items() if v is None]
     if missing:
         die(f"fit_constants.txt: could not parse {missing}")
-    return {"rows": rows, "constants": lines, "fit_constants": const}
+    sens = [
+        {k: num(v) for k, v in r.items()}
+        for r in read_csv(RESULTS / "reliability" / "fit_sensitivity.csv")
+    ]
+    return {"rows": rows, "constants": lines, "fit_constants": const, "sensitivity": sens}
 
 
 def automb_json() -> dict:
@@ -215,8 +229,12 @@ def protocol_large_json() -> dict:
         return {"available": False}
     curves: dict[tuple, dict[int, float]] = {}
     trials: set[int] = set()
+    unverified = {r["mix"] for r in read_csv(RESULTS / "protocol" / "protocol_summary.csv")
+                  if r.get("provenance") == "unverified"}
     for f in files:
         for r in read_csv(f):
+            if r["mix"] in unverified:   # no located source: kept in results/, not shown
+                continue
             key = (r["mix"], int(r["R"]), int(r["S"]), int(r["K"]), r["algo"])
             curves.setdefault(key, {})[int(r["defects"])] = int(r["repaired"]) / int(r["trials"])
             trials.add(int(r["trials"]))

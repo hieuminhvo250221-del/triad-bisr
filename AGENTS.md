@@ -98,7 +98,9 @@ tools/setup/92_smoke_orfs.sh       # gcd on sky130hd
 ```bash
 python -m pytest -q                         # golden models vs exhaustive search, theory checks (~90 s)
 bash tb/regress.sh 24                       # cocotb: datapath unit tests + system tests for 3 configurations
-bash tb/mutation_check.sh                   # 10 RTL mutants must all be caught by the directed system test
+bash tb/mutation_check.sh                   # 16 RTL mutants must all be caught by the system tests
+bash formal/run.sh [ecc roundtrip dp steer]  # SymbiYosys; dp:p16r2 and steer take long
+PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
 cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/x.csv
 python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)

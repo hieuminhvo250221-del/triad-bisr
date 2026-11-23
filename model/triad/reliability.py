@@ -9,6 +9,12 @@ Model (single-bit upsets only, independent, rate lam per bit-hour; multi-bit ups
     upset in the other n-1 bits gives a double error:  rate = a * (n-1) * lam   -> detected (DUE)
     and two upsets within T give a triple error:  rate = a * C(n-1,2) * lam^2 * T, of which the
     fraction `triple_error_outcomes()["sdc"]` is miscorrected by the code   -> silent (SDC)
+Multi-bit upsets: `mbu` is the probability that an upset in a word comes with a second flipped bit
+in the SAME word.  With bit interleaving (the macro has a column multiplexer of 2) a two-cell upset
+puts its flips into two different words, so mbu = 0 is the nominal case; mbu > 0 is a sensitivity
+parameter for upsets wider than the interleaving distance.  A same-word double flip is a detected
+error in a clean word (rate n * lam * mbu, linear in lam) and a triple error in an active consumed
+word (mostly miscorrected).
 Rates are returned in FIT (failures per 1e9 device-hours).
 """
 from __future__ import annotations
@@ -35,7 +41,7 @@ def triple_error_outcomes() -> dict[str, float]:
 
 
 def fit(consumed: float, words: int, fit_per_mbit: float, lifetime_h: float, activation: float = 0.5,
-        code_bits: int = ecc.CODE_BITS) -> dict[str, float]:
+        code_bits: int = ecc.CODE_BITS, mbu: float = 0.0) -> dict[str, float]:
     """FIT of the whole memory with `consumed` ECC-consumed words (may be a mean, hence float)."""
     lam = lam_per_bit_hour(fit_per_mbit)
     n = code_bits
@@ -46,6 +52,12 @@ def fit(consumed: float, words: int, fit_per_mbit: float, lifetime_h: float, act
     p_sdc = triple_error_outcomes()["sdc"]
     due = consumed * (used_single + used_pair * (1 - p_sdc) + idle) + (words - consumed) * clean_pair
     sdc = consumed * used_pair * p_sdc
+    if mbu:
+        clean_double = n * lam * mbu                         # same-word double flip in a clean word
+        used_triple = activation * (n - 1) * lam * mbu       # ... on top of an active hard fault
+        idle_double = (1 - activation) * (n - 1) * lam * mbu  # ... while the hard fault is masked
+        due += (words - consumed) * clean_double + consumed * (used_triple * (1 - p_sdc) + idle_double)
+        sdc += consumed * used_triple * p_sdc
     return {"due": due * 1e9, "sdc": sdc * 1e9}
 
 

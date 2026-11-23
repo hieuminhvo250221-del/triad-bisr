@@ -15,7 +15,9 @@ export interface SeriesSpec {
   dash?: string;
 }
 
-export const MIXES = ["date06", "kang_dl", "kang_dh", "mixed"] as const;
+// mixes read from the original papers first, then our own; unverified mixes are not offered
+export const MIXES = ["oehler_d1", "oehler_d2", "oehler_d3", "date06_logic", "date06", "mixed"] as const;
+export const HEADLINE_MIX = "oehler_d2";
 export const RS = [2, 4] as const;
 export const KS = [0, 2, 8] as const;
 export const S_FIXED = 2;
@@ -30,7 +32,7 @@ export const SERIES: SeriesSpec[] = [
   { algo: "exact_2d",    label: "2-D exact, no ECC",             color: "#b9b6aa", width: 1.7 },
 ];
 
-export const DEFAULT_SEL: Sel = { mix: "mixed", r: 2, k: 8 };
+export const DEFAULT_SEL: Sel = { mix: HEADLINE_MIX, r: 2, k: 8 };
 
 const W = 740;
 const H = 400;

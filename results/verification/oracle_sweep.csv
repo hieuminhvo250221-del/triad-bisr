@@ -1,0 +1,13 @@
+part,policy,fault_maps,instances,repairable,disagreements,first_disagreement
+exhaustive 3x3,reliability_first,512,13824,8701,0,
+exhaustive 3x3,spare_saving,512,13824,8701,0,
+exhaustive 4x3,reliability_first,4096,110592,55785,0,
+exhaustive 4x3,spare_saving,4096,110592,55785,0,
+random partitioned 256x30,reliability_first,10000,10000,4172,0,
+random partitioned 256x30,spare_saving,10000,10000,4104,0,
+random partitioned 64x12,reliability_first,10000,10000,5319,0,
+random partitioned 64x12,spare_saving,10000,10000,5374,0,
+random plain 256x30,reliability_first,15000,15000,5474,0,
+random plain 256x30,spare_saving,15000,15000,5452,0,
+random plain 64x12,reliability_first,15000,15000,7706,0,
+random plain 64x12,spare_saving,15000,15000,7790,0,

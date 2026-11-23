@@ -1,0 +1,24 @@
+[tasks]
+steer
+spare
+
+[options]
+mode prove
+depth 10
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal roundtrip_formal.v
+read -formal ecc30_24.v
+read -formal triad_datapath.v
+steer: chparam -set SPARE 0 roundtrip_formal
+spare: chparam -set SPARE 1 roundtrip_formal
+prep -top roundtrip_formal
+flatten
+
+[files]
+roundtrip_formal.v
+../rtl/ecc30_24.v
+../rtl/triad_datapath.v

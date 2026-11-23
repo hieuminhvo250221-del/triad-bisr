@@ -11,6 +11,10 @@ id: limitations
 - Các phân vùng được kiểm tra lần lượt, nên lỗi ghép cặp giữa các phân vùng và lỗi bộ giải mã địa chỉ chỉ
   lộ ra ở lượt kiểm tra cuối, và khi đó mạch báo thất bại chứ không phân tích lại.
 - Từ dự phòng là flip-flop và được coi là không lỗi.
-- Các hỗn hợp khuyết tật là giả định; kết quả được báo theo từng hỗn hợp vì phụ thuộc vào nó.
-- Tỉ lệ lỗi mềm là giả định, và upset nhiều bit chưa được mô hình hoá.
+- Bốn trong sáu hỗn hợp khuyết tật lấy tỉ lệ phần trăm từ bài báo đã công bố, nhưng độ dài đoạn lỗi và
+  hình dạng cụm là giả định của đề tài. Kết quả được báo theo từng hỗn hợp vì phụ thuộc vào nó.
+- Tốc độ lỗi mềm thô lấy từ tài liệu, không đo trên macro này. Upset lật hai bit của cùng một từ chỉ được
+  xét như một tham số độ nhạy.
 - Các baseline ECC-trước được dựng từ mô tả đã công bố, không có toàn văn bài báo.
+- Phần lớn công trình liên quan chỉ có tóm tắt. "Nhận" trên trang này nghĩa là "không tìm thấy trong lượt
+  khảo sát".
