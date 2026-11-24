@@ -10,5 +10,8 @@ K = 0, đây là bài toán phân bổ dự phòng kinh điển.
 
 <DataTable id="theorems" />
 
-Mỗi phát biểu đều được kiểm bằng test so với vét cạn trên các ví dụ nhỏ. Các chứng minh chưa được người
-thứ hai rà soát; riêng chứng minh độ khó cần được đọc với lưu ý đó.
+Mỗi phát biểu đều được kiểm bằng test so với vét cạn trên các ví dụ nhỏ, và đã được hình thức hoá bằng
+Lean 4 (thư mục `lean/` của kho mã; không có `sorry`, chỉ dùng các tiên đề chuẩn). Ba phần nằm ngoài phần
+hình thức hoá: số lá của phép tìm kiếm, bước cuối của lập luận mua lại, và các lớp độ phức tạp (chỉ chứng
+minh tính đúng của các phép quy dẫn). Các chứng minh viết tay chưa được người thứ hai rà soát, và các định
+nghĩa trong Lean chỉ gắn với mô hình Python và RTL thông qua test.

@@ -8,6 +8,7 @@ gates:
   - {id: mutation, name: "Mutation check: injected RTL bugs detected", command: "bash tb/mutation_check.sh", result: "16 of 16", status: ok}
   - {id: mass, name: "Verilator mass regression against the golden model, four configurations, with coverage", command: "bash tb/mass.sh 100000 20000", result: "160,000 fault maps, 0 mismatches; line coverage 146 of 150 points, toggle 5,096 of 5,506 (layout configuration, six backgrounds)", status: ok}
   - {id: lint, name: "Verilator lint, -Wall", command: "verilator --lint-only -Wall", result: "0 warnings", status: ok}
+  - {id: lean, name: "Lean 4: bound, exact allocation, partition theorem and hardness reductions", command: "bash lean/check.sh", result: "19 theorems, no sorry, standard axioms only", status: ok}
   - {id: formal_ecc, name: "Formal: SEC-DED code corrects 1, detects 2 errors", command: "bash formal/run.sh", result: "proved by k-induction", status: ok}
   - {id: oracle, name: "Allocators against an independent integer-programming oracle", command: "python model/analysis/oracle_sweep.py", result: "348,832 instances, 0 disagreements", status: ok}
   - {id: formal_roundtrip, name: "Formal: write then read through steering, ECC and spare word, from any state", command: "bash formal/run.sh roundtrip", result: "proved by k-induction", status: ok}

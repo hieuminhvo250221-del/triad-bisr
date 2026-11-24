@@ -107,6 +107,7 @@ bash formal/run.sh [ecc roundtrip dp steer]  # SymbiYosys; dp:p16r2 and steer ta
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
 cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/x.csv
+bash lean/check.sh                          # Lean: build, no sorry, axiom audit of the 19 main theorems (results/lean/)
 python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)
 ```
 

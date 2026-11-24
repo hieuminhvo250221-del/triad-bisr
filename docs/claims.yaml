@@ -17,37 +17,37 @@ claims:
     level: 1
     statement: "After the budget-aware must-repair rules, a repairable instance keeps at most R + S(R+K) + K faulty words; the bound is attained for S >= 1 or K >= 1."
     nearest_prior: [jansen2016, lv2021, kuo1987]
-    evidence: [docs/04_theory.md, model/tests/test_theory.py, model/triad/solver.py]
+    evidence: [docs/04_theory.md, model/tests/test_theory.py, model/triad/solver.py, lean/Triad/Bound.lean, lean/Triad/Tight.lean, results/lean/axioms.txt]
     reproduce: "python -m pytest -q model/tests/test_theory.py"
-    status: proof
-    caveats: "Proof not reviewed by a second person; Lean formalisation planned (phase 2, L2). Full text of lv2021 not read."
+    status: lean
+    caveats: "Mechanised: must-repair rules, soundness of the reduction steps, the bound and a tight instance (lean/Triad/Bound.lean, Tight.lean). The written proof is not reviewed by a second person. Full text of lv2021 not read."
 
   - id: L1-exact
     level: 1
     statement: "Three-way branching on a conflict word followed by largest-gain-first buy-back returns a repair with the minimum number of ECC-reliant words (or the fewest spares) after at most 3^(R+S) leaves; for fixed S the problem is solved in O(W^S |F|)."
     nearest_prior: [lv2021, fernau2001, chen2003]
-    evidence: [docs/04_theory.md, model/tests/test_solver.py, model/tests/test_theory.py, model/tests/test_oracle.py, model/triad/oracle_ilp.py, results/verification/oracle_sweep.csv, model/triad/solver.py, model/triad/colenum.py]
+    evidence: [docs/04_theory.md, model/tests/test_solver.py, model/tests/test_theory.py, model/tests/test_oracle.py, model/triad/oracle_ilp.py, results/verification/oracle_sweep.csv, model/triad/solver.py, model/triad/colenum.py, lean/Triad/Exact.lean, lean/Triad/Search.lean, results/lean/axioms.txt]
     reproduce: "python -m pytest -q model/tests/test_solver.py model/tests/test_theory.py"
-    status: proof
-    caveats: "Checked against exhaustive search and against an independent ILP (results/verification/oracle_sweep.csv, 348 832 instances, 0 disagreements); written proof unreviewed, Lean (L3) planned."
+    status: lean
+    caveats: "Mechanised: branching lemma, exactness of the column enumeration in decision and optimisation form, completeness of the branching search, the set identity behind the buy-back step. Not mechanised: the 3^(R+S) leaf count and that largest-gain-first maximises an additive gain. Also checked against exhaustive search and an independent ILP (348 832 instances, 0 disagreements)."
 
   - id: L1-hardness
     level: 1
     statement: "Tri-resource repair is NP-complete for every fixed K >= 0, for unbounded K, and for unbounded K with R = 0."
     nearest_prior: [kuo1987, caskurlu2017, mkrtchyan2020, fellows2011]
-    evidence: [docs/04_theory.md, model/tests/test_theory.py]
+    evidence: [docs/04_theory.md, model/tests/test_theory.py, lean/Triad/Hardness.lean, results/lean/axioms.txt]
     reproduce: "python -m pytest -q model/tests/test_theory.py -k hardness"
-    status: proof
-    caveats: "Reductions are exercised on random instances; the written proofs of parts (a) and (b) are unreviewed."
+    status: lean
+    caveats: "Mechanised: each of the three reductions preserves the answer in both directions. Complexity classes are not formalised: polynomial running time of the maps is by inspection, and the NP-hardness of constrained bipartite vertex cover and vertex cover is taken from the literature."
 
   - id: L1-partition
     level: 1
     statement: "With spare columns steered per address partition, the optimum is obtained exactly by solving each partition for every number of spare words and combining them with a dynamic programme over the shared spare words and the shared ECC budget."
     nearest_prior: [rab2009, bond1984patent, jeong2010global]
-    evidence: [docs/04_theory.md, model/tests/test_partitioned.py, model/triad/partitioned.py]
+    evidence: [docs/04_theory.md, model/tests/test_partitioned.py, model/triad/partitioned.py, lean/Triad/Partition.lean, results/lean/axioms.txt]
     reproduce: "python -m pytest -q model/tests/test_partitioned.py"
-    status: proof
-    caveats: "Extension to several heterogeneous memories (Proposition 9) is planned (phase 5)."
+    status: lean
+    caveats: "Mechanised: the decomposition over parts with shared spare words and budget, with a column limit per part (so it also covers several heterogeneous memories). The dynamic programme itself is checked on the RTL by SymbiYosys at 4 and 8 partitions and on the Python model, not in Lean. The multi-memory hardware is planned (phase 5)."
 
   - id: L2-rtl-model
     level: 2
@@ -134,10 +134,10 @@ claims:
     level: 2
     statement: "The bound and the exactness theorems are mechanised in Lean 4."
     nearest_prior: [jansen2016]
-    evidence: []
-    reproduce: "cd proofs && lake build"
-    status: planned
-    caveats: "Not claimed as the first formalisation of a redundancy-analysis algorithm; only two searches were made for earlier ones."
+    evidence: [lean/Triad.lean, lean/check.sh, lean/Audit.lean, results/lean/axioms.txt]
+    reproduce: "bash lean/check.sh"
+    status: measured
+    caveats: "19 theorems, no sorry, axioms propext / Classical.choice / Quot.sound only. Not claimed as the first formalisation of a redundancy-analysis algorithm; only two searches were made for earlier ones. The Lean definitions are not linked to the Python model or the RTL except through tests."
 
   - id: L3-budget-idea
     level: 3

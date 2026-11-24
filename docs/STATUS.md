@@ -2,6 +2,30 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-25 — Pha 2 (lý thuyết + Lean 4): các mốc L1–L5 xong, không có `sorry`
+
+- `lean/` (Lean 4.36.0, Mathlib v4.36.0), 1 421 dòng. `bash lean/check.sh` build, từ chối `sorry` và in tiên đề
+  của 19 định lý chính: chỉ `propext`, `Classical.choice`, `Quot.sound` (`results/lean/axioms.txt`).
+- L1 `Triad/Basic.lean`, `Bound.lean`: định nghĩa bài toán, Bổ đề 2 (must-repair, cả hai dạng K ≥ 1 và K = 0).
+- L2 `Bound.lean`, `Tight.lean`: Định lý 3 — chặn trên R + S(R+K) + K, tính đúng của các bước rút gọn (hai
+  chiều, cho cột và cho từ), và một bộ nhớ đạt đúng chặn trên khi S ≥ 1 hoặc K ≥ 1. Cổng GL: đạt.
+- L3 `Exact.lean`, `Search.lean`: Bổ đề 4, Định lý 7 (dạng quyết định và dạng tối ưu), Định lý 6 (mọi cách
+  sửa đều chứa một lá không xung đột của cây tìm kiếm, với mọi quy tắc chọn xung đột), đẳng thức tập hợp
+  đứng sau Bổ đề 5. **Chưa hình thức hoá:** số lá ≤ 3^(R+S) và bước "lấy lợi ích lớn nhất trước là tối ưu".
+- L4 `Partition.lean`: Mệnh đề 8 với giới hạn cột riêng cho từng phần, nên cũng là phát biểu cần cho nhiều
+  bộ nhớ không đồng nhất (pha 5). Bản thân quy hoạch động vẫn chỉ được kiểm trên RTL (4 và 8 phân vùng).
+- L5 `Hardness.lean`: ba phép quy dẫn của Định lý 1 đúng theo cả hai chiều. **Không hình thức hoá** các lớp
+  độ phức tạp; tính NP-khó của CBVC và Vertex Cover lấy từ tài liệu.
+- Không có gì nối định nghĩa trong Lean với mô hình Python hay RTL ngoài các test.
+- `docs/04_theory.md` mục 8: bảng đối chiếu phát biểu ↔ định lý Lean và các chỗ khác nhau. Sổ tuyên bố:
+  bốn tuyên bố mức 1 chuyển sang `lean`; `L2-lean` sang `measured`. Paper (Limitations) và web (mục Theory)
+  đã sửa câu "chưa ai rà soát".
+- Còn mở của pha 2: người thứ hai rà soát chứng minh viết tay và các phát biểu Lean.
+
+### Việc tiếp theo
+Pha 3: tham số hoá RTL (độ rộng địa chỉ, độ rộng mã, ECC (39,32)), gồm cả cấu hình 4096×39 ở mức RTL;
+pipeline, mục tiêu ≥ 50 MHz.
+
 ## 2026-11-24 — Pha 1 (bằng chứng): hỗn hợp lỗi đã xác minh, khoảng tin cậy, oracle ILP, test có hướng, hình thức
 
 - **Giao thức 10 000 mẫu** chạy lại cho `oehler_d1..d3`, `date06_logic` (cùng `date06`, `mixed`); kết quả ở

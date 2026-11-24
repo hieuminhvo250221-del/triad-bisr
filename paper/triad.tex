@@ -410,7 +410,7 @@ why results are given per mix. The soft-error rate is taken from the literature,
 macro, and upsets that flip two bits of one word enter only as a sensitivity parameter. Spares are
 fault-free in the Monte Carlo study, although the hardware handles faulty spare columns. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
-abstracts only. The proofs have not been reviewed by a second person.
+abstracts only. The theorems of Section~\ref{sec:theory} are mechanised in Lean~4 except for the leaf count of the search and the greedy step of the buy-back; complexity classes are not formalised, only the correctness of the reductions. The written proofs have not been reviewed by a second person, and the Lean definitions are tied to the implementation by tests only.
 
 \section{Conclusion}
 Treating ECC as a budgeted repair resource and steering spare columns per address partition lets a

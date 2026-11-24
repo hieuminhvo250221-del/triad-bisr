@@ -2,7 +2,8 @@
 
 Working notes for the paper (English, plain-text maths). Every statement marked [checked] is exercised
 by `model/tests/test_theory.py`, `test_solver.py` or `test_partitioned.py` against exhaustive search.
-The proofs are complete arguments but have not been reviewed by anyone else yet.
+The proofs are complete arguments; they have not been reviewed by a second person, but the statements
+listed in section 8 are mechanised in Lean 4 (`lean/`, checked by `bash lean/check.sh`).
 
 ## 1. Problem
 
@@ -139,7 +140,50 @@ two. In Monte Carlo the yield loss of greedy is at most 0.40 percentage points (
 
 ## 7. Open points
 
-- Review of the proofs of Theorem 1 (a), (b) by a second person.
+- Review by a second person (the Lean development removes the risk of a wrong step, not of a
+  statement that says something other than intended).
+- Formalise the leaf count of Theorem 6 and the greedy step of Lemma 5.
 - Is the branching base 3 improvable (e.g. words with >= 3 remaining faults give vector (1, 2, 2, 2))?
 - Spare rows that cover a group of words (physical row with column mux): Lemma 5 no longer applies.
 - Compare the search structure with the "hybrid search tree" of Lv et al., IEEE TC 2021 (full text needed).
+
+## 8. Mechanisation in Lean 4
+
+`lean/` is a Lake project (Lean 4.36.0, Mathlib v4.36.0). `bash lean/check.sh` builds it, refuses any
+`sorry`, and prints the axioms of the 19 main theorems: only `propext`, `Classical.choice` and `Quot.sound`
+(log: `results/lean/axioms.txt`). A fault map is a finite set of (word, column) pairs over arbitrary
+types with decidable equality; `IsRepair F R S K X Y` is the definition of section 1.
+
+| Statement here | Lean theorem (namespace `Triad`) | File |
+|---|---|---|
+| Lemma 2 (M1) | `col_must_repair` | `Triad/Bound.lean` |
+| Lemma 2 (M2), K >= 1 and K = 0 | `word_must_repair`, `word_must_repair_zero` | `Triad/Bound.lean` |
+| Rule D and forcing are sound, both directions | `IsRepair.delCol`, `IsRepair.of_delCol`, `IsRepair.delWord`, `IsRepair.of_delWord` | `Triad/Bound.lean` |
+| Theorem 3, bound | `card_words_le_of_cols`, `kernel_bound` | `Triad/Bound.lean` |
+| Theorem 3, tightness for S >= 1 or K >= 1 | `Tight.bound_attained` | `Triad/Tight.lean` |
+| Lemma 4 | `branching` | `Triad/Exact.lean` |
+| Theorem 7, decision and optimisation form | `repairable_iff_enum`, `min_ecc_eq_enum` | `Triad/Exact.lean` |
+| Theorem 6, completeness of the search | `leaf_complete`, `exists_leaf`, `Leaf.card_le` | `Triad/Search.lean` |
+| Lemma 5, what a completion removes | `eccWords_extend`, `ConflictFree.extend` | `Triad/Search.lean` |
+| Proposition 8, with a column limit per part | `prepairable_iff` | `Triad/Partition.lean` |
+| Theorem 1 (a), (b), (c): the reductions are correct | `pad_reduction`, `pend_reduction`, `vc_reduction` | `Triad/Hardness.lean` |
+
+How the Lean statements differ from the text, and what is not mechanised:
+
+- Theorem 3 is stated for an instance on which the column rule does not fire (`kernel_bound`); the
+  iteration to a fixed point is covered by the four soundness theorems, which say that forcing a column or
+  a word and deleting its faults gives an equivalent instance with one spare less. The tight instance
+  consists of single-fault words only (S columns with R + K words each, and R + K words in private
+  columns), which is simpler than the instance described in section 3 and satisfies the same conditions.
+- Theorem 6: the search tree is an inductive relation over an arbitrary rule that picks a conflict; the
+  theorem says every repair contains a conflict-free leaf. The bound of 3^(R+S) leaves and the statement
+  that "largest gain first" maximises an additive gain (the last step of Lemma 5) are not mechanised.
+- Proposition 8 is the decomposition (repairable iff the spare words and the budget can be divided among
+  the parts); with one part per memory and its own column limit it is also the statement needed for
+  several memories. The dynamic programme that searches the division is checked separately on the RTL
+  (SymbiYosys, 4 and 8 partitions) and on the Python model (exhaustive tests).
+- Theorem 1: complexity classes are not formalised. What is proved is that each reduction preserves the
+  answer in both directions; that the maps are polynomial is evident from their definitions, and the
+  NP-hardness of constrained bipartite vertex cover and of vertex cover is taken from the literature.
+- Nothing connects the Lean definitions to the Python model or the RTL other than the tests: the Python
+  solvers are compared with exhaustive search and an ILP, the RTL with the Python model.
