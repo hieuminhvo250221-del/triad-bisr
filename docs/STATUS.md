@@ -28,12 +28,16 @@ Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 - **Hình thức**: `formal/roundtrip.sby` chứng minh bằng k-quy nạp (không chặn độ sâu, từ trạng thái bất
   kỳ) rằng một từ ghi qua lái cột + ECC, hoặc qua từ dự phòng, đọc lại đúng; phạm vi: một từ, PBITS = 1,
   R = 1. `formal/dp.sby` kiểm `alloc_dp` với mọi đầu vào: tối ưu và các lựa chọn ghi lại đạt đúng tối ưu;
-  đạt ở 4 phân vùng (R = 2, R = 4) và 8 phân vùng (R = 2); 16 phân vùng (cấu hình của layout) đang chạy. `steer.sby` cũ (lưu lượng tự do) vẫn
+  đạt ở 4 phân vùng (R = 2, R = 4) và 8 phân vùng (R = 2); 16 phân vùng (cấu hình của layout) không ra kết luận sau 50 phút (bộ giải bị dừng), nên cỡ này chỉ được phủ bằng mô phỏng so với mô hình vàng. `steer.sby` cũ (lưu lượng tự do) vẫn
   chỉ tới độ sâu 11.
 - Mô hình: 108 test đạt. Sổ tuyên bố: 4 `proof`, 5 `measured`, 6 `partial`, 4 `planned`.
 - Paper: phần Evaluation đang viết lại để lấy số qua script; chờ kết quả autoMBIST, chưa commit.
-- Đang chạy nền: 4096×39 với 10 000 mẫu (oehler_d2, mixed, date06_logic; dải khuyết tật rút còn 2–32);
-  so sánh autoMBIST trên các hỗn hợp mới.
+- 4096×39 với 10 000 mẫu (dải khuyết tật 2–32): `oehler_d2` (khoảng 6 giờ 46 phút) và `mixed` (khoảng
+  1 giờ 39 phút) đã xong, nằm trong `results/protocol_large/`, web và paper đọc từ đó. n90 ở R = 8, S = 2:
+  `oehler_d2` 2,5 (2D chính xác) → 4,2 (64 phân vùng, K = 0) → 4,9 (16 phân vùng, K = 8); `mixed` 3,1 → 7,6 → 9,8.
+- Sự cố 2026-11-24: phiên WSL tự tắt lúc 11:37, lần chạy `date06_logic` cho 4096×39 bị ngắt. Lần chạy
+  autoMBIST trước đó cho ra bốn hỗn hợp cũ (có `kang_*`) dù script đã ghi sáu hỗn hợp mới; chưa rõ nguyên nhân,
+  nhiều khả năng tiến trình khởi động trước khi script được sửa. Cả hai đã được chạy lại lúc 11:45, gắn vào một lệnh `wsl` giữ phiên mở.
 - Chưa làm trong pha 1: hồi quy Verilator 10^5 bản đồ (1.5). Lean 4 chưa cài.
 
 ## 2026-11-23 — Khảo sát trước khi nâng cấp, sổ tuyên bố, hỗn hợp lỗi đã xác minh (pha 0, đầu pha 1)

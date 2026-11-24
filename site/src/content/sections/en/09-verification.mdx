@@ -15,6 +15,6 @@ word through the user port.
 The allocators are also compared with an integer-programming formulation that shares no code with them.
 Two formal results are unbounded: the code, and a word written through steering, ECC or a spare word
 reading back from any starting state. The dynamic programme is checked for every input at the sizes
-listed. Two entries are marked open on purpose. Free-form traffic on the steering datapath is checked to
+listed, 4 and 8 partitions; at the 16 partitions of the layout the solver did not finish in 50 minutes. Two entries are marked open on purpose. Free-form traffic on the steering datapath is checked to
 11 cycles only. The gate-level simulation of the routed netlist is functional,
 without back-annotated delays.
