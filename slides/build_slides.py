@@ -379,7 +379,7 @@ text(s, MARGIN, Inches(6.15), CONTENT_W, Inches(0.8),
         {"color": ACCENT, "bold": True, "size": 16})]])
 notes(s, "autoMBIST solves the two-dimensional problem exactly on the tester and ships a one-pass "
       "and a two-pass on-chip heuristic, documented as approximations. We ran its decision model "
-      "unchanged on our fault maps; its exact solver and ours agreed on all 800 000 maps. The "
+      "unchanged on our fault maps; its exact solver and ours agreed on all 1 200 000 maps. The "
       "two-pass heuristic is close to exact, so the gap is the gap between repair with and without "
       "ECC and partitions. No area comparison is made, since we did not build its hardware.")
 

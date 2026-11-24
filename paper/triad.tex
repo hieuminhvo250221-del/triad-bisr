@@ -6,6 +6,8 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \usepackage[hidelinks]{hyperref}
+\input{gen/numbers}
+\makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
 \newtheorem{proposition}{Proposition}
@@ -29,11 +31,13 @@ capped by a programmable budget $K$. We show that the problem stays NP-complete 
 give must-repair rules and a tight bound of $R+S(R+K)+K$ faulty words on the fault store, and show that
 for a fixed number of spare columns it is solved exactly by enumeration. We build this into a
 self-test and self-repair wrapper around an unmodified OpenRAM macro in SkyWater 130\,nm, in which each
-spare column is steered to a different bit in each address partition by a small table. On 10\,000
+spare column is steered to a different bit in each address partition by a small table. On \num{trials}
 random fault maps per point, with two spare words and two spare columns, the defect count tolerated at
-a 90\,\% repair rate rises from 3.2 for exact two-dimensional repair to 9.3 with 16 partitions and
-$K=8$ under a mixed defect model, and the 90\,\% point does not move when line defects dominate. Each ECC-reliant word
-adds 0.0145 FIT of detected uncorrectable errors under an assumed 1000 FIT/Mbit. The wrapper is taken
+a 90\,\% repair rate rises from \num{n90.dl.R2.K0.TD} for exact two-dimensional repair to
+\num{n90.dl.R2.K8.P16} with 16 partitions and $K=8$ under a published defect mix without line defects,
+but only from \num{n90.db.R2.K0.TD} to \num{n90.db.R2.K8.P16} under a published mix in which a fifth of
+the defects are whole rows or columns. Each ECC-reliant word adds \num{fitword.f1000.m0} FIT of detected
+uncorrectable errors at 1000 FIT/Mbit. The wrapper is taken
 from RTL to GDS with open-source tools; routing, LVS, timing and the design-rule check of the final GDS
 pass, while one antenna violation and maximum-slew and fanout violations remain open.
 \end{abstract}
@@ -227,113 +231,129 @@ of spare words.
 
 \section{Evaluation}\label{sec:eval}
 \subsection{Repair rate}
-All allocators receive the same fault maps: 10\,000 per point for 1 to 30 defects on a
-$256\times30$-bit array with a column multiplexing factor of two, $S=2$ and fault-free spares. Defects
-are single cells, horizontal or vertical pairs, $2\times2$ clusters, word lines and bit lines, drawn
-from four mixes: \emph{date06} (40\,\% cells, 40\,\% pairs, 20\,\% clusters), \emph{kang-dl} (80\,\%
-cells, 10\,\% rows, 10\,\% columns), \emph{kang-dh} (45/28/27) and our own \emph{mixed} set (70\,\% cells,
-14\,\% pairs, 6\,\% clusters, 5\,\% rows, 5\,\% columns). The first three follow mixes reported in the
-repair-analysis literature as collected by a literature search; we have not checked them against the
-original papers.
+All allocators receive the same fault maps: \num{trials} per point for 1 to 30 defects on a
+$256\times30$-bit array with $S=2$ and fault-free spares. Six defect mixes are used. Three are the
+distributions d1 to d3 of \"Ohler \emph{et al.} \cite{oehler2007} (rows and columns 10\,\% each, line
+faults 10/20/40\,\%, clusters 5/10/20\,\%, single cells 65/50/20\,\%) and one is case~2 of Tseng
+\emph{et al.} \cite{tseng2006date} (40\,\% cells, 20\,\% row pairs, 20\,\% column pairs, 20\,\%
+$2\times2$ clusters); the percentages were read from the papers. Neither paper gives the length of a
+line fault or the shape of a cluster, so we draw the length uniformly from 2 to 8 cells and the height
+and width of a cluster from 1 to 3. The DATE'06 mix is applied twice: to the word-by-bit matrix as in
+the paper, where a row pair is two bits of one word, and to the physical array of the macro, whose
+column multiplexer of two puts the pair into two words. The sixth mix is our own (70\,\% cells, 14\,\%
+pairs, 6\,\% clusters, 5\,\% rows, 5\,\% columns).
 
 \begin{table}[t]
 \caption{Defects per memory tolerated at a 90\,\% repair rate ($R=2$, $S=2$)}
 \label{tab:n90}
 \centering
-\begin{tabular}{@{}llrrrrr@{}}
+\begin{tabular}{@{}l@{\ \ }rrrrrrr@{}}
 \toprule
-Mix & $K$ & P16 & P4 & P1 & EF+BB & 2-D \\
+Mix & $K$ & P16 & P4 & P1 & GR & EF & 2-D \\
 \midrule
-date06 & 0 & 8.3 & 4.4 & 2.5 & 2.5 & 2.5 \\
-date06 & 8 & 21.5 & 11.5 & 7.0 & 7.0 & 2.5 \\
-mixed & 0 & 5.5 & 4.4 & 3.2 & 3.1 & 3.2 \\
-mixed & 8 & 9.3 & 9.2 & 8.2 & 5.4 & 3.2 \\
-kang-dl & 0 & 4.4 & 4.1 & 3.3 & 3.3 & 3.3 \\
-kang-dl & 8 & 5.4 & 5.4 & 5.4 & 4.3 & 3.3 \\
-kang-dh & 0 & 2.2 & 2.2 & 2.2 & 2.2 & 2.2 \\
-kang-dh & 8 & 2.2 & 2.2 & 2.2 & 2.2 & 2.2 \\
+\rawinput{gen/n90_rows.tex}
 \bottomrule
-\multicolumn{7}{@{}p{0.95\columnwidth}@{}}{\footnotesize P16, P4, P1: this work with 16, 4 and 1
-partitions. EF+BB: ECC first with exact 2-D analysis, then spare buy-back. 2-D: exact repair without ECC.}
+\multicolumn{8}{@{}p{0.97\columnwidth}@{}}{\footnotesize P16, P4, P1: this work with 16, 4 and 1
+partitions. GR: greedy allocator of the same formulation. EF: ECC first with exact 2-D analysis, then
+spare buy-back. 2-D: exact repair without ECC. The 95\,\% bootstrap interval of every entry is within
+$\pm\num{ci.half}$ defects; all allocators see the same maps.}
 \end{tabular}
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{../results/protocol/protocol_mixed_R2_S2_K8.png}
-\caption{Repair rate against defects per memory, mixed defects, $R=2$, $S=2$, $K=8$.}
+\includegraphics[width=\columnwidth]{../results/protocol/protocol_oehler_d2_R2_S2_K8.png}
+\caption{Repair rate against defects per memory, mix d2 of \cite{oehler2007}, $R=2$, $S=2$, $K=8$.
+Bands are 95\,\% Wilson intervals.}
 \label{fig:rr}
 \end{figure}
 
-Table~\ref{tab:n90} and Fig.~\ref{fig:rr} show three things. Partitioned steering helps most when
-cells and clusters dominate (date06: 2.5 to 8.3 at $K=0$) and not at all when lines dominate
-(kang-dh, at the 90\,\% point), where the spare words are the limit. An ECC budget raises the tolerance for cell defects
-(date06, one partition: 2.5 to 7.0 with $K=8$). With $K=0$ and one partition the allocator coincides
-with exact 2-D repair, as it must. An exact search buys little over a greedy allocator of the same
-formulation (at most 0.4 points of yield in an earlier study on the same array); the gain comes from
-the formulation, and allocating jointly outperforms ECC-first with buy-back when lines are present
-(mixed, $K=8$: 8.2 against 5.4).
+Table~\ref{tab:n90} and Fig.~\ref{fig:rr} show four things. First, when a fifth of the defects are
+whole rows or columns (\"Ohler d1--d3) the two spare words are the limit: a budget of eight raises the
+tolerated count from \num{n90.db.R2.K0.P1} to \num{n90.db.R2.K8.P1} for d2, and 16 partitions add
+little on top (\num{n90.db.R2.K8.P16}). Second, without line defects (DATE'06) partitioned steering
+multiplies the tolerance, from \num{n90.dl.R2.K0.P1} to \num{n90.dl.R2.K0.P16} at $K=0$ and from
+\num{n90.dl.R2.K8.P1} to \num{n90.dl.R2.K8.P16} at $K=8$. Third, allocating jointly outperforms
+ECC-first with buy-back wherever pairs fall inside a word or lines are present (matrix DATE'06, $K=8$:
+\num{n90.dl.R2.K8.P1} against \num{n90.dl.R2.K8.EF}; d2: \num{n90.db.R2.K8.P1} against
+\num{n90.db.R2.K8.EF}). Fourth, the value of the exact search depends on the mix: on the matrix
+reading of DATE'06 a greedy allocator of the same formulation repairs only \num{nrr.dl.R4.K2.GR}\,\% of
+what the exact one repairs at $R=4$, $K=2$, while on the other mixes it stays at or above
+\num{nrr.min.other.GR}\,\%. With $K=0$ and one partition the allocator coincides with exact 2-D
+repair, as it must.
 
-On a $4096\times39$ array with $R=8$, the mixed set and 1\,000 maps per point, the picture is the
-same: at $S=2$, $K=0$ the tolerated count is 3.1 for exact 2-D repair and 7.5 with 64 partitions; at
-$K=8$ it is 9.0 without partitions and 10.2 with 16.
+On a $4096\times39$ array with $R=8$ and \num{large.mx.trials} maps per point the picture is the
+same. With our own mix, at $S=2$, $K=0$ the tolerated count is \num{large.mx.S2.K0.TD} for exact 2-D
+repair and \num{large.mx.S2.K0.P64} with 64 partitions; at $K=8$ it is \num{large.mx.S2.K8.P1} without
+partitions and \num{large.mx.S2.K8.P16} with 16. With \"Ohler d2 the same four values are
+\num{large.db.S2.K0.TD}, \num{large.db.S2.K0.P64}, \num{large.db.S2.K8.P1} and
+\num{large.db.S2.K8.P16}.
 
 \subsection{Comparison with autoMBIST}
 autoMBIST \cite{automb} solves the 2-D problem exactly on the tester; the analysers it places on the
 chip are a one-pass and a two-pass heuristic, documented as approximations, for which it ships a
 decision-level Python model. We ran that model unchanged (commit \texttt{032deb05}) on our fault maps
 with two spare rows and two spare columns, a spare row replacing one word (Table~\ref{tab:amb}). Its
-exact solver and ours agreed on all 800\,000 maps.
+exact solver and ours agreed on all \num{amb.maps} maps.
 
 \begin{table}[t]
-\caption{Repair rate (\%) on identical fault maps, 10\,000 maps per point}
+\caption{Repair rate (\%) on identical fault maps, \num{trials} maps per point}
 \label{tab:amb}
 \centering
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}l@{\ \ }rrrrrr@{}}
 \toprule
  & & \multicolumn{3}{c}{autoMBIST} & \multicolumn{2}{c}{this work} \\
 \cmidrule(lr){3-5}\cmidrule(l){6-7}
 Mix & $n$ & 1-pass & 2-pass & exact & $K{=}8$ & P16, $K{=}8$ \\
 \midrule
-mixed & 4 & 35.0 & 65.6 & 65.9 & 98.6 & 98.6 \\
-mixed & 6 & 0.3 & 2.0 & 2.1 & 96.5 & 96.5 \\
-mixed & 8 & 0.0 & 0.1 & 0.1 & 91.4 & 93.0 \\
-kang-dl & 4 & 45.6 & 68.9 & 69.6 & 94.9 & 94.9 \\
-kang-dl & 6 & 0.3 & 3.5 & 3.7 & 87.8 & 87.8 \\
-kang-dh & 4 & 6.1 & 26.2 & 27.6 & 63.3 & 63.3 \\
+\rawinput{gen/automb_rows.tex}
 \bottomrule
 \end{tabular}
 \end{table}
 
-The two-pass heuristic is close to exact, and the gap to our numbers is the gap between repair with
+The two-pass heuristic is close to exact except at four defects on the matrix reading of DATE'06, and the gap to our numbers is the gap between repair with
 and without ECC and partitions, which cost six check bits per word and the steering table. In
 autoMBIST's native model of a column-multiplexed macro a spare row replaces a physical row of two
-words, which helps it for line defects (kang-dh, four defects: 87.3\,\% exact). We did not build its
-hardware for our macro, so no area comparison is made.
+words, which helps it for line defects (\"Ohler d2, four defects: \num{amb.db.n4.physexact}\,\% exact).
+We did not build its hardware for our macro, so no area comparison is made.
 
 \subsection{Reliability cost}
-We count single-bit upsets only, at rate $\lambda$ per bit. A clean 30-bit word fails when two upsets
-accumulate within the data lifetime $T$, at rate $\binom{30}{2}\lambda^2T$. In an ECC-reliant word the
-hard fault is an error when the stored bit differs from the stuck value (probability $a=1/2$); then
-any upset in the other 29 bits gives a detected uncorrectable error (DUE), at rate $29a\lambda$, and
-two upsets give a triple error, which this code miscorrects in 93.1\,\% of the 4060 patterns. No
-soft-error measurement exists for this macro; with an assumed 1000 FIT/Mbit and $T=8760$\,h, the
-memory has $10^{-6}$ FIT of DUE with no ECC-reliant word, and each such word adds 0.0145 FIT. The
-budget is thus a ceiling of $0.0145K$ FIT. For comparison, the same memory without ECC would have
-6.1 FIT of silent errors.
+In the nominal model we count single-bit upsets, at rate $\lambda$ per bit. A clean 30-bit word fails
+when two upsets accumulate within the data lifetime $T$, at rate $\binom{30}{2}\lambda^2T$. In an
+ECC-reliant word the hard fault is an error when the stored bit differs from the stuck value
+(probability $a=1/2$); then any upset in the other 29 bits gives a detected uncorrectable error (DUE),
+at rate $29a\lambda$, and two upsets give a triple error, which this code miscorrects in 93.1\,\% of
+the 4060 patterns. No soft-error measurement exists for this macro. We take 1000 FIT/Mbit, the average
+reported for SRAM in \cite{mitra2005}; real-time tests of a 130-nm bulk SRAM gave 2079 FIT/Mbit
+underground, where only alpha particles contribute, and 4658 FIT/Mbit at an altitude test site
+\cite{autran2015}. With 1000 FIT/Mbit and $T=8760$\,h each ECC-reliant word adds
+\num{fitword.f1000.m0} FIT of DUE, and \num{fitword.f5000.m0} FIT at 5000 FIT/Mbit; the cost is linear
+in the number of such words, so the budget is a ceiling of \num{fitceil.f1000.m0} FIT at $K=8$. For
+comparison, the same memory without ECC would have 6.1 FIT of silent errors.
 
-For mixed defects and $K=8$, at four defects the allocator leaves 0.44 words on ECC per repaired die,
-against 4.63 for ECC-first without buy-back, which on the same dies needs only 0.41 with our
-allocator; 16 partitions reduce it to 0.03. At eight defects the means are 4.47 without partitions and
-0.53 with 16. The ECC-first baselines follow the published outline of EBISR \cite{lu2016} and were not
-checked against the full paper.
+The macro interleaves two words per physical row, so the two cells of a horizontal double upset belong
+to different words. If nevertheless 1\,\% of the upsets flipped a second bit of the same word, the
+clean words alone would contribute \num{fitclean.f1000.m01} FIT of DUE. The budget therefore bounds
+what repair by ECC adds, not the error rate of the memory.
+
+For mix d2 and $K=8$, at four defects the allocator leaves \num{ecc.db.n4.P1} words on ECC per
+repaired die, against \num{ecc.db.n4.EN} for ECC-first without buy-back, which on the same dies needs
+only \num{eccpair.db.n4.EN} with our allocator; 16 partitions reduce it to \num{ecc.db.n4.P16}. The
+ECC-first baselines follow the published outline of EBISR \cite{lu2015ats,lu2016} and were not checked
+against the full paper.
 
 \section{Implementation}\label{sec:impl}
 \subsection{Verification}
 The RTL is compared with a Python model that follows the hardware algorithm, which is itself checked
 against exhaustive search. System tests inject stuck-at faults into a model of the macro and compare
 the verdict, $E$, the spare words and the steering table with the model for three parameter sets, then
-write and read every word. All 13 seeded RTL bugs are detected by the tests. The SEC-DED code is
+write and read every word. Directed tests cover stuck-at-0 and stuck-at-1 cells in one word, which no
+single read exposes together \cite{nadeau2022patent}, the boundary of the budget, and soft errors on a
+repaired memory. All \num{ver.mutants} seeded RTL bugs are detected by the tests. The search solver, the
+column enumeration and the partition dynamic programme were also compared with an independent
+integer-programming formulation: on every fault map of a $3\times3$ and a $4\times3$ array for 27
+resource settings and on random maps of $64\times12$ and $256\times30$ arrays, \num{oracle.instances}
+instances in total, the optima agree. The SEC-DED code is
 proved by induction with SymbiYosys; the steering datapath is proved to a bound of 11 cycles only.
 A functional gate-level simulation of the routed netlist, without delays, agrees with the model on
 eight cases.
@@ -384,11 +404,13 @@ Maximum-fanout violations (limit 10) & 1705 \\
 \end{table}
 
 \section{Limitations}
-There is no silicon. The memory is small, and the defect mixes and the soft-error rate are
-assumptions, which is why results are given per mix. Spares are fault-free in the Monte Carlo study,
-although the hardware handles faulty spare columns. Multi-bit upsets are not modelled. The baselines
-that use ECC first were built from published descriptions. The proofs have not been reviewed by a
-second person.
+There is no silicon, and the memory is small. Four of the six defect mixes take their percentages from
+the literature, but the length of a line fault and the shape of a cluster are our assumptions, which is
+why results are given per mix. The soft-error rate is taken from the literature, not measured on this
+macro, and upsets that flip two bits of one word enter only as a sensitivity parameter. Spares are
+fault-free in the Monte Carlo study, although the hardware handles faulty spare columns. The baselines
+that use ECC first were built from published descriptions. Most related work was available to us as
+abstracts only. The proofs have not been reviewed by a second person.
 
 \section{Conclusion}
 Treating ECC as a budgeted repair resource and steering spare columns per address partition lets a
