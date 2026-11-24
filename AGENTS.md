@@ -75,6 +75,7 @@ Pitfalls that already cost time:
 | SPICE | `ngspice` 41 | |
 | LaTeX | `tectonic -X compile paper.tex` | IEEEtran works; packages fetched on demand |
 | Python | venv `~/work/eda-tools/venv` (Python 3.10) | pins in `requirements.txt` |
+| Lean 4 | `cd lean && lake build` | elan 4.2.4, Lean 4.36.0, Mathlib v4.36.0; `.lake/` (7.4 GB) lives only in the mirror; copy `lake-manifest.json` back when it changes |
 
 PDK: `$PDK_ROOT/sky130A` = `~/.ciel/sky130A` (open_pdks 0fe599b).  SRAM macro views:
 `$SRAM_MACRO_DIR/{gds,lef,lib,verilog,spice}`; the project uses `sky130_sram_1kbyte_1rw1r_32x256_8`.
@@ -88,6 +89,7 @@ tools/setup/03_micromamba_eda.sh   # ngspice, magic, netgen
 tools/setup/04_orfs.sh             # sparse ORFS checkout
 tools/setup/05_tectonic.sh         # LaTeX
 tools/setup/06_python_venv.sh      # Python venv from requirements.txt
+tools/setup/07_lean.sh             # elan + Lean 4.36.0 + Mathlib cache, builds lean/
 tools/setup/90_smoke_openlane.sh   # spm RTL->GDS, expects 0 DRC / 0 LVS errors
 tools/setup/91_smoke_latex.sh      # IEEEtran PDF
 tools/setup/92_smoke_orfs.sh       # gcd on sky130hd
@@ -99,6 +101,8 @@ tools/setup/92_smoke_orfs.sh       # gcd on sky130hd
 python -m pytest -q                         # golden models vs exhaustive search, theory checks (~90 s)
 bash tb/regress.sh 24                       # cocotb: datapath unit tests + system tests for 3 configurations
 bash tb/mutation_check.sh                   # 16 RTL mutants must all be caught by the system tests
+bash tb/mass.sh 100000 20000                # Verilator mass regression vs golden model, 4 configurations, coverage
+MASS=1200 bash tb/mutation_check.sh         # same mutants against random maps only (3 are out of its reach by design)
 bash formal/run.sh [ecc roundtrip dp steer]  # SymbiYosys; dp:p16r2 and steer take long
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)

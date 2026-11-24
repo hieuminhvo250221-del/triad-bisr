@@ -6,12 +6,21 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 RTL="../rtl/ecc30_24.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_bisr_top.v"
 keep=build/tmp/rtl_orig; rm -rf "$keep"; mkdir -p build/tmp; cp -r rtl "$keep"
 missed=0
+# MASS=<maps>: use the Verilator mass regression (random maps only) instead of the cocotb tests, to
+# see which mutants random maps alone catch.
+run_test() {
+  if [ -n "${MASS:-}" ]; then
+    MASS_CFGS="4 2 1 $MASS" MASS_DIR=build/mass_mut MASS_OUT=build/mass_mut/out bash tb/mass.sh >/dev/null 2>&1
+    rc=$?; [ "$rc" -eq 2 ] && echo "BUILD FAILED"; return "$rc"
+  fi
+  TESTCASE="$1" bash tb/run.sh top_tb test_top $RTL top_tb.v >/dev/null 2>&1
+}
 mutate() {  # <name> <file> <sed expression> [testcase]
   if [ -n "${ONLY:-}" ] && [[ "$1" != *"$ONLY"* ]]; then return; fi
   cp "$keep"/*.v rtl/
   sed -i "$3" "rtl/$2"
   if cmp -s "rtl/$2" "$keep/$2"; then echo "NOT APPLIED  $1"; missed=$((missed + 1)); return; fi
-  if TESTCASE="${4:-directed_cases}" bash tb/run.sh top_tb test_top $RTL top_tb.v >/dev/null 2>&1; then
+  if run_test "${4:-directed_cases}"; then
     echo "MISSED       $1"; missed=$((missed + 1))
   else
     echo "detected     $1"

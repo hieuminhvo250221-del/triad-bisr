@@ -108,6 +108,14 @@ def main() -> None:
         mix, t = item.split(":")
         nums[f"large.{MIX[mix]}.trials"] = f"{int(t):,}".replace(",", r"\,")
 
+    mass = read(RES / "verification" / "rtl_mass.csv")
+    if any(int(r["mismatches"]) or r["sim_maps"] != r["maps"] for r in mass):
+        sys.exit("gen_tables: rtl_mass.csv reports mismatches")
+    nums["mass.maps"] = f"{sum(int(r['maps']) for r in mass):,}".replace(",", r"\,")
+    lay = next(r for r in mass if r["config"] == "p4r2n6")
+    for k in ("line_hit", "line_total", "toggle_hit", "toggle_total"):
+        nums[f"mass.{k.replace('_', '.')}"] = f"{int(lay[k]):,}".replace(",", r"\,")
+
     sweep = read(RES / "verification" / "oracle_sweep.csv")
     if any(int(r["disagreements"]) for r in sweep):
         sys.exit("gen_tables: the oracle sweep recorded disagreements")

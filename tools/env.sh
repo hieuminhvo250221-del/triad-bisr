@@ -29,6 +29,8 @@ export MAMBA_ROOT_PREFIX="$EDA_TOOLS/mamba"
 _triad_prepend() { [ -d "$1" ] || return 0; case ":$PATH:" in *":$1:"*) ;; *) PATH="$1:$PATH" ;; esac; }
 _triad_prepend "$EDA_TOOLS/oss-cad-suite/bin"   # yosys, iverilog, verilator, sby, gtkwave (newer than apt)
 _triad_prepend "$EDA_TOOLS/bin"                 # micromamba, tectonic, ngspice/magic/netgen launchers
+export ELAN_HOME="${ELAN_HOME:-$EDA_TOOLS/elan}"
+_triad_prepend "$ELAN_HOME/bin"                # elan, lean, lake (tools/setup/07_lean.sh)
 _triad_prepend "$TRIAD_ROOT/tools/bin"          # project wrappers (ol-exec, ol-flow, ...)
 if [ -d "$EDA_TOOLS/venv" ]; then
   export VIRTUAL_ENV="$EDA_TOOLS/venv"

@@ -53,10 +53,10 @@ claims:
     level: 2
     statement: "The RTL allocator reproduces the hardware-faithful golden model (verdict, ECC words, steering table, spare words) for three parameter sets; seeded RTL bugs are detected."
     nearest_prior: [automb]
-    evidence: [results/verification/summary.yaml, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
-    reproduce: "bash tb/regress.sh 24 && bash tb/mutation_check.sh"
-    status: partial
-    caveats: "Tens of fault maps per configuration plus directed tests (opposite polarities in one word, budget boundary, soft errors); the 10^5-map Verilator regression with coverage is planned (phase 1.5)."
+    evidence: [results/verification/summary.yaml, results/verification/rtl_mass.csv, tb/mass.sh, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
+    reproduce: "bash tb/regress.sh 24 && bash tb/mutation_check.sh && bash tb/mass.sh 100000 20000"
+    status: measured
+    caveats: "Verilator regression: 160 000 random stuck-at maps over four configurations (100 000 at PBITS=4, R=2), 0 mismatches; line coverage 146/150, toggle 5096/5506 of the RTL at the layout configuration. The four uncovered line points are the signature import, the verification-failure and map-changed branches (covered by directed cocotb tests) and a saturation branch that cannot be reached with 16-word windows. Random maps alone catch 13 of the 16 seeded bugs; the other 3 need the directed tests. Stuck-at faults only; RTL simulation, not gate level."
 
   - id: L2-formal
     level: 2

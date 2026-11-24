@@ -22,3 +22,5 @@ results.xml
 .DS_Store
 Thumbs.db
 *.swp
+# Lean
+.lake/

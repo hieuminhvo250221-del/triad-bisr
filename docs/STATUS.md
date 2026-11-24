@@ -42,7 +42,17 @@ Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 - 4096×39, `date06_logic`: chạy lại xong 20:58 (9 giờ 11 phút), đã vào `results/protocol_large/`. n90 ở R = 8, S = 2:
   7,0 (2D chính xác) → 18,4 (16 phân vùng, K = 0) → 12,5 (không phân vùng, K = 8) → 28,4 (16 phân vùng, K = 8);
   64 phân vùng vượt 90 % trên cả dải tới 32 khuyết tật. Mục 1.4 của kế hoạch xong.
-- Chưa làm trong pha 1: hồi quy Verilator 10^5 bản đồ (1.5). Lean 4 chưa cài.
+- Mục 1.5 xong: `tb/mass.sh` (Verilator, C++ `tb/verilator/mass_main.cpp`, vector từ
+  `model/analysis/rtl_mass_vectors.py`) so RTL với mô hình vàng trên 160 000 bản đồ lỗi stuck-at ngẫu nhiên
+  (100 000 ở PBITS=4 R=2 NBG=1; 20 000 mỗi cấu hình PBITS=2 R=1, PBITS=3 R=4, PBITS=4 R=2 NBG=6), 8 hỗn hợp,
+  0–24 khuyết tật trên cả 32 bit vật lý, K trong {0,1,2,4,8,16,31}, một nửa số lượt không reset: 0 sai khác
+  (kết luận, số từ ECC, số từ dự phòng, bảng lái, địa chỉ từ dự phòng, ghi/đọc lại 256 từ). 64 phút, 10 luồng.
+  Coverage RTL ở cấu hình layout: dòng 146/150, toggle 5096/5506; bốn điểm dòng chưa phủ là nạp chữ ký,
+  verify thất bại, bản đồ đổi giữa hai lượt (đều có test có hướng) và một nhánh bão hoà không thể tới với
+  cửa sổ 16 từ. `MASS=1200 bash tb/mutation_check.sh`: bản đồ ngẫu nhiên bắt 13/16 đột biến; 3 cái còn lại
+  (bỏ qua verify, chiều dịch chữ ký, cờ lỗi kép) chỉ test có hướng bắt được. Kết quả: `results/verification/rtl_mass.csv`.
+- Lean 4 đã cài (`tools/setup/07_lean.sh`): elan 4.2.4, Lean 4.36.0, Mathlib v4.36.0; `lean/` build được
+  (hai bổ đề khởi động, chưa có kết quả nào của đề tài được hình thức hoá). Pha 1 xong.
 
 ## 2026-11-23 — Khảo sát trước khi nâng cấp, sổ tuyên bố, hỗn hợp lỗi đã xác minh (pha 0, đầu pha 1)
 

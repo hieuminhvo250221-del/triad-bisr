@@ -27,6 +27,7 @@ Mọi thứ cài ở mức người dùng trong `~/work/eda-tools` và Docker; k
 | ngspice | 41 | `ngspice` | micromamba, conda-forge | Mô phỏng SPICE (bitcell, đường tới hạn) |
 | micromamba | 2.10.0 | `~/work/eda-tools/bin/micromamba` | GitHub, sha256 khớp file công bố `701f39c0...e8bd` | Quản lý 2 env trên |
 | Tectonic (LaTeX) | 0.17.0+20260731 | `tectonic -X compile x.tex` | GitHub, sha256 `9684093ea8a091be6bc2105cbb74ee7055798f2adc1b0ee3654cefa66d0d3834` | Paper IEEEtran |
+| Lean 4 + Mathlib | elan 4.2.4, Lean 4.36.0, Mathlib `v4.36.0` (`lean/lake-manifest.json`) | `cd lean && lake build` | elan from GitHub, sha256 `42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63`; `tools/setup/07_lean.sh`; `ELAN_HOME=~/work/eda-tools/elan`; Mathlib cache about 7.4 GB in `lean/.lake` (mirror only) | Formalisation of the theory (phase 2) |
 | Python venv | 3.10.12 | `~/work/eda-tools/venv` | `requirements.txt` (ghim cứng) | Mô hình, kiểm chứng, hình, slide |
 | KLayout (native) | 0.30.7 | `klayout` | có sẵn (apt) | Xem GDS, xuất ảnh layout |
 | PDK sky130A/B | open_pdks `0fe599b` | `~/.ciel` | có sẵn (ciel) | Khớp đúng phiên bản OpenLane 1.0.2 ghim |
