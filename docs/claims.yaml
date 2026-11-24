@@ -90,9 +90,9 @@ claims:
     statement: "The same protocol on a 4096 x 39 array with R = 8."
     nearest_prior: [cho2016survey]
     evidence: [results/protocol_large]
-    reproduce: "cd model && python -m triad.mc --preset protocol_large --mixes oehler_d2 mixed --trials 10000 --out ../build/proto/protocol_large_mixed.csv"
+    reproduce: "cd model && python -m triad.mc --preset protocol_large --mixes oehler_d2 mixed date06_logic --trials 10000 --out ../build/proto/protocol_large_mixed.csv"
     status: partial
-    caveats: "10 000 maps per point for oehler_d2 and mixed, defect counts 2-32; date06_logic still running (restarted 2026-11-24). Python model only, no RTL or layout at this size."
+    caveats: "10 000 maps per point for oehler_d2, mixed and date06_logic, defect counts 2-32 (several date06_logic curves stay above 90 % over the whole range). Python model only, no RTL or layout at this size."
 
   - id: L2-automb
     level: 2

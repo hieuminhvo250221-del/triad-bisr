@@ -39,6 +39,9 @@ Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 - Sự cố 2026-11-24: phiên WSL tự tắt lúc 11:37, lần chạy `date06_logic` cho 4096×39 bị ngắt. Lần chạy
   autoMBIST trước đó cho ra bốn hỗn hợp cũ (có `kang_*`) dù script đã ghi sáu hỗn hợp mới; chưa rõ nguyên nhân,
   nhiều khả năng tiến trình khởi động trước khi script được sửa. Cả hai đã được chạy lại lúc 11:45, gắn vào một lệnh `wsl` giữ phiên mở.
+- 4096×39, `date06_logic`: chạy lại xong 20:58 (9 giờ 11 phút), đã vào `results/protocol_large/`. n90 ở R = 8, S = 2:
+  7,0 (2D chính xác) → 18,4 (16 phân vùng, K = 0) → 12,5 (không phân vùng, K = 8) → 28,4 (16 phân vùng, K = 8);
+  64 phân vùng vượt 90 % trên cả dải tới 32 khuyết tật. Mục 1.4 của kế hoạch xong.
 - Chưa làm trong pha 1: hồi quy Verilator 10^5 bản đồ (1.5). Lean 4 chưa cài.
 
 ## 2026-11-23 — Khảo sát trước khi nâng cấp, sổ tuyên bố, hỗn hợp lỗi đã xác minh (pha 0, đầu pha 1)
