@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the SymbiYosys checks.  Workdirs and logs go under build/formal/ so the repo directory stays
 # clean.  [files] paths in the .sby files resolve relative to this directory (formal/).
-#   ecc.sby        SEC-DED code: corrects 1, detects 2 errors                          (induction)
+#   ecc.sby        SEC-DED (30,24) code: corrects 1, detects 2 errors                  (induction)
+#   ecc39.sby      SEC-DED (39,32) code: same properties                               (induction)
 #   roundtrip.sby  repair datapath from an arbitrary state: steering + ECC, spare word (induction)
 #   dp.sby         dynamic programme: optimal and attained, for four (P, R) sizes      (complete bounded check)
 #   steer.sby      free-form traffic on the steering datapath                          (bounded, depth 11)

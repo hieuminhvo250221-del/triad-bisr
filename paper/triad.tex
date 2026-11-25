@@ -353,7 +353,7 @@ repaired memory. All \num{ver.mutants} seeded RTL bugs are detected by the tests
 column enumeration and the partition dynamic programme were also compared with an independent
 integer-programming formulation: on every fault map of a $3\times3$ and a $4\times3$ array for 27
 resource settings and on random maps of $64\times12$ and $256\times30$ arrays, \num{oracle.instances}
-instances in total, the optima agree. A Verilator regression then compares the RTL with the model on \num{mass.maps} random stuck-at maps over four parameter sets, without a mismatch; it reaches \num{mass.line.hit} of \num{mass.line.total} line and \num{mass.toggle.hit} of \num{mass.toggle.total} toggle coverage points of the RTL, the remaining line points being exercised by directed tests or unreachable. The SEC-DED code is
+instances in total, the optima agree. A Verilator regression then compares the RTL with the model on \num{mass.maps} random stuck-at maps over six parameter sets (four of the $256	imes24$ memory, one $256	imes32$ and one $4096	imes32$ with the (39,32) code), without a mismatch; it reaches \num{mass.line.hit} of \num{mass.line.total} line and \num{mass.toggle.hit} of \num{mass.toggle.total} toggle coverage points of the RTL, the remaining line points being exercised by directed tests or unreachable. The SEC-DED code is
 proved by induction with SymbiYosys; the steering datapath is proved to a bound of 11 cycles only.
 A functional gate-level simulation of the routed netlist, without delays, agrees with the model on
 eight cases.

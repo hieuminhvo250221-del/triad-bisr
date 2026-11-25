@@ -2,17 +2,22 @@
 // March C- over the address range [base, base+len):
 //   {any(w0); up(r0,w1); up(r1,w0); down(r0,w1); down(r1,w0); any(r0)}, repeated for `nbg` data
 //   backgrounds (1..6) so that coupling between bits of one word is covered as well.
-// A write takes one cycle, a read three (read data returns two clock edges after the request).
-//   raw = 1: 32 physical bits are written and compared; every failing read is reported as
+// A write takes one cycle, a read four (read data returns three clock edges after the request).
+//   raw = 1: PW physical bits are written and compared; every failing read is reported as
 //            (f_addr, f_diff), f_diff = expected ^ actual.
-//   raw = 0: the 24-bit user word goes through steering, spare words and ECC; `fail` is set when a
+//   raw = 0: the DW-bit user word goes through steering, spare words and ECC; `fail` is set when a
 //            read returns wrong data or an uncorrectable error.
-module mbist_march (
+module mbist_march #(
+    parameter AW  = 8,    // log2(words)
+    parameter DW  = 24,   // user data bits: 24 or 32
+    // derived (do not override)
+    parameter PW  = DW + ((DW == 24) ? 6 : 7) + 2   // codeword + 2 spare columns
+) (
     input  wire        clk,
     input  wire        rst_n,
     input  wire        start,
-    input  wire [7:0]  base,
-    input  wire [8:0]  len,
+    input  wire [AW-1:0] base,
+    input  wire [AW:0]  len,
     input  wire        raw,
     input  wire [2:0]  nbg,
     output reg         busy,
@@ -21,21 +26,21 @@ module mbist_march (
     // request to the datapath (combinational)
     output wire        req_en,
     output wire        req_we,
-    output wire [7:0]  req_addr,
-    output wire [31:0] req_wdata,
-    input  wire [23:0] rdata,
+    output wire [AW-1:0] req_addr,
+    output wire [PW-1:0] req_wdata,
+    input  wire [DW-1:0] rdata,
     input  wire        rd_ue,
-    input  wire [31:0] rraw,
+    input  wire [PW-1:0] rraw,
     // fault report, raw mode
     output reg         f_valid,
-    output reg  [7:0]  f_addr,
-    output reg  [31:0] f_diff
+    output reg  [AW-1:0] f_addr,
+    output reg  [PW-1:0] f_diff
 );
-    localparam S_IDLE = 2'd0, S_REQ = 2'd1, S_WAIT = 2'd2, S_CHK = 2'd3;
-    reg [1:0] state;
+    localparam S_IDLE = 3'd0, S_REQ = 3'd1, S_WAIT = 3'd2, S_WAIT2 = 3'd3, S_CHK = 3'd4;
+    reg [2:0] state;
     reg [2:0] elem;     // March element 0..5
     reg       second;   // 1: the write that follows the read of this element
-    reg [8:0] idx;
+    reg [AW:0] idx;
     reg [2:0] bg;
 
     wire e_read  = (elem != 3'd0);
@@ -45,22 +50,22 @@ module mbist_march (
     wire e_wval  = (elem == 3'd1) | (elem == 3'd3);   // value the write stores
     wire is_write = e_read ? second : 1'b1;
 
-    reg [31:0] bgpat;
-    always @* begin
-        case (bg)
-            3'd0:    bgpat = 32'h0000_0000;
-            3'd1:    bgpat = 32'h5555_5555;
-            3'd2:    bgpat = 32'h3333_3333;
-            3'd3:    bgpat = 32'h0F0F_0F0F;
-            3'd4:    bgpat = 32'h00FF_00FF;
-            default: bgpat = 32'h0000_FFFF;
-        endcase
-    end
-    wire [31:0] pat_w = e_wval ? ~bgpat : bgpat;
-    wire [31:0] pat_r = e_rval ? ~bgpat : bgpat;
-    wire [8:0]  last  = len - 9'd1;
-    wire [7:0]  off   = e_down ? (last[7:0] - idx[7:0]) : idx[7:0];
-    wire [7:0]  cur   = base + off;
+    // background 0 = all zeros; background k (1..5): bit i = ~i[k-1]
+    // (0x5555_5555, 0x3333_3333, 0x0F0F_0F0F, 0x00FF_00FF, 0x0000_FFFF, extended to PW bits)
+    function [PW-1:0] bgpat;
+        input [2:0] b;
+        integer i;
+        begin
+            bgpat = {PW{1'b0}};
+            for (i = 0; i < PW; i = i + 1)
+                if (b != 3'd0) bgpat[i] = ((i >> (b - 3'd1)) & 1) == 0;
+        end
+    endfunction
+    wire [PW-1:0] pat_w = e_wval ? ~bgpat(bg) : bgpat(bg);
+    wire [PW-1:0] pat_r = e_rval ? ~bgpat(bg) : bgpat(bg);
+    wire [AW:0]   last  = len - {{AW{1'b0}}, 1'b1};
+    wire [AW-1:0] off   = e_down ? (last[AW-1:0] - idx[AW-1:0]) : idx[AW-1:0];
+    wire [AW-1:0] cur   = base + off;
 
     assign req_en    = (state == S_REQ);
     assign req_we    = is_write;
@@ -72,26 +77,27 @@ module mbist_march (
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state <= S_IDLE; elem <= 3'd0; second <= 1'b0; idx <= 9'd0; bg <= 3'd0;
+            state <= S_IDLE; elem <= 3'd0; second <= 1'b0; idx <= {(AW+1){1'b0}}; bg <= 3'd0;
             busy <= 1'b0; done <= 1'b0; fail <= 1'b0;
-            f_valid <= 1'b0; f_addr <= 8'd0; f_diff <= 32'd0;
+            f_valid <= 1'b0; f_addr <= {AW{1'b0}}; f_diff <= {PW{1'b0}};
         end else begin
             done    <= 1'b0;
             f_valid <= 1'b0;
             case (state)
                 S_IDLE: if (start) begin
                     busy <= 1'b1; fail <= 1'b0;
-                    elem <= 3'd0; second <= 1'b0; idx <= 9'd0; bg <= 3'd0;
+                    elem <= 3'd0; second <= 1'b0; idx <= {(AW+1){1'b0}}; bg <= 3'd0;
                     state <= S_REQ;
                 end
                 S_REQ:  if (!is_write) state <= S_WAIT;
-                S_WAIT: state <= S_CHK;
+                S_WAIT:  state <= S_WAIT2;
+                S_WAIT2: state <= S_CHK;
                 default: begin  // S_CHK: the read data is valid now
                     if (raw) begin
                         if (rraw != pat_r) begin
                             f_valid <= 1'b1; f_addr <= cur; f_diff <= rraw ^ pat_r;
                         end
-                    end else if (rdata != pat_r[23:0] || rd_ue) fail <= 1'b1;
+                    end else if (rdata != pat_r[DW-1:0] || rd_ue) fail <= 1'b1;
                 end
             endcase
             if (advance) begin
@@ -99,9 +105,9 @@ module mbist_march (
                 if (e_read && e_write && !second) second <= 1'b1;
                 else begin
                     second <= 1'b0;
-                    if (idx != last) idx <= idx + 9'd1;
+                    if (idx != last) idx <= idx + {{AW{1'b0}}, 1'b1};
                     else begin
-                        idx <= 9'd0;
+                        idx <= {(AW+1){1'b0}};
                         if (elem != 3'd5) elem <= elem + 3'd1;
                         else if (bg_next != nbg) begin
                             elem <= 3'd0; bg <= bg_next;

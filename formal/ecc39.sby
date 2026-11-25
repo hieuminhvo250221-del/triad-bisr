@@ -1,0 +1,17 @@
+[tasks]
+ecc39
+
+[options]
+ecc39: mode prove
+
+[engines]
+ecc39: smtbmc bitwuzla
+
+[script]
+ecc39: read -formal ecc39_formal.v
+ecc39: read -formal ecc39_32.v
+ecc39: prep -top ecc39_formal
+
+[files]
+ecc39_formal.v
+../rtl/ecc39_32.v

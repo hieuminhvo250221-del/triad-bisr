@@ -3,11 +3,11 @@
 #   bash tb/regress.sh [maps per configuration]
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-RTL="../rtl/ecc30_24.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_bisr_top.v"
+RTL="../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_mem.v ../rtl/triad_bisr_top.v"
 maps="${1:-24}"
 rc=0
 echo "== datapath unit tests =="
-bash tb/run.sh dp_tb_top test_datapath ../rtl/ecc30_24.v ../rtl/triad_datapath.v dp_tb_top.v | tail -1 || rc=1
+bash tb/run.sh dp_tb_top test_datapath ../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/triad_mem.v dp_tb_top.v | tail -1 || rc=1
 for cfg in "4 2 7" "2 1 11" "3 4 13"; do
   set -- $cfg
   echo "== system tests: PBITS=$1 R=$2 seed=$3, $maps random maps =="

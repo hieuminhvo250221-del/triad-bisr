@@ -14,7 +14,7 @@ echo "pbits,r,module,area_um2,cells,ffs" > "$out_csv"
 for pbits in 1 2 3 4; do
     for r in 1 2 4; do
         bash flow/yosys/synth.sh "$pbits" "$r" >/dev/null
-        python3 - "$out_csv" "$pbits" "$r" "$TRIAD_BUILD/yosys/p${pbits}_r${r}/area.rpt" <<'PY'
+        python3 - "$out_csv" "$pbits" "$r" "$TRIAD_BUILD/yosys/a8d24p${pbits}r${r}/area.rpt" <<'PY'
 import re, sys
 csv_path, pbits, r, rpt = sys.argv[1:5]
 blocks = re.split(r"\n=== (.+?) ===\n", open(rpt).read())

@@ -1,0 +1,4 @@
+check,violations,limit,worst
+max_slew,347,0.75,1.24
+max_fanout,1766,10,26
+max_cap,0,,

@@ -35,4 +35,18 @@ module gls_tb (
         .req_en(req_en), .req_we(req_we), .req_addr(req_addr), .req_wdata(req_wdata),
         .rdata(rdata), .rvalid(rvalid), .rd_ce(rd_ce), .rd_ue(rd_ue),
         .sig_shift(sig_shift), .sig_in(sig_in), .sig_out(sig_out));
+
+    // Fault-injection channel for the test.  In the flattened netlist the macro
+    // is one cell named by the escaped identifier u_mem.g_real.u_sram, which VPI
+    // iteration/name lookup cannot reach; a Verilog escaped hierarchical
+    // reference can.  The test pulses inj_en once per word.
+    reg        inj_en;
+    reg  [7:0]  inj_addr;
+    reg  [31:0] inj_sa0;
+    reg  [31:0] inj_sa1;
+    initial inj_en = 1'b0;
+    always @(posedge inj_en) begin
+        dut.\u_mem.g_real.u_sram .u_core.sa0[inj_addr] = inj_sa0;
+        dut.\u_mem.g_real.u_sram .u_core.sa1[inj_addr] = inj_sa1;
+    end
 endmodule

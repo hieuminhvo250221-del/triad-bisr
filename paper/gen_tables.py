@@ -112,7 +112,7 @@ def main() -> None:
     if any(int(r["mismatches"]) or r["sim_maps"] != r["maps"] for r in mass):
         sys.exit("gen_tables: rtl_mass.csv reports mismatches")
     nums["mass.maps"] = f"{sum(int(r['maps']) for r in mass):,}".replace(",", r"\,")
-    lay = next(r for r in mass if r["config"] == "p4r2n6")
+    lay = next(r for r in mass if r["config"] == "a8d24p4r2n6")
     for k in ("line_hit", "line_total", "toggle_hit", "toggle_total"):
         nums[f"mass.{k.replace('_', '.')}"] = f"{int(lay[k]):,}".replace(",", r"\,")
 

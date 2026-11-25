@@ -27,6 +27,26 @@ def test_matches_exact_partitioned_solver_when_spares_are_fault_free():
     assert repaired > 400 and failed > 200
 
 
+def test_matches_exact_partitioned_solver_on_39_bit_config():
+    rng = random.Random(3)
+    geom = Geometry(256, 41, 2)
+    repaired = failed = 0
+    for _ in range(600):
+        cfg = HwConfig(words=256, code_bits=39, pbits=rng.choice((2, 3, 4)), rows=rng.choice((1, 2, 4)))
+        budget = rng.choice((0, 2, 8, 31))
+        faults = sample(rng, geom, rng.randint(1, 30), MIXES[rng.choice(("cells", "mixed", "kang_dl"))])
+        ref = solve_partitioned(faults, Resources(cfg.rows, 2, budget), geom.words, cfg.parts)
+        got = allocate(faults, cfg, budget)
+        assert got.repairable == (ref is not None), (faults, cfg, budget)
+        assert check(faults, cfg, budget, got)
+        if got.repairable:
+            assert got.ecc_words == ref.ecc_words, (faults, cfg, budget, got, ref)
+            repaired += 1
+        else:
+            failed += 1
+    assert repaired > 50 and failed > 20
+
+
 def reference(raw, cfg, budget):
     """Exhaustive optimum (minimum ECC words) with possibly faulty spare columns, for tiny memories."""
     cols = [None] + list(range(cfg.code_bits))
@@ -86,10 +106,11 @@ def test_matches_exhaustive_search_with_faulty_spare_columns():
 def test_signature_round_trip():
     rng = random.Random(5)
     for _ in range(300):
-        cfg = HwConfig(pbits=rng.choice((1, 2, 4)), rows=rng.choice((1, 2, 4)))
+        cfg = HwConfig(words=rng.choice((256, 4096)), code_bits=rng.choice((30, 39)),
+                       pbits=rng.choice((1, 2, 4)), rows=rng.choice((1, 2, 4, 8)))
         cols = (None,) + tuple(range(cfg.code_bits))
         steer = tuple((rng.choice(cols), rng.choice(cols)) for _ in range(cfg.parts))
         words = frozenset(rng.sample(range(cfg.words), rng.randint(0, cfg.rows)))
         value = signature(HwResult(True, 0, steer, words), cfg)
-        assert value.bit_length() <= 12 * cfg.parts + 9 * cfg.rows
+        assert value.bit_length() <= 2 * cfg.selw * cfg.parts + (cfg.aw + 1) * cfg.rows
         assert from_signature(value, cfg) == (steer, words)

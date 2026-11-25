@@ -2,11 +2,13 @@
     "DESIGN_NAME": "triad_bisr_top",
     "VERILOG_FILES": [
         "dir::../../../rtl/ecc30_24.v",
+        "dir::../../../rtl/ecc39_32.v",
         "dir::../../../rtl/triad_datapath.v",
         "dir::../../../rtl/mbist_march.v",
         "dir::../../../rtl/alloc_enum.v",
         "dir::../../../rtl/alloc_dp.v",
         "dir::../../../rtl/bisr_ctrl.v",
+        "dir::../../../rtl/triad_mem.v",
         "dir::../../../rtl/triad_bisr_top.v"
     ],
     "VERILOG_FILES_BLACKBOX": [
@@ -26,7 +28,7 @@
     "FP_SIZING": "absolute",
     "DIE_AREA": "0 0 1300 720",
     "MACRO_PLACEMENT_CFG": "dir::macro.cfg",
-    "FP_PDN_MACRO_HOOKS": "u_sram vccd1 vssd1 vccd1 vssd1",
+    "FP_PDN_MACRO_HOOKS": "u_mem.g_real.u_sram vccd1 vssd1 vccd1 vssd1",
     "VDD_NETS": "vccd1",
     "GND_NETS": "vssd1",
     "PL_TARGET_DENSITY": 0.3,

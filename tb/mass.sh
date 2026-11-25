@@ -2,29 +2,33 @@
 # Verilator mass regression of the RTL against the golden model, with line and toggle coverage.
 # Run inside WSL from the mirror, after `source tools/env.sh`:
 #   bash tb/mass.sh [maps for PBITS=4 R=2] [maps for each other configuration] [seed] [jobs]
-# MASS_CFGS="PBITS R NBG maps;..." overrides the configurations.
+# MASS_CFGS="AW DW PBITS R NBG maps;..." overrides the configurations; the old four-field form
+# "PBITS R NBG maps" means AW=8 DW=24.
 # Writes build/mass/<config>/ and build/export/verification/rtl_mass.csv; exits non-zero on any mismatch.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-main="${1:-100000}"; other="${2:-20000}"; seed="${3:-20261124}"; jobs="${4:-$(nproc)}"
-RTL="rtl/ecc30_24.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_bisr_top.v"
+main="${1:-100000}"; other="${2:-20000}"; seed="${3:-20261124}"; jobs="${4:-10}"   # the shard count is part of the random seed: keep 10 to reproduce results/
+RTL="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v"
 root="${MASS_DIR:-build/mass}"
 mkdir -p "$root"
 rc=0
-# PBITS R NBG maps
+# [AW DW] PBITS R NBG maps
 cfgs="${MASS_CFGS:-4 2 1 $main;2 1 1 $other;3 4 1 $other;4 2 6 $other}"
 IFS=";" read -ra list <<< "$cfgs"
 for cfg in "${list[@]}"; do
   set -- $cfg
-  d="$root/p$1r$2n$3"
+  if [ "$#" -eq 4 ]; then aw=8; dw=24; else aw=$1; dw=$2; shift 2; fi
+  d="$root/a${aw}d${dw}p$1r$2n$3"
   rm -rf "$d"; mkdir -p "$d"
-  echo "== PBITS=$1 R=$2 NBG=$3: $4 maps =="
+  echo "== AW=$aw DW=$dw PBITS=$1 R=$2 NBG=$3: $4 maps =="
   verilator --cc --exe --build -j "$jobs" --no-timing --coverage-line --coverage-toggle --public-flat-rw -O3 \
     -Wno-fatal -Wno-DECLFILENAME -Wno-MULTIDRIVEN ${MASS_VFLAGS:-} \
-    -GPBITS="$1" -GR="$2" -GNBG="$3" -CFLAGS "-O2 -DPBITS=$1 -DNROWS=$2" \
+    -GAW="$aw" -GDW="$dw" -GPBITS="$1" -GR="$2" -GNBG="$3" \
+    -CFLAGS "-O2 -DAW=$aw -DDW=$dw -DPBITS=$1 -DNROWS=$2" \
     --top-module triad_bisr_top --Mdir "$d/obj" tb/sram_fault_model.v ${MASS_RTL:-$RTL} tb/verilator/mass_main.cpp \
     > "$d/build.log" 2>&1 </dev/null || { tail -30 "$d/build.log"; exit 2; }
-  PYTHONPATH=model python model/analysis/rtl_mass_vectors.py gen --pbits "$1" --rows "$2" --maps "$4" \
+  PYTHONPATH=model python model/analysis/rtl_mass_vectors.py gen --aw "$aw" --dw "$dw" \
+    --maxdefects "${MASS_DEFECTS:-24}" --pbits "$1" --rows "$2" --maps "$4" \
     --shards "$jobs" --seed "$seed" --out "$d" > "$d/gen.log" </dev/null
   for v in "$d"/vec_*.txt; do
     i="${v##*vec_}"; i="${i%.txt}"

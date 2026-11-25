@@ -5,14 +5,15 @@ import os
 import random
 
 import cocotb
-from cocotb.triggers import FallingEdge, RisingEdge, with_timeout
+from cocotb.triggers import FallingEdge, RisingEdge, Timer, with_timeout
 
 from triad.defects import MIXES, Geometry, sample
 from triad.hwmodel import HwConfig, allocate, check, effective, from_signature
 
 CFG = HwConfig(pbits=4, rows=2)  # PBITS=4, R=2 are fixed in the routed netlist
 GEOM = Geometry(256, 32, 2)
-SIG_LEN = 12 * CFG.parts + 9 * CFG.rows
+CMASK = (1 << 30) - 1
+SIG_LEN = 2 * CFG.selw * CFG.parts + (CFG.aw + 1) * CFG.rows
 
 
 async def bist(dut, raw, budget, rng):
@@ -20,8 +21,13 @@ async def bist(dut, raw, budget, rng):
     for a in range(256):
         m = raw.get(a, 0)
         pol = rng.getrandbits(32)
-        dut.dut.u_sram.sa0[a].value = m & pol
-        dut.dut.u_sram.sa1[a].value = m & ~pol
+        dut.inj_addr.value = a
+        dut.inj_sa0.value = m & pol
+        dut.inj_sa1.value = m & ~pol
+        dut.inj_en.value = 1
+        await Timer(1, "ns")
+        dut.inj_en.value = 0
+        await Timer(1, "ns")
     for name in ("bist_start", "req_en", "req_we", "req_addr", "req_wdata", "sig_shift", "sig_in"):
         getattr(dut, name).value = 0
     dut.cfg_k.value = budget
@@ -52,6 +58,7 @@ async def user_check(dut, rng, ecc_words):
         await FallingEdge(dut.clk)
         dut.req_en.value = 0
         await FallingEdge(dut.clk)
+        await FallingEdge(dut.clk)  # read data three clock edges after the request
         assert dut.rvalid.value == 1
         bad += int(dut.rdata.value) != data[a] or int(dut.rd_ue.value)
         bad += int(dut.rd_ce.value) and a not in ecc_words
@@ -99,10 +106,10 @@ async def gls_cases(dut):
     R = CFG.rows
     assert await check_map(dut, {}, 0, rng, "fault_free")
     assert await check_map(dut, {37: 1 << 5}, 0, rng, "one_cell")
-    assert await check_map(dut, {100: 0x3FFFFFFF, 101: 0x3FFFFFFF}, 0, rng, "dead_word_x2")
+    assert await check_map(dut, {100: CMASK, 101: CMASK}, 0, rng, "dead_word_x2")
     assert await check_map(dut, {a: 1 << 12 for a in range(0, 256, 2)}, 0, rng,
                            "dead_bitline_all_partitions")
-    assert not await check_map(dut, {a: 0x3FFFFFFF for a in range(8, 8 + R + 1)}, 0, rng,
+    assert not await check_map(dut, {a: CMASK for a in range(8, 8 + R + 1)}, 0, rng,
                                "unrepairable")
     if os.environ.get("GLS_RANDOM", "1") != "0":
         for i in range(3):

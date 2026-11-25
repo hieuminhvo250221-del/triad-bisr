@@ -3,77 +3,117 @@
 // The fault vector of the codeword takes the spare column's own fault bit at the steered position.
 // Helper `word_class` shares this file with `alloc_enum`.
 /* verilator lint_off DECLFILENAME */
-module word_class (
-    input  wire [31:0] row,
-    input  wire [5:0]  o0,
-    input  wire [5:0]  o1,
-    output wire        multi,   // two or more faulty bits left: needs a spare word
-    output wire        single   // exactly one faulty bit left: ECC, or a spare word if one is left over
+module word_class #(
+    parameter CW   = 30,                 // codeword width
+    parameter SELW = 1 + $clog2(CW)      // steering entry {valid, column}
+) (
+    input  wire [CW+1:0]   row,
+    input  wire [SELW-1:0] o0,
+    input  wire [SELW-1:0] o1,
+    output wire            multi,   // two or more faulty bits left: needs a spare word
+    output wire            single   // exactly one faulty bit left: ECC, or a spare word if one is left over
 );
-    reg [29:0] v;
+    localparam NP = 1 << $clog2(CW);     // bit vector padded to a power of two
+    reg  [CW-1:0] v;
+    reg  [NP-1:0] any_n, multi_n;        // any/multi of each tree group, root at index 0
+    integer       l, j;
     always @* begin
-        v = row[29:0];
-        if (o0[5]) v[o0[4:0]] = row[30];
-        if (o1[5]) v[o1[4:0]] = row[31];
+        v = row[CW-1:0];
+        if (o0[SELW-1]) v[o0[SELW-2:0]] = row[CW];
+        if (o1[SELW-1]) v[o1[SELW-2:0]] = row[CW+1];
+        // balanced pair-count tree: multi[0] is at least two bits set, any[0] at least one
+        any_n   = {NP{1'b0}};
+        any_n[CW-1:0] = v;
+        multi_n = {NP{1'b0}};
+        for (l = 1; l < NP; l = l << 1)
+            for (j = 0; j < NP; j = j + 2*l) begin
+                multi_n[j] = multi_n[j] | multi_n[j+l] | (any_n[j] & any_n[j+l]);
+                any_n[j]   = any_n[j] | any_n[j+l];
+            end
     end
-    assign multi  = |(v & (v - 30'd1));
-    assign single = (|v) & ~multi;
+    assign multi  = multi_n[0];
+    assign single = any_n[0] & ~multi_n[0];
 endmodule
 
 // Fault bitmap of one address window and exhaustive evaluation of its steering options.
-// One option per clock cycle, 31 x 31 slots: c0 outer, c1 inner, "unused" first, then columns in
-// ascending order; only columns that have a fault in the window are considered.  For every number
-// q of spare words, e[q] is the minimum number of ECC-consumed words (63 = impossible); the first
-// option reaching e[q_sel] is kept in (best0, best1) together with its number of conflict words.
+// One option per clock cycle, (CW+1) x (CW+1) slots: c0 outer, c1 inner, "unused" first, then
+// columns in ascending order; only columns that have a fault in the window are considered.  For
+// every number q of spare words, e[q] is the minimum number of ECC-consumed words (63 =
+// impossible); the first option reaching e[q_sel] is kept in (best0, best1) together with its
+// number of conflict words.
+// The evaluation is a four-stage pipeline, one option per cycle: S1 registers the decoded
+// option (o0, o1, legality), S2a registers its per-word classification (wm conflict words,
+// ws single-fault words), S2b registers the counts of those vectors, S3 updates e_flat/best.
+// `done` rises three cycles after the last option was launched, when it has passed S3;
+// e_flat/best then hold the same values a single-cycle evaluation would produce.
 module alloc_enum #(
-    parameter WBITS = 4,   // window of 2**WBITS words
-    parameter R     = 2
+    parameter WBITS = 4,                 // window of 2**WBITS words
+    parameter R     = 2,
+    parameter CW    = 30,                // codeword width
+    // derived (do not override)
+    parameter PW    = CW + 2,            // physical bits: codeword + 2 spare columns
+    parameter SELW  = 1 + $clog2(CW),    // steering entry {valid, column}
+    parameter IW    = $clog2(CW + 1),    // option index: 0 = unused, n = column n-1
+    parameter QW    = (R < 8) ? 3 : 4    // "number of spare words" width
 ) (
     input  wire               clk,
     input  wire               rst_n,
     input  wire               clear,
     input  wire               f_valid,
     input  wire [WBITS-1:0]   f_idx,
-    input  wire [31:0]        f_diff,
+    input  wire [PW-1:0]      f_diff,
     input  wire               start,
-    input  wire [2:0]         q_sel,
+    input  wire [QW-1:0]      q_sel,
     output reg                busy,
     output reg                done,
     output reg  [6*(R+1)-1:0] e_flat,
-    output reg  [5:0]         best0,
-    output reg  [5:0]         best1,
+    output reg  [SELW-1:0]    best0,
+    output reg  [SELW-1:0]    best1,
     output reg  [6:0]         best_nm,
     input  wire [WBITS-1:0]   c_idx,
     output wire               c_multi,
     output wire               c_single
 );
     localparam WIN = 1 << WBITS;
-    reg [32*WIN-1:0] bm;
+    localparam [IW-1:0] CLAST = CW[IW-1:0];   // last option index: column CW-1
+    reg [PW*WIN-1:0] bm;
 
-    reg [29:0] uni;
-    integer    u;
+    reg [CW-1:0] uni;
+    integer      u;
     always @* begin
-        uni = 30'd0;
-        for (u = 0; u < WIN; u = u + 1) uni = uni | bm[32*u +: 30];
+        uni = {CW{1'b0}};
+        for (u = 0; u < WIN; u = u + 1) uni = uni | bm[PW*u +: CW];
     end
 
-    reg  [4:0] i0, i1;   // 0 = spare column unused, n = replace column n-1
-    wire [4:0] c0 = i0 - 5'd1;
-    wire [4:0] c1 = i1 - 5'd1;
-    wire [5:0] o0 = (i0 == 5'd0) ? 6'd0 : {1'b1, c0};
-    wire [5:0] o1 = (i1 == 5'd0) ? 6'd0 : {1'b1, c1};
-    wire       ok0 = (i0 == 5'd0) | uni[c0];
-    wire       ok1 = (i1 == 5'd0) | uni[c1];
-    wire       valid = ok0 & ok1 & ~((i0 != 5'd0) & (i0 == i1));
+    reg  [IW-1:0] i0, i1;   // next option to launch: 0 = spare column unused, n = column n-1
+    reg           launch;   // options are still being fed into the pipeline
+    wire [IW-1:0] c0 = i0 - {{(IW-1){1'b0}}, 1'b1};
+    wire [IW-1:0] c1 = i1 - {{(IW-1){1'b0}}, 1'b1};
+    wire [SELW-1:0] o0 = (i0 == {IW{1'b0}}) ? {SELW{1'b0}} : {1'b1, c0};
+    wire [SELW-1:0] o1 = (i1 == {IW{1'b0}}) ? {SELW{1'b0}} : {1'b1, c1};
+    wire       ok0 = (i0 == {IW{1'b0}}) | uni[c0];
+    wire       ok1 = (i1 == {IW{1'b0}}) | uni[c1];
+    wire       legal = ok0 & ok1 & ~((i0 != {IW{1'b0}}) & (i0 == i1));
 
+    // S1: decoded option
+    reg [SELW-1:0] s1_o0, s1_o1;
+    reg            s1_legal, s1_v, s1_last;
+
+    // S2a: per-word classification of the S1 option through the fault bitmap
     wire [WIN-1:0] wm, ws;
     genvar g;
     generate
         for (g = 0; g < WIN; g = g + 1) begin : g_word
-            word_class u_wc (.row(bm[32*g +: 32]), .o0(o0), .o1(o1), .multi(wm[g]), .single(ws[g]));
+            word_class #(.CW(CW)) u_wc (
+                .row(bm[PW*g +: PW]), .o0(s1_o0), .o1(s1_o1), .multi(wm[g]), .single(ws[g]));
         end
     endgenerate
 
+    reg [WIN-1:0]  s2a_wm, s2a_ws;
+    reg [SELW-1:0] s2a_o0, s2a_o1;
+    reg            s2a_legal, s2a_v, s2a_last;
+
+    // S2b: counts of the S2a vectors
     function [6:0] count;
         input [WIN-1:0] x;
         integer n;
@@ -82,9 +122,14 @@ module alloc_enum #(
             for (n = 0; n < WIN; n = n + 1) count = count + {6'd0, x[n]};
         end
     endfunction
-    wire [6:0] nm = count(wm);
-    wire [6:0] ns = count(ws);
+    wire [6:0] nm = count(s2a_wm);
+    wire [6:0] ns = count(s2a_ws);
 
+    reg [6:0]      s2b_nm, s2b_ns;
+    reg [SELW-1:0] s2b_o0, s2b_o1;
+    reg            s2b_legal, s2b_v, s2b_last;
+
+    // S3: running minimum of ECC words per spare-word count, first option wins ties
     reg [6*(R+1)-1:0] e_next;
     reg [R:0]         better;
     reg [6:0]         room, val;
@@ -95,9 +140,9 @@ module alloc_enum #(
         room   = 7'd0;
         val    = 7'd0;
         for (q = 0; q <= R; q = q + 1) begin
-            if (valid && (q[6:0] >= nm)) begin
-                room = q[6:0] - nm;
-                val  = (ns > room) ? (ns - room) : 7'd0;
+            if (s2b_v && s2b_legal && (q[6:0] >= s2b_nm)) begin
+                room = q[6:0] - s2b_nm;
+                val  = (s2b_ns > room) ? (s2b_ns - room) : 7'd0;
                 if (val > 7'd63) val = 7'd63;
                 if (val[5:0] < e_flat[6*q +: 6]) begin
                     e_next[6*q +: 6] = val[5:0];
@@ -106,41 +151,65 @@ module alloc_enum #(
             end
         end
     end
-    wire [7:0] better_pad = {{(7-R){1'b0}}, better};
+    wire [(1<<QW)-1:0] better_pad = {{((1<<QW)-R-1){1'b0}}, better};
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            bm <= {32*WIN{1'b0}};
+            bm <= {PW*WIN{1'b0}};
             busy <= 1'b0; done <= 1'b0;
             e_flat <= {(R+1){6'd63}};
-            best0 <= 6'd0; best1 <= 6'd0; best_nm <= 7'd0;
-            i0 <= 5'd0; i1 <= 5'd0;
+            best0 <= {SELW{1'b0}}; best1 <= {SELW{1'b0}}; best_nm <= 7'd0;
+            i0 <= {IW{1'b0}}; i1 <= {IW{1'b0}}; launch <= 1'b0;
+            s1_o0 <= {SELW{1'b0}}; s1_o1 <= {SELW{1'b0}};
+            s1_legal <= 1'b0; s1_v <= 1'b0; s1_last <= 1'b0;
+            s2a_wm <= {WIN{1'b0}}; s2a_ws <= {WIN{1'b0}};
+            s2a_o0 <= {SELW{1'b0}}; s2a_o1 <= {SELW{1'b0}};
+            s2a_legal <= 1'b0; s2a_v <= 1'b0; s2a_last <= 1'b0;
+            s2b_nm <= 7'd0; s2b_ns <= 7'd0; s2b_o0 <= {SELW{1'b0}}; s2b_o1 <= {SELW{1'b0}};
+            s2b_legal <= 1'b0; s2b_v <= 1'b0; s2b_last <= 1'b0;
         end else begin
             done <= 1'b0;
-            if (clear) bm <= {32*WIN{1'b0}};
-            else if (f_valid) bm[32*f_idx +: 32] <= bm[32*f_idx +: 32] | f_diff;
+            if (clear) bm <= {PW*WIN{1'b0}};
+            else if (f_valid) bm[PW*f_idx +: PW] <= bm[PW*f_idx +: PW] | f_diff;
             if (start) begin
-                busy <= 1'b1;
-                i0 <= 5'd0; i1 <= 5'd0;
+                busy <= 1'b1; launch <= 1'b1;
+                i0 <= {IW{1'b0}}; i1 <= {IW{1'b0}};
                 e_flat <= {(R+1){6'd63}};
-                best0 <= 6'd0; best1 <= 6'd0; best_nm <= 7'd0;
+                best0 <= {SELW{1'b0}}; best1 <= {SELW{1'b0}}; best_nm <= 7'd0;
+                s1_v <= 1'b0; s2a_v <= 1'b0; s2b_v <= 1'b0;
             end else if (busy) begin
+                // S3: update the cost table and the best option seen so far
                 e_flat <= e_next;
                 if (better_pad[q_sel]) begin
-                    best0 <= o0; best1 <= o1; best_nm <= nm;
+                    best0 <= s2b_o0; best1 <= s2b_o1; best_nm <= s2b_nm;
                 end
-                if (i1 != 5'd30) i1 <= i1 + 5'd1;
-                else begin
-                    i1 <= 5'd0;
-                    if (i0 != 5'd30) i0 <= i0 + 5'd1;
+                if (s2b_v && s2b_last) begin
+                    busy <= 1'b0; done <= 1'b1;
+                end
+                // S2b: register the counts of the S2a vectors
+                s2b_nm <= nm; s2b_ns <= ns;
+                s2b_o0 <= s2a_o0; s2b_o1 <= s2a_o1;
+                s2b_legal <= s2a_legal; s2b_v <= s2a_v; s2b_last <= s2a_last;
+                // S2a: register the per-word classification of the S1 option
+                s2a_wm <= wm; s2a_ws <= ws;
+                s2a_o0 <= s1_o0; s2a_o1 <= s1_o1;
+                s2a_legal <= s1_legal; s2a_v <= s1_v; s2a_last <= s1_last;
+                // S1: decode and launch the next option
+                if (launch) begin
+                    s1_o0 <= o0; s1_o1 <= o1; s1_legal <= legal; s1_v <= 1'b1;
+                    s1_last <= (i0 == CLAST) & (i1 == CLAST);
+                    if (i1 != CLAST) i1 <= i1 + {{(IW-1){1'b0}}, 1'b1};
                     else begin
-                        busy <= 1'b0; done <= 1'b1;
+                        i1 <= {IW{1'b0}};
+                        if (i0 != CLAST) i0 <= i0 + {{(IW-1){1'b0}}, 1'b1};
+                        else launch <= 1'b0;
                     end
-                end
+                end else s1_v <= 1'b0;
             end
         end
     end
 
-    word_class u_cls (.row(bm[32*c_idx +: 32]), .o0(best0), .o1(best1), .multi(c_multi), .single(c_single));
+    word_class #(.CW(CW)) u_cls (
+        .row(bm[PW*c_idx +: PW]), .o0(best0), .o1(best1), .multi(c_multi), .single(c_single));
 endmodule
 /* verilator lint_on DECLFILENAME */

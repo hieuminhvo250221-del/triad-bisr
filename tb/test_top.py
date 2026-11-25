@@ -8,10 +8,28 @@ from cocotb.triggers import FallingEdge, RisingEdge, with_timeout
 from triad.defects import MIXES, Geometry, sample
 from triad.hwmodel import HwConfig, allocate, check, effective, from_signature
 
+AW = int(os.environ.get("TB_AW", "8"))
+DW = int(os.environ.get("TB_DW", "24"))
 PBITS = int(os.environ.get("TB_PBITS", "4"))
 R = int(os.environ.get("TB_R", "2"))
-CFG = HwConfig(pbits=PBITS, rows=R)
-GEOM = Geometry(256, 32, 2)  # all 32 physical bits, so the spare columns can be faulty too
+WORDS = 1 << AW
+CW = DW + (6 if DW == 24 else 7)    # codeword width
+PW = CW + 2                         # + the two spare columns
+CMASK = (1 << CW) - 1               # faults covering the whole codeword
+DMASK = (1 << DW) - 1
+CFG = HwConfig(words=WORDS, code_bits=CW, pbits=PBITS, rows=R)
+GEOM = Geometry(WORDS, PW, 2)  # all physical bits, so the spare columns can be faulty too
+
+
+def sram(dut):
+    """The fault-injectable memory core (the real macro path for 256x32, the generic model else)."""
+    mem = dut.dut.u_mem
+    for scope in ("g_real", "g_generic"):
+        try:
+            return getattr(mem, scope).u_sram.u_core
+        except AttributeError:
+            continue
+    raise AttributeError("no SRAM scope in u_mem")
 
 
 async def bist(dut, raw, budget, rng, reset=True, sa0=None):
@@ -21,13 +39,13 @@ async def bist(dut, raw, budget, rng, reset=True, sa0=None):
     (the other faulty bits of that address are then stuck at 1).
     With reset=False the previous state is left in place: the controller is expected to clear
     the repair configuration itself (cfg_clear) when the new run starts."""
-    for a in range(256):
+    for a in range(WORDS):
         m = raw.get(a, 0)
-        pol = rng.getrandbits(32)
+        pol = rng.getrandbits(PW)
         if sa0 is not None and a in sa0:
             pol = sa0[a]
-        dut.dut.u_sram.sa0[a].value = m & pol
-        dut.dut.u_sram.sa1[a].value = m & ~pol
+        sram(dut).sa0[a].value = m & pol
+        sram(dut).sa1[a].value = m & ~pol
     for name in ("bist_start", "req_en", "req_we", "req_addr", "req_wdata", "sig_shift", "sig_in"):
         getattr(dut, name).value = 0
     dut.cfg_k.value = budget
@@ -48,26 +66,29 @@ async def bist(dut, raw, budget, rng, reset=True, sa0=None):
 
 def repair_state(dut):
     s0, s1 = int(dut.dut.u_dpath.sel0_flat.value), int(dut.dut.u_dpath.sel1_flat.value)
-    dec = lambda v: (v & 31) if v & 32 else None
-    steer = tuple((dec(s0 >> 6 * p & 63), dec(s1 >> 6 * p & 63)) for p in range(CFG.parts))
+    sw = CFG.selw
+    dec = lambda v: (v & (1 << (sw - 1)) - 1) if v & 1 << (sw - 1) else None
+    steer = tuple((dec(s0 >> sw * p & (1 << sw) - 1), dec(s1 >> sw * p & (1 << sw) - 1))
+                  for p in range(CFG.parts))
     valid, addr = int(dut.dut.u_dpath.sw_valid.value), int(dut.dut.u_dpath.sw_addr.value)
-    words = frozenset(addr >> 8 * i & 255 for i in range(R) if valid >> i & 1)
+    words = frozenset(addr >> CFG.aw * i & (1 << CFG.aw) - 1 for i in range(R) if valid >> i & 1)
     return steer, words
 
 
 async def user_check(dut, rng, ecc_words):
     """Every word must store random data, no uncorrectable error, and ECC is used only on `ecc_words`."""
-    data = [rng.getrandbits(24) for _ in range(256)]
-    for a in range(256):
+    data = [rng.getrandbits(DW) for _ in range(WORDS)]
+    for a in range(WORDS):
         dut.req_en.value, dut.req_we.value, dut.req_addr.value, dut.req_wdata.value = 1, 1, a, data[a]
         await FallingEdge(dut.clk)
     dut.req_we.value = 0
     bad = 0
-    for a in range(256):
+    for a in range(WORDS):
         dut.req_en.value, dut.req_addr.value = 1, a
         await FallingEdge(dut.clk)
         dut.req_en.value = 0
         await FallingEdge(dut.clk)
+        await FallingEdge(dut.clk)  # read data three clock edges after the request
         assert dut.rvalid.value == 1
         bad += int(dut.rdata.value) != data[a] or int(dut.rd_ue.value)
         bad += int(dut.rd_ce.value) and a not in ecc_words
@@ -94,7 +115,7 @@ async def compare(dut, raw, budget, rng, sa0=None):
     return ref.repairable
 
 
-SIG_LEN = 12 * CFG.parts + 9 * R  # repair-signature chain length (docs/05_architecture.md)
+SIG_LEN = 2 * CFG.selw * CFG.parts + (CFG.aw + 1) * R  # repair-signature chain length (docs/05_architecture.md)
 
 
 async def export_signature(dut):
@@ -126,7 +147,7 @@ async def import_signature(dut, val):
 @cocotb.test()
 async def signature_roundtrip(dut):
     rng = random.Random(4)
-    raw = {37: 1 << 5, 100: 0x3FFFFFFF}   # steering in one partition + one spare word
+    raw = {37: 1 << 5, 100: CMASK}   # steering in one partition + one spare word
     ref = allocate(raw, CFG, 0)
     assert ref.repairable and ref.spare_words and any(s != (None, None) for s in ref.steer)
     got = await bist(dut, raw, 0, rng)
@@ -161,7 +182,7 @@ async def verify_failure(dut):
     async def poison():
         while int(dut.dut.u_ctrl.state.value) != 14:   # P3_GO: verification march starts
             await FallingEdge(dut.clk)
-        dut.dut.u_sram.sa0[200].value = 0b11           # 2-bit stuck-at-0 inside [29:0]
+        sram(dut).sa0[200].value = 0b11              # 2-bit stuck-at-0 inside the codeword
 
     cocotb.start_soon(poison())
     got = await bist(dut, {}, 0, rng)                  # clean map
@@ -178,7 +199,7 @@ async def map_changes_between_passes(dut):
         while int(dut.dut.u_ctrl.state.value) != 6:    # DECIDE
             await FallingEdge(dut.clk)
         for a in range(50, 50 + R + 1):
-            dut.dut.u_sram.sa0[a].value = 0x3FFFFFFF   # dead word lines, R+1 more than spares
+            sram(dut).sa0[a].value = CMASK           # dead word lines, R+1 more than spares
 
     cocotb.start_soon(mutate())
     got = await bist(dut, raw, 0, rng)
@@ -189,7 +210,7 @@ async def map_changes_between_passes(dut):
 async def restart_without_reset(dut):
     """A second bist_start without reset must re-analyse from scratch (cfg_clear)."""
     rng = random.Random(9)
-    raw_a = {100: 0x3FFFFFFF}
+    raw_a = {100: CMASK}
     ref_a = allocate(raw_a, CFG, 0)
     assert ref_a.repairable and ref_a.spare_words
     got_a = await bist(dut, raw_a, 0, rng)
@@ -219,8 +240,8 @@ async def user_port_ignored_while_busy(dut):
         while True:
             dut.req_en.value = rng.getrandbits(1)
             dut.req_we.value = rng.getrandbits(1)
-            dut.req_addr.value = rng.getrandbits(8)
-            dut.req_wdata.value = rng.getrandbits(24)
+            dut.req_addr.value = rng.getrandbits(AW)
+            dut.req_wdata.value = rng.getrandbits(DW)
             await FallingEdge(dut.clk)
             if int(dut.bist_busy.value):
                 assert int(dut.rvalid.value) == 0
@@ -244,13 +265,14 @@ async def read_word(dut, addr):
     await FallingEdge(dut.clk)
     dut.req_en.value = 0
     await FallingEdge(dut.clk)
+    await FallingEdge(dut.clk)      # read data three clock edges after the request
     assert dut.rvalid.value == 1
     return int(dut.rdata.value), int(dut.rd_ce.value), int(dut.rd_ue.value)
 
 
 def flip(dut, addr, mask):
-    """Soft error: flip stored bits of the macro model behind the wrapper's back."""
-    cell = dut.dut.u_sram.mem[addr]
+    """Soft error: flip stored bits of the memory model behind the wrapper's back."""
+    cell = sram(dut).mem[addr]
     cell.value = int(cell.value) ^ mask
 
 
@@ -263,7 +285,7 @@ async def opposite_polarity_in_one_word(dut):
         ({40: 1 << 3 | 1 << 9}, {40: 1 << 3}),
         ({40: 1 << 3 | 1 << 9 | 1 << 20}, {40: 1 << 3 | 1 << 20}),
         ({40: 1 << 3 | 1 << 9, 41: 1 << 9 | 1 << 14, 42: 1 << 3 | 1 << 14}, {40: 1 << 3, 41: 1 << 14, 42: 1 << 3}),
-        ({40: 1 << 3 | 1 << 30}, {40: 1 << 30}),     # the second cell is in spare column 0
+        ({40: 1 << 3 | 1 << CW}, {40: 1 << CW}),     # the second cell is in spare column 0
     ]
     repairable = 0
     for raw, sa0 in cases:
@@ -296,26 +318,26 @@ async def soft_errors_after_repair(dut):
     (victim,) = [w for w, m in raw.items() if w not in ref.spare_words
                  and effective(m, ref.steer[w // CFG.win], CFG.code_bits)]
     col = raw[victim].bit_length() - 1                     # its remaining stuck-at-0 column: a data bit
-    ones = 0xFFFFFF
+    ones = DMASK
 
     await write_word(dut, victim, ones)                    # stored 1 on a stuck-at-0 cell: fault active
     assert await read_word(dut, victim) == (ones, 1, 0)
-    flip(dut, victim, 1 << 23)                             # one soft error on top
+    flip(dut, victim, 1 << (DW - 1))                       # one soft error on top
     _, _, ue = await read_word(dut, victim)
     assert ue == 1                                         # detected, not correctable: the cost of repair by ECC
 
     masked = ones & ~(1 << col)
     await write_word(dut, victim, masked)                  # stored 0 on a stuck-at-0 cell: fault masked
     assert await read_word(dut, victim) == (masked, 0, 0)
-    flip(dut, victim, 1 << 23)
+    flip(dut, victim, 1 << (DW - 1))
     assert await read_word(dut, victim) == (masked, 1, 0)  # the same soft error is now corrected
 
-    clean, data = 200, rng.getrandbits(24)                 # a word without hard faults
+    clean, data = 200, rng.getrandbits(DW)                 # a word without hard faults
     await write_word(dut, clean, data)
     assert await read_word(dut, clean) == (data, 0, 0)
     flip(dut, clean, 1 << 5)
     assert await read_word(dut, clean) == (data, 1, 0)
-    flip(dut, clean, 1 << 27)                              # second flip, in a check bit
+    flip(dut, clean, 1 << (CW - 2))                        # second flip, in a check bit
     _, _, ue = await read_word(dut, clean)
     assert ue == 1
 
@@ -325,11 +347,11 @@ async def directed_cases(dut):
     rng = random.Random(1)
     assert await compare(dut, {}, 0, rng)
     assert await compare(dut, {37: 1 << 5}, 0, rng)                       # one cell: steered away, no ECC needed
-    assert await compare(dut, {37: 1 << 31, 38: 1 << 30}, 0, rng)          # faults only in the spare columns
-    assert await compare(dut, {100: 0x3FFFFFFF, 101: 0x3FFFFFFF}, 0, rng) == (R >= 2)  # dead word line: two spare words
-    assert await compare(dut, {a: 1 << 12 for a in range(0, 256, 2)}, 0, rng)  # dead bit line in every partition
-    assert await compare(dut, {37: 1 << 31 | 1 << 5}, 0, rng)              # spare column 1 is bad where it is needed
-    both = {37: 1 << 30 | 1 << 5, 38: 1 << 31 | 1 << 5}                    # each spare column bad on one of the words
+    assert await compare(dut, {37: 1 << (CW + 1), 38: 1 << CW}, 0, rng)    # faults only in the spare columns
+    assert await compare(dut, {100: CMASK, 101: CMASK}, 0, rng) == (R >= 2)  # dead word line: two spare words
+    assert await compare(dut, {a: 1 << 12 for a in range(0, WORDS, 2)}, 0, rng)  # dead bit line in every partition
+    assert await compare(dut, {37: 1 << (CW + 1) | 1 << 5}, 0, rng)        # spare column 1 is bad where it is needed
+    both = {37: 1 << CW | 1 << 5, 38: 1 << (CW + 1) | 1 << 5}              # each spare column bad on one of the words
     assert await compare(dut, both, 0, rng) == (R >= 1)
     assert await compare(dut, both, 1, rng)
     three = {5: 1 << 1, 6: 1 << 2, 7: 1 << 3}                              # three columns in one partition
@@ -337,8 +359,11 @@ async def directed_cases(dut):
     over = {16 + i: 1 << (i + 1) for i in range(R + 3)}                    # one single fault more than the spares can hide
     assert not await compare(dut, over, 0, rng)                            # ... exceeds a budget of 0
     assert await compare(dut, over, 1, rng)                                # ... fits a budget of 1
-    dead = {a: 0x3FFFFFFF for a in range(8, 8 + R + 1)}                    # one dead word too many
+    dead = {a: CMASK for a in range(8, 8 + R + 1)}                         # one dead word too many
     assert not await compare(dut, dead, 31, rng)
+    full = {a: CMASK for a in range(8, 8 + R)}                             # dead words take every spare word
+    full[20] = 1 << 2 | 1 << 3 | 1 << 20 | 1 << 21                         # one more conflict word cannot fit
+    assert not await compare(dut, full, 8, rng)
 
 
 @cocotb.test()

@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+/// sta-blackbox
 // Black-box view of the OpenRAM macro for synthesis (the real views come from the PDK: LEF, GDS, .lib).
 // A stub carries no logic, so its ports are unused/undriven by definition.
 /* verilator lint_off UNUSED */
@@ -20,6 +22,22 @@ module sky130_sram_1kbyte_1rw1r_32x256_8 (
     input         csb1,
     input  [7:0]  addr1,
     output [31:0] dout1
+);
+endmodule
+
+// Black-box view of triad_mem_generic: the module rtl/triad_mem.v instantiates for every
+// (AW, PW) configuration other than the taped-out 256 x 32 macro.
+(* blackbox *)
+module triad_mem_generic #(
+    parameter AW = 8,
+    parameter PW = 32
+) (
+    input             clk,
+    input             csb,
+    input             web,
+    input      [AW-1:0] addr,
+    input      [PW-1:0] din,
+    output     [PW-1:0] dout
 );
 endmodule
 /* verilator lint_on DECLFILENAME */

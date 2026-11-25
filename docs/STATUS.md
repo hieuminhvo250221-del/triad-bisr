@@ -2,6 +2,47 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-26 — Pha 3 (tham số hoá RTL + pipeline): xong, 50 MHz đạt ở góc chậm cho logic wrapper
+
+**Tham số hoá (3a).** RTL nhận `AW`, `DW` (24 → mã (30,24); 32 → mã (39,32)), `PBITS`, `R`, `NBG`. Bộ nhớ nằm sau
+`rtl/triad_mem.v` (macro sky130 cho 256×24, còn lại là `triad_mem_generic`). `model/triad/ecc.py` sinh cả hai mã;
+`rtl/ecc30_24.v` sinh lại giống từng byte. Trước khi thêm pipeline, bốn cấu hình cũ cho **đúng số chu kỳ** của
+`results/verification/rtl_mass.csv` pha 1 trên 160 000 bản đồ (tức không đổi hành vi).
+
+**Pipeline (3b–3d).** Bộ liệt kê `alloc_enum` thành bốn tầng (tuỳ chọn → phân loại từng từ → đếm → cập nhật);
+phép "có ≥ 2 bit lỗi" đổi từ `v & (v-1)` sang cây cân bằng; đầu ra bộ nhớ được chốt trước khi lái ngược + giải mã.
+Dữ liệu đọc hợp lệ sau **ba** sườn clock (trước là hai). Kết quả sửa lỗi không đổi; chỉ số chu kỳ đổi.
+
+| Hạng mục | Kết quả | Nguồn |
+|---|---|---|
+| Hồi quy Verilator, 6 cấu hình | 182 000 bản đồ, 0 sai khác (256×24: 160 000; 256×32: 20 000; 4096×32: 2 000) | `results/verification/rtl_mass.csv` |
+| Bốn cấu hình cũ | mọi cột trừ số chu kỳ và coverage giống pha 1 | như trên |
+| cocotb / mutation / lint | 6/6 datapath, 10/10 × 3 cấu hình; 19/19 lỗi chèn bị bắt; 0 cảnh báo `-Wall` ở 3 cấu hình | `results/verification/summary.yaml` |
+| Hình thức | ecc, ecc39 (mới), roundtrip, dp 4 phân vùng: đạt trên RTL mới | `formal/run.sh` |
+| Layout 20 ns (OpenLane 1, tag `p3d1_20ns`) | setup góc chậm ss 100 °C 1,60 V: +1,24 ns (RC max); hold xấu nhất +0,11 ns | `results/asic/p3d1_20ns/` |
+| Cùng lần chạy | định tuyến 0, LVS 0, DRC 0 khi trừu tượng hoá macro; antenna 2 chân + 2 net; slew 347; fanout 1766 | như trên |
+| GLS trên netlist đó (không SDF) | 8/8 | `tb/gls.sh p3d1_20ns` |
+| Diện tích cell 256×24 (Yosys) | 103 562 µm², 1 235 FF (pha 1: 94 427 µm², 1 070 FF; +9,7 %) | `results/synth/area_a8d24p4r2.rpt` |
+| Diện tích cell 4096×32, 256 phân vùng, R = 8 | 619 301 µm², 10 583 FF, không tính bộ nhớ | `results/synth/area_a12d32p8r8.rpt` |
+| Thời gian BIST (16 phân vùng, 6 nền) | bộ nhớ sạch 77 673 → 93 337 chu kỳ (+20 %); một bản đồ sửa được 124 361 → 147 753 (+19 %) | đo bằng bộ mô phỏng hồi quy, vector ở `build/dur/` (mirror) |
+
+**Giới hạn phải nói rõ**
+- **Macro SRAM không có cung định thời trong STA** (hộp đen, cả ở try15 lẫn lần chạy này). Con số 50 MHz chỉ đúng cho
+  đường logic–logic của wrapper; đường đọc (dout → thanh ghi) và ghi (thanh ghi → chân macro) chưa được kiểm định
+  thời. Việc nạp thư viện `.lib` của macro vào STA là việc của pha 4.
+- Lần chạy 20 ns chưa sạch sign-off (antenna, slew, fanout như bảng); `results/asic/CURRENT` **vẫn là try15**, nên
+  web, paper và slide vẫn hiện layout 40 ns và diện tích của RTL trước pipeline (commit 16c3e83). Sẽ thay đồng loạt
+  ở pha 4 cùng layout mới; bảng quét diện tích `results/ppa/synth_sweep.csv` cũng chưa chạy lại.
+- 4096×32 chỉ có RTL, mô phỏng và tổng hợp; không có layout. Trong 619 301 µm²: đường dữ liệu 2,7·10⁵ (bảng lái
+  cột 256 × 14 bit), bảng lựa chọn của quy hoạch động 2,5·10⁵ (9 216 FF) — hai bảng này là ứng viên chuyển sang SRAM.
+- Vector của `tb/mass.sh` phụ thuộc số mảnh (đối số thứ 4); kết quả pha 1 dùng 10, nay là mặc định.
+- Coverage của ba lượt hồi quy cuối được chạy trên bản sao RTL, đường dẫn trong file coverage được đổi tên lại về `rtl/`.
+- Chưa đo lại "bản đồ ngẫu nhiên bắt được bao nhiêu lỗi chèn" cho 19 lỗi hiện tại (pha 1: 13/16).
+
+### Việc tiếp theo
+Pha 4: LibreLane, nạp `.lib` của macro vào STA, đưa antenna/slew/fanout về 0 hoặc ghi số còn lại; sau đó cập nhật
+web, paper, slide sang layout mới.
+
 ## 2026-11-25 — Pha 2 (lý thuyết + Lean 4): các mốc L1–L5 xong, không có `sorry`
 
 - `lean/` (Lean 4.36.0, Mathlib v4.36.0), 1 421 dòng. `bash lean/check.sh` build, từ chối `sorry` và in tiên đề

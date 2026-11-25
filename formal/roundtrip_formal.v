@@ -2,8 +2,8 @@
 // The harness repeats a seven-step sequence from an ARBITRARY internal state of triad_datapath:
 //   0 clear the repair configuration      4 read word A
 //   1 program it                          5 wait
-//   2 write word A (arbitrary data)       6 check: the data comes back, no uncorrectable flag
-//   3 wait
+//   2 write word A (arbitrary data)       6 wait
+//   3 wait                                7 check: the data comes back, no uncorrectable flag
 // Task `steer`: the steering entry of A's partition is an arbitrary legal constant; the stuck-at
 //   faults of word A are arbitrary as long as, after steering, at most one faulty code bit is left
 //   and a spare column that is in use is fault-free (what the allocator guarantees for a word it
@@ -29,7 +29,7 @@ module roundtrip_formal #(parameter SPARE = 0) (
         armed = 1'b0;
     end
     always @(posedge clk) begin
-        ph <= (ph >= 3'd6) ? 3'd0 : ph + 3'd1;
+        ph <= (ph >= 3'd7) ? 3'd0 : ph + 3'd1;
         if (ph == 3'd0) armed <= 1'b1;
     end
 
@@ -63,7 +63,7 @@ module roundtrip_formal #(parameter SPARE = 0) (
         if (!m_csb && m_web)
             dout_r <= (m_addr == A) ? mem : 32'd0;
         if (wr) expect <= wdata;
-        if (armed && ph == 3'd6) begin
+        if (armed && ph == 3'd7) begin
             assert(rvalid);
             assert(rdata == expect);
             assert(!rd_ue);

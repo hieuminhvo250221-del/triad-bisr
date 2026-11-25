@@ -101,7 +101,10 @@ tools/setup/92_smoke_orfs.sh       # gcd on sky130hd
 python -m pytest -q                         # golden models vs exhaustive search, theory checks (~90 s)
 bash tb/regress.sh 24                       # cocotb: datapath unit tests + system tests for 3 configurations
 bash tb/mutation_check.sh                   # 16 RTL mutants must all be caught by the system tests
-bash tb/mass.sh 100000 20000                # Verilator mass regression vs golden model, 4 configurations, coverage
+bash tb/mass.sh 100000 20000                # Verilator mass regression vs golden model, 4 configurations of 256x24, coverage
+MASS_CFGS='8 32 4 2 1 20000' bash tb/mass.sh                    # 256x32 data, (39,32) code; fields: AW DW PBITS R NBG maps
+MASS_DEFECTS=40 MASS_CFGS='12 32 8 8 1 2000' bash tb/mass.sh    # 4096x32 (~20 min); set MASS_DIR/MASS_OUT for scratch runs
+bash flow/yosys/synth.sh 8 8 1 12 32        # quick synthesis: PBITS R NBG AW DW (memory blackboxed unless 256x24)
 MASS=1200 bash tb/mutation_check.sh         # same mutants against random maps only (3 are out of its reach by design)
 bash formal/run.sh [ecc roundtrip dp steer]  # SymbiYosys; dp:p16r2 and steer take long
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
@@ -125,6 +128,12 @@ python tools/check_claims.py                # claim register: evidence files and
 ## Conventions
 
 - RTL: Verilog-2005 (must pass Icarus, Verilator lint, Yosys 0.30 inside OpenLane).
+- RTL parameters: `AW` (address bits), `DW` (24 -> Hsiao (30,24), 32 -> (39,32)), `PBITS`, `R`, `NBG`.  Read data
+  is valid three clock edges after the request.  The memory sits behind `rtl/triad_mem.v`: the sky130 macro for
+  256x24, otherwise `triad_mem_generic` (simulation model in `tb/sram_fault_model.v`, blackbox in `flow/common/`).
+- `tb/mass.sh` vectors depend on the shard count (4th argument, default 10): keep it to reproduce `results/`.
+- `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
+  `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.
 - Python: 3.10, type hints, tests with pytest.  Random experiments take an explicit seed.
 - New dependencies: exact version pins, published at least 7 days earlier; record them in
   `requirements.txt` / `docs/env/ENVIRONMENT.md`.

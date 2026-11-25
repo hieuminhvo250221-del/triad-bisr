@@ -5,8 +5,13 @@
 //                     number of spare words the dynamic programme granted, program the datapath
 //   pass 3  verify  : March on the whole memory through steering, spare words and ECC
 module bisr_ctrl #(
+    parameter AW    = 8,             // log2(words)
     parameter PBITS = 4,
-    parameter R     = 2
+    parameter R     = 2,
+    // width parameters, passed down from the parent (do not override)
+    parameter SELW  = 6,             // steering entry {valid, column}
+    parameter QW    = (R < 8) ? 3 : 4,  // "number of spare words" width
+    parameter WBITS = AW - PBITS     // log2(words per partition)
 ) (
     input  wire                 clk,
     input  wire                 rst_n,
@@ -18,8 +23,8 @@ module bisr_ctrl #(
     output reg  [1:0]           fail_code,   // 0 ok, 1 not repairable within the budget, 2 verification failed
     // March engine
     output wire                 m_start,
-    output wire [7:0]           m_base,
-    output wire [8:0]           m_len,
+    output wire [AW-1:0]        m_base,
+    output wire [AW:0]          m_len,
     output wire                 m_raw,
     input  wire                 m_done,
     input  wire                 m_fail,
@@ -27,13 +32,13 @@ module bisr_ctrl #(
     // window analyser
     output wire                 en_clear,
     output wire                 en_start,
-    output wire [2:0]           en_qsel,
+    output wire [QW-1:0]        en_qsel,
     input  wire                 en_done,
     input  wire [6*(R+1)-1:0]   e_flat,
-    input  wire [5:0]           best0,
-    input  wire [5:0]           best1,
+    input  wire [SELW-1:0]      best0,
+    input  wire [SELW-1:0]      best1,
     input  wire [6:0]           best_nm,
-    output wire [7-PBITS:0]     c_idx,
+    output wire [WBITS-1:0]     c_idx,
     input  wire                 c_multi,
     input  wire                 c_single,
     // dynamic programme
@@ -41,17 +46,17 @@ module bisr_ctrl #(
     output wire                 dp_upd,
     output wire [PBITS-1:0]     dp_part,
     input  wire [5:0]           best_total,
-    output wire [2:0]           dp_rd_r,
-    input  wire [2:0]           dp_rd_q,
+    output wire [QW-1:0]        dp_rd_r,
+    input  wire [QW-1:0]        dp_rd_q,
     // datapath configuration
     output wire                 cfg_clear,
     output wire                 steer_we,
-    output wire [5:0]           steer_sel0,
-    output wire [5:0]           steer_sel1,
+    output wire [SELW-1:0]      steer_sel0,
+    output wire [SELW-1:0]      steer_sel1,
     output wire                 spare_we,
-    output wire [7:0]           spare_addr
+    output wire [AW-1:0]        spare_addr
 );
-    localparam WBITS = 8 - PBITS;
+    localparam [QW-1:0] RQ = R[QW-1:0];
     localparam [3:0] IDLE = 4'd0, P1_GO = 4'd1, P1_MARCH = 4'd2, P1_ENS = 4'd3, P1_ENUM = 4'd4, P1_UPD = 4'd5,
                      DECIDE = 4'd6, P2_GO = 4'd7, P2_MARCH = 4'd8, P2_ENS = 4'd9, P2_ENUM = 4'd10,
                      P2_STEER = 4'd11, P2_SCAN_M = 4'd12, P2_SCAN_S = 4'd13, P3_GO = 4'd14, P3_MARCH = 4'd15;
@@ -59,7 +64,7 @@ module bisr_ctrl #(
     reg [3:0]        state;
     reg [PBITS-1:0]  part;
     reg [WBITS-1:0]  idx;
-    reg [2:0]        r_rem, q;
+    reg [QW-1:0]     r_rem, q;
     reg [6:0]        need;
     reg              any_fault;
 
@@ -69,8 +74,8 @@ module bisr_ctrl #(
 
     assign m_start  = (state == P1_GO) | (state == P2_GO) | (state == P3_GO);
     assign m_raw    = (state != P3_GO) & (state != P3_MARCH);
-    assign m_base   = m_raw ? {part, {WBITS{1'b0}}} : 8'd0;
-    assign m_len    = m_raw ? (9'd1 << WBITS) : 9'd256;
+    assign m_base   = m_raw ? {part, {WBITS{1'b0}}} : {AW{1'b0}};
+    assign m_len    = m_raw ? ({{AW{1'b0}}, 1'b1} << WBITS) : ({{AW{1'b0}}, 1'b1} << AW);
     assign en_clear = (state == P1_GO) | (state == P2_GO);
     assign en_start = (state == P1_ENS) | (state == P2_ENS);
     assign en_qsel  = q;
@@ -89,7 +94,7 @@ module bisr_ctrl #(
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= IDLE; part <= {PBITS{1'b0}}; idx <= {WBITS{1'b0}};
-            r_rem <= 3'd0; q <= 3'd0; need <= 7'd0; any_fault <= 1'b0;
+            r_rem <= {QW{1'b0}}; q <= {QW{1'b0}}; need <= 7'd0; any_fault <= 1'b0;
             busy <= 1'b0; done <= 1'b0; pass <= 1'b0; fail_code <= 2'd0;
         end else begin
             done <= 1'b0;
@@ -97,7 +102,7 @@ module bisr_ctrl #(
             case (state)
                 IDLE: if (start) begin
                     busy <= 1'b1; pass <= 1'b0; fail_code <= 2'd0; any_fault <= 1'b0;
-                    part <= {PBITS{1'b0}}; q <= 3'd0; state <= P1_GO;
+                    part <= {PBITS{1'b0}}; q <= {QW{1'b0}}; state <= P1_GO;
                 end
                 P1_GO:    state <= P1_MARCH;
                 P1_MARCH: if (m_done) state <= P1_ENS;
@@ -112,7 +117,7 @@ module bisr_ctrl #(
                     else if (best_total > {1'b0, cfg_k}) begin
                         busy <= 1'b0; done <= 1'b1; fail_code <= 2'd1; state <= IDLE;
                     end else begin
-                        part <= {PBITS{1'b1}}; r_rem <= R[2:0]; state <= P2_GO;
+                        part <= {PBITS{1'b1}}; r_rem <= RQ; state <= P2_GO;
                     end
                 end
                 P2_GO: begin
@@ -126,7 +131,7 @@ module bisr_ctrl #(
                         busy <= 1'b0; done <= 1'b1; fail_code <= 2'd1; state <= IDLE;
                     end else begin
                         r_rem <= r_rem - q;
-                        need  <= {4'd0, q} - best_nm;
+                        need  <= {{(7-QW){1'b0}}, q} - best_nm;
                         idx   <= {WBITS{1'b0}};
                         state <= P2_SCAN_M;
                     end

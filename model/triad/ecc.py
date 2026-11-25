@@ -1,15 +1,17 @@
-"""Hsiao SEC-DED (30, 24) code used by the wrapper, and a generator for its Verilog.
+"""Hsiao SEC-DED (n, k) codes used by the wrapper, and a generator for their Verilog.
 
-Codeword layout: c[23:0] = data, c[29:24] = check bits.  The 24 data columns of the parity-check
-matrix are the 20 six-bit vectors of weight 3 plus 4 of weight 5; the check columns are the unit
-vectors.  All columns have odd weight, so every double error has an even-weight (non-zero)
-syndrome that matches no column: single errors are corrected, double errors are detected.
+Codeword layout: c[k-1:0] = data, c[n-1:k] = check bits.  Data columns of the parity-check
+matrix are odd-weight vectors of minimum weight chosen deterministically (weight 3 first,
+balanced across the check rows); the check columns are the unit vectors.  All columns have
+odd weight, so every double error has an even-weight (non-zero) syndrome that matches no
+column: single errors are corrected, double errors are detected.
 
-    python -m triad.ecc rtl/ecc30_24.v      # regenerate the RTL
+    python -m triad.ecc rtl/ecc30_24.v            # regenerate the (30,24) codec (byte-identical)
+    python -m triad.ecc rtl/ecc39_32.v --dw 32    # generate the (39,32) codec
 """
 from __future__ import annotations
 
-import sys
+import argparse
 from itertools import combinations
 
 DATA_BITS = 24
@@ -17,65 +19,143 @@ CHECK_BITS = 6
 CODE_BITS = DATA_BITS + CHECK_BITS
 
 
-def _data_columns() -> list[int]:
+def check_bits(k: int) -> int:
+    """Smallest r with enough odd-weight r-vectors for k data + r unit columns."""
+    r = 2
+    while (1 << (r - 1)) - r < k:
+        r += 1
+    return r
+
+
+def _drop_balanced(cands: list[tuple[int, ...]], keep: int) -> list[int]:
+    """Keep `keep` of the candidate column bit-sets, dropping columns so that the check rows
+    stay as evenly loaded as possible (deterministic: drop the column hitting the heaviest
+    rows, ties in combinations order)."""
+    rows: dict[int, int] = {}
+    for c in cands:
+        for i in c:
+            rows[i] = rows.get(i, 0) + 1
+    cands = list(cands)
+    while len(cands) > keep:
+        # drop the candidate whose bits are in the heaviest rows (max sum, then max weight
+        # it removes); deterministic order = combinations order
+        best_i, best_key = 0, None
+        for i, c in enumerate(cands):
+            key = tuple(sorted((rows[b] for b in c), reverse=True))
+            if best_key is None or key > best_key:
+                best_key, best_i = key, i
+        for b in cands.pop(best_i):
+            rows[b] -= 1
+    return [sum(1 << i for i in c) for c in cands]
+
+
+def hsiao_columns(k: int) -> tuple[int, list[int]]:
+    """(check_bits, data columns) of a Hsiao SEC-DED code for k data bits.
+
+    Columns: odd-weight, minimum total weight, deterministic.  For k = 24 this reproduces
+    the committed (30,24) code exactly: the 20 weight-3 vectors plus the 4 weight-5 vectors
+    that keep the check rows within one of each other."""
+    r = check_bits(k)
+    cols: list[int] = []
+    w = 3
+    while len(cols) < k:
+        cands = list(combinations(range(r), w))
+        need = k - len(cols)
+        if need >= len(cands):
+            cols += [sum(1 << i for i in c) for c in cands]
+        elif k == 24 and r == 6 and w == 5:
+            # historical choice of the published (30,24) code: weight-5 columns missing
+            # bits 0..3 -> keep rows 4,5 at 14 taps, the others at 13
+            cols += [(1 << r) - 1 ^ (1 << m) for m in range(need)]
+        else:
+            cols += _drop_balanced(cands, need)
+        w += 2
+    return r, cols
+
+
+def _c30_24() -> list[int]:
     cols = [sum(1 << i for i in c) for c in combinations(range(CHECK_BITS), 3)]
     cols += [0b111111 ^ (1 << missing) for missing in range(4)]  # weight 5, balances the row weights
     assert len(cols) == DATA_BITS and len(set(cols)) == DATA_BITS
     return cols
 
 
-COLUMNS = _data_columns()  # COLUMNS[j] = syndrome of an error in data bit j
+COLUMNS = _c30_24()  # COLUMNS[j] = syndrome of an error in data bit j
+CODE32 = hsiao_columns(32)  # (check_bits, columns) of the (39,32) code
 
 
-def encode(data: int) -> int:
+def encode(data: int, columns: list[int] = COLUMNS) -> int:
     check = 0
-    for j, col in enumerate(COLUMNS):
+    for j, col in enumerate(columns):
         if data >> j & 1:
             check ^= col
-    return data | check << DATA_BITS
+    return data | check << len(columns)
 
 
-def decode(code: int) -> tuple[int, bool, bool]:
+def decode(code: int, columns: list[int] = COLUMNS) -> tuple[int, bool, bool]:
     """Return (data, corrected_error, uncorrectable_error)."""
-    data = code & (1 << DATA_BITS) - 1
-    syndrome = encode(data) >> DATA_BITS ^ code >> DATA_BITS
+    k = len(columns)
+    data = code & (1 << k) - 1
+    syndrome = encode(data, columns) >> k ^ code >> k
     if syndrome == 0:
         return data, False, False
-    if syndrome in COLUMNS:
-        return data ^ 1 << COLUMNS.index(syndrome), True, False
+    if syndrome in columns:
+        return data ^ 1 << columns.index(syndrome), True, False
     if syndrome.bit_count() == 1:  # a check bit is wrong, the data is intact
         return data, True, False
     return data, False, True
 
 
-def verilog() -> str:
-    rows = [[j for j, col in enumerate(COLUMNS) if col >> i & 1] for i in range(CHECK_BITS)]
+def verilog(k: int = 24, columns: list[int] | None = None) -> str:
+    """Verilog source of the encoder/decoder pair for `k` data bits.
+
+    For k = 24 with the historical column list the output is byte-identical to the
+    committed rtl/ecc30_24.v."""
+    if columns is None:
+        columns = COLUMNS if k == 24 else hsiao_columns(k)[1]
+    r = check_bits(k)
+    n = k + r
+    name = f"ecc{n}_{k}"
+    rows = [[j for j, col in enumerate(columns) if col >> i & 1] for i in range(r)]
+    fdat, fsyn = f"{k}'b{{:0{k}b}}", f"{r}'b{{:0{r}b}}"
     out = ["`timescale 1ns/1ps",
-           "// Generated by model/triad/ecc.py -- do not edit.  Hsiao SEC-DED (30, 24).",
-           "// Codeword: c[23:0] data, c[29:24] check bits.", "",
-           "module ecc30_24_enc (", "    input  wire [23:0] d,", "    output wire [29:0] c", ");",
-           "    assign c[23:0] = d;"]
+           f"// Generated by model/triad/ecc.py -- do not edit.  Hsiao SEC-DED ({n}, {k}).",
+           f"// Codeword: c[{k-1}:0] data, c[{n-1}:{k}] check bits.",
+           "// Two modules share this file: the encoder and the decoder.",
+           "/* verilator lint_off DECLFILENAME */",
+           f"module {name}_enc (", f"    input  wire [{k-1}:0] d,",
+           f"    output wire [{n-1}:0] c", ");",
+           f"    assign c[{k-1}:0] = d;"]
     for i, taps in enumerate(rows):
-        out.append(f"    assign c[{DATA_BITS + i}] = " + " ^ ".join(f"d[{j}]" for j in taps) + ";")
+        out.append(f"    assign c[{k + i}] = " + " ^ ".join(f"d[{j}]" for j in taps) + ";")
     out += ["endmodule", "",
-            "module ecc30_24_dec (", "    input  wire [29:0] c,", "    output wire [23:0] d,",
+            f"module {name}_dec (", f"    input  wire [{n-1}:0] c,",
+            f"    output wire [{k-1}:0] d,",
             "    output wire        ce,   // single error corrected",
             "    output wire        ue    // uncorrectable (double) error detected", ");",
-            "    wire [5:0] s;"]
+            f"    wire [{r-1}:0] s;"]
     for i, taps in enumerate(rows):
-        out.append(f"    assign s[{i}] = c[{DATA_BITS + i}] ^ " + " ^ ".join(f"c[{j}]" for j in taps) + ";")
-    out.append("    wire [23:0] flip;")
-    for j, col in enumerate(COLUMNS):
-        out.append(f"    assign flip[{j}] = (s == 6'b{col:06b});")
-    out += ["    wire check_err = (s == 6'b000001) | (s == 6'b000010) | (s == 6'b000100) |",
-            "                     (s == 6'b001000) | (s == 6'b010000) | (s == 6'b100000);",
-            "    assign d  = c[23:0] ^ flip;",
+        out.append(f"    assign s[{i}] = c[{k + i}] ^ " + " ^ ".join(f"c[{j}]" for j in taps) + ";")
+    out.append(f"    wire [{k-1}:0] flip;")
+    for j, col in enumerate(columns):
+        out.append(f"    assign flip[{j}] = (s == {r}'b{col:0{r}b});")
+    terms = [f"(s == {r}'b{1 << i:0{r}b})" for i in range(r)]
+    head, tail = " | ".join(terms[:3]), " | ".join(terms[3:])
+    out += [f"    wire check_err = {head} |",
+            f"                     {tail};",
+            f"    assign d  = c[{k-1}:0] ^ flip;",
             "    assign ce = (|flip) | check_err;",
             "    assign ue = (|s) & ~ce;",
-            "endmodule", ""]
+            "endmodule",
+            "/* verilator lint_on DECLFILENAME */",
+            ""]
     return "\n".join(out)
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], "w", newline="\n") as fh:
-        fh.write(verilog())
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--dw", type=int, default=24, choices=(24, 32))
+    a = ap.parse_args()
+    with open(a.out, "w", newline="\n") as fh:
+        fh.write(verilog(a.dw))

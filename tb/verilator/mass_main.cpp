@@ -22,7 +22,24 @@
 #ifndef NROWS
 #error "define NROWS"
 #endif
+#ifndef AW
+#define AW 8
+#endif
+#ifndef DW
+#define DW 24
+#endif
 static const int PARTS = 1 << PBITS;
+static const int WORDS = 1 << AW;
+static const int PW    = DW + (DW == 24 ? 6 : 7) + 2;   // codeword + 2 spare columns
+static const int SELW  = (DW == 24 ? 6 : 7);            // steering entry {valid, column}
+static const uint32_t DMASK = DW >= 32 ? 0xFFFFFFFFu : (1u << DW) - 1;
+// stuck-at arrays of the simulation memory: inside the macro wrapper for the taped-out
+// configuration, inside the generic model otherwise
+#if AW == 8 && DW == 24
+#define SRAM_MEMBER(n) triad_bisr_top__DOT__u_mem__DOT__g_real__DOT__u_sram__DOT__u_core__DOT__##n
+#else
+#define SRAM_MEMBER(n) triad_bisr_top__DOT__u_mem__DOT__g_generic__DOT__u_sram__DOT__u_core__DOT__##n
+#endif
 
 static Vtriad_bisr_top* top;
 static uint64_t cycles = 0;
@@ -33,12 +50,14 @@ static void tick() {  // one clock period; inputs change after the falling edge,
     ++cycles;
 }
 
-template <std::size_t N> static uint32_t field(const VlWide<N>& w, int lo, int n) {
+template <std::size_t N> static uint64_t field(const VlWide<N>& w, int lo, int n) {
     uint64_t v = 0;
     for (int i = 0; i < n; ++i) v |= (uint64_t)((w[(lo + i) / 32] >> ((lo + i) % 32)) & 1U) << i;
-    return (uint32_t)v;
+    return v;
 }
-static uint32_t field(uint64_t v, int lo, int n) { return (uint32_t)((v >> lo) & ((1ULL << n) - 1)); }
+template <typename T> static uint64_t field(T v, int lo, int n) {
+    return (uint64_t(v) >> lo) & ((1ULL << n) - 1);
+}
 
 static uint64_t xs = 0x9E3779B97F4A7C15ULL;
 static uint32_t rnd() { xs ^= xs << 13; xs ^= xs >> 7; xs ^= xs << 17; return (uint32_t)(xs >> 16); }
@@ -61,15 +80,15 @@ int main(int argc, char** argv) {
         std::istringstream ss(line);
         long reset, k, nf, rep, ecc, nsp, necc, v;
         ss >> reset >> k >> nf;
-        for (int a = 0; a < 256; ++a) {
-            r->triad_bisr_top__DOT__u_sram__DOT__sa0[a] = 0;
-            r->triad_bisr_top__DOT__u_sram__DOT__sa1[a] = 0;
+        for (int a = 0; a < WORDS; ++a) {
+            r->SRAM_MEMBER(sa0)[a] = 0;
+            r->SRAM_MEMBER(sa1)[a] = 0;
         }
         for (long i = 0; i < nf; ++i) {
-            long a, s0, s1;
+            uint64_t a, s0, s1;
             ss >> a >> s0 >> s1;
-            r->triad_bisr_top__DOT__u_sram__DOT__sa0[a] = (uint32_t)s0;
-            r->triad_bisr_top__DOT__u_sram__DOT__sa1[a] = (uint32_t)s1;
+            r->SRAM_MEMBER(sa0)[a] = s0;
+            r->SRAM_MEMBER(sa1)[a] = s1;
         }
         ss >> rep >> ecc >> nsp;
         std::set<int> spare, eccw;
@@ -95,12 +114,12 @@ int main(int argc, char** argv) {
             tick();
             if (top->bist_done && !was) break;
             was = top->bist_done;
-            if (++guard > 2000000) break;
+            if (++guard > 20000000) break;
         }
         tick();
 
         std::string why;
-        if (guard > 2000000) why = "timeout";
+        if (guard > 20000000) why = "timeout";
         else if (!rep) {
             if (top->bist_pass != 0 || top->stat_fail_code != 1) why = "expected not repairable";
         } else {
@@ -109,30 +128,32 @@ int main(int argc, char** argv) {
             else if (top->stat_spare_words != nsp) why = "spare word count";
             else {
                 for (int p = 0; p < PARTS && why.empty(); ++p) {
-                    uint32_t e0 = field(r->triad_bisr_top__DOT__u_dpath__DOT__sel0_flat, 6 * p, 6);
-                    uint32_t e1 = field(r->triad_bisr_top__DOT__u_dpath__DOT__sel1_flat, 6 * p, 6);
-                    int g0 = (e0 & 32) ? (int)(e0 & 31) : -1, g1 = (e1 & 32) ? (int)(e1 & 31) : -1;
+                    uint64_t e0 = field(r->triad_bisr_top__DOT__u_dpath__DOT__sel0_flat, SELW * p, SELW);
+                    uint64_t e1 = field(r->triad_bisr_top__DOT__u_dpath__DOT__sel1_flat, SELW * p, SELW);
+                    int g0 = (e0 & (1ULL << (SELW - 1))) ? (int)(e0 & ((1ULL << (SELW - 1)) - 1)) : -1;
+                    int g1 = (e1 & (1ULL << (SELW - 1))) ? (int)(e1 & ((1ULL << (SELW - 1)) - 1)) : -1;
                     if (g0 != c0[p] || g1 != c1[p]) why = "steering table";
                 }
                 std::set<int> got;
                 for (int i = 0; i < NROWS; ++i)
                     if (field(r->triad_bisr_top__DOT__u_dpath__DOT__sw_valid, i, 1))
-                        got.insert((int)field(r->triad_bisr_top__DOT__u_dpath__DOT__sw_addr, 8 * i, 8));
+                        got.insert((int)field(r->triad_bisr_top__DOT__u_dpath__DOT__sw_addr, AW * i, AW));
                 if (why.empty() && got != spare) why = "spare word addresses";
             }
-            if (why.empty()) {  // user-port check of all 256 words
-                uint32_t data[256];
-                for (int a = 0; a < 256; ++a) {
-                    data[a] = rnd() & 0xFFFFFF;
-                    top->req_en = 1; top->req_we = 1; top->req_addr = (uint8_t)a; top->req_wdata = data[a];
+            if (why.empty()) {  // user-port check of all words
+                std::vector<uint32_t> data(WORDS);
+                for (int a = 0; a < WORDS; ++a) {
+                    data[a] = rnd() & DMASK;
+                    top->req_en = 1; top->req_we = 1; top->req_addr = a; top->req_wdata = data[a];
                     tick();
                 }
                 top->req_we = 0;
-                for (int a = 0; a < 256 && why.empty(); ++a) {
-                    top->req_en = 1; top->req_addr = (uint8_t)a;
+                for (int a = 0; a < WORDS && why.empty(); ++a) {
+                    top->req_en = 1; top->req_addr = a;
                     tick();
                     top->req_en = 0;
                     tick();
+                    tick();  // read data is valid three clock edges after the request
                     if (!top->rvalid) why = "rvalid";
                     else if (top->rdata != data[a]) why = "read data";
                     else if (top->rd_ue) why = "uncorrectable flag";

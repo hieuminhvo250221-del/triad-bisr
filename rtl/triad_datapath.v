@@ -1,13 +1,24 @@
 `timescale 1ns/1ps
-// Repair datapath around the 32-bit macro.
-//   write: data[23:0] -> Hsiao (30,24) encoder -> bit steering -> macro din[31:0]
-//   read : macro dout[31:0] -> inverse steering -> spare-word mux -> decoder -> output register
-// Physical bits [29:0] hold the codeword, bits 30 and 31 are the two spare columns.  The steering
-// select of each spare column is looked up per address partition (upper PBITS address bits).
-// Read data is valid two clock edges after the request (the macro launches dout on the falling edge).
+// Repair datapath around the physical memory word.
+//   write: data[DW-1:0] -> Hsiao encoder -> bit steering -> memory din[PW-1:0]
+//   read : memory dout[PW-1:0] -> input register -> inverse steering -> spare-word mux -> decoder
+//          -> output register
+// Physical bits [CW-1:0] hold the codeword, bits CW and CW+1 are the two spare columns.  The
+// steering select of each spare column is looked up per address partition (upper PBITS address
+// bits).  Read data is valid three clock edges after the request: the memory launches dout on
+// the falling edge, the input register captures it on the next rising edge together with the
+// repair state of that moment (steering entry, spare-word hit and data), and steering, the
+// spare-word mux and the ECC decoder work off the registers only — so a write to a
+// spare-mapped address right after a read request cannot change what that read returns.
 module triad_datapath #(
+    parameter AW    = 8,   // log2(words)
+    parameter DW    = 24,  // user data bits: 24 -> Hsiao (30,24), 32 -> (39,32)
     parameter PBITS = 4,   // 2**PBITS address partitions (1..7)
-    parameter R     = 2    // spare words (1..4)
+    parameter R     = 2,   // spare words (1..4)
+    // derived (do not override)
+    parameter PW    = DW + ((DW == 24) ? 6 : 7) + 2,  // codeword + 2 spare columns
+    parameter SELW  = 1 + $clog2(PW - 2),           // steering entry {valid, column}
+    parameter QW    = (R < 8) ? 3 : 4               // "number of spare words" width
 ) (
     input  wire             clk,
     input  wire             rst_n,
@@ -15,49 +26,52 @@ module triad_datapath #(
     input  wire             en,
     input  wire             we,
     input  wire             raw,        // 1: bypass ECC, steering and spare words (BIST analysis)
-    input  wire [7:0]       addr,
-    input  wire [31:0]      wdata,      // raw: 32 physical bits, otherwise [23:0] = data
+    input  wire [AW-1:0]    addr,
+    input  wire [PW-1:0]    wdata,      // raw: PW physical bits, otherwise [DW-1:0] = data
     // read result
     output reg              rvalid,
-    output reg  [23:0]      rdata,
+    output reg  [DW-1:0]    rdata,
     output reg              rd_ce,
     output reg              rd_ue,
-    output reg  [31:0]      rraw,
+    output reg  [PW-1:0]    rraw,
     // repair configuration
     input  wire             cfg_clear,
     input  wire             steer_we,
     input  wire [PBITS-1:0] steer_part,
-    input  wire [5:0]       steer_sel0, // {valid, column} replaced by spare column 0
-    input  wire [5:0]       steer_sel1, // {valid, column} replaced by spare column 1
+    input  wire [SELW-1:0]  steer_sel0, // {valid, column} replaced by spare column 0
+    input  wire [SELW-1:0]  steer_sel1, // {valid, column} replaced by spare column 1
     input  wire             spare_we,   // give the next free spare word to spare_addr
-    input  wire [7:0]       spare_addr,
-    output wire [2:0]       spare_count,
+    input  wire [AW-1:0]    spare_addr,
+    output wire [QW-1:0]    spare_count,
     // repair-signature serial port (export/import without re-running BIST)
     input  wire             sig_shift,  // shift the chain once when high (ignored under cfg_clear)
     input  wire             sig_in,
     output wire             sig_out,
-    // macro port 0
+    // memory port
     output wire             m_csb,
     output wire             m_web,
-    output wire [7:0]       m_addr,
-    output wire [31:0]      m_din,
-    input  wire [31:0]      m_dout
+    output wire [AW-1:0]    m_addr,
+    output wire [PW-1:0]    m_din,
+    input  wire [PW-1:0]    m_dout
 );
-    localparam P = 1 << PBITS;
+    localparam P  = 1 << PBITS;
+    localparam CW = PW - 2;   // codeword width
+    localparam [QW-1:0] RQ = R[QW-1:0];
 
-    reg [6*P-1:0]  sel0_flat;
-    reg [6*P-1:0]  sel1_flat;
-    reg [R-1:0]    sw_valid;
-    reg [8*R-1:0]  sw_addr;
-    reg [30*R-1:0] sw_data;
+    reg [SELW*P-1:0] sel0_flat;
+    reg [SELW*P-1:0] sel1_flat;
+    reg [R-1:0]      sw_valid;
+    reg [AW*R-1:0]   sw_addr;
+    reg [CW*R-1:0]   sw_data;
 
-    // Repair signature S = {sw_addr, sw_valid, sel1_flat, sel0_flat}, length L = 12*P + 9*R:
-    // S[6p +: 6] = sel0 of partition p, S[6*P + 6p +: 6] = sel1 of p, S[12*P + i] = sw_valid[i],
-    // S[12*P + R + 8i +: 8] = spare-word address i.  A shift pushes sig_in into S[0] and drops
-    // S[L-1] on sig_out, so L shifts with sig_in = sig_out restore the state (export), and L
-    // shifts feeding the saved bits MSB first reload it (import).  Spare-word data is not part
-    // of the signature: memory contents are lost at reset anyway.
-    localparam L = 12*P + 9*R;
+    // Repair signature S = {sw_addr, sw_valid, sel1_flat, sel0_flat}, L = 2*SELW*P + (AW+1)*R:
+    // S[SELW*p +: SELW] = sel0 of partition p, S[SELW*P + SELW*p +: SELW] = sel1 of p,
+    // S[2*SELW*P + i] = sw_valid[i], S[2*SELW*P + R + AW*i +: AW] = spare-word address i.  A
+    // shift pushes sig_in into S[0] and drops S[L-1] on sig_out, so L shifts with sig_in =
+    // sig_out restore the state (export), and L shifts feeding the saved bits MSB first reload
+    // it (import).  Spare-word data is not part of the signature: memory contents are lost at
+    // reset anyway.
+    localparam L = 2*SELW*P + (AW+1)*R;
     wire [L-1:0] sig_val  = {sw_addr, sw_valid, sel1_flat, sel0_flat};
     wire [L-1:0] sig_next = {sig_val[L-2:0], sig_in};
     assign sig_out = sig_val[L-1];
@@ -65,22 +79,29 @@ module triad_datapath #(
     // spare_count = popcount(sw_valid); spare words are allocated in index order, so the valid
     // bits form a thermometer code and the count is also the index of the next free word.
     integer p;
-    reg [2:0] pcnt;
+    reg [QW-1:0] pcnt;
     always @* begin
-        pcnt = 3'd0;
+        pcnt = {QW{1'b0}};
         for (p = 0; p < R; p = p + 1)
-            pcnt = pcnt + {2'b00, sw_valid[p]};
+            pcnt = pcnt + {{(QW-1){1'b0}}, sw_valid[p]};
     end
     assign spare_count = pcnt;
 
     // ---------------------------------------------------------------- write path
-    wire [PBITS-1:0] w_part = addr[7 -: PBITS];
-    wire [5:0]       w_s0   = sel0_flat[6*w_part +: 6];
-    wire [5:0]       w_s1   = sel1_flat[6*w_part +: 6];
-    wire [29:0]      w_code;
-    ecc30_24_enc u_enc (.d(wdata[23:0]), .c(w_code));
-    wire [31:0] w_pad = {2'b00, w_code};
-    wire [31:0] w_rep = {w_s1[5] & w_pad[w_s1[4:0]], w_s0[5] & w_pad[w_s0[4:0]], w_code};
+    wire [PBITS-1:0] w_part = addr[AW-1 -: PBITS];
+    wire [SELW-1:0]  w_s0   = sel0_flat[SELW*w_part +: SELW];
+    wire [SELW-1:0]  w_s1   = sel1_flat[SELW*w_part +: SELW];
+    wire [CW-1:0]    w_code;
+    generate
+        if (DW == 24) begin : g_enc
+            ecc30_24_enc u_enc (.d(wdata[DW-1:0]), .c(w_code));
+        end else begin : g_enc
+            ecc39_32_enc u_enc (.d(wdata[DW-1:0]), .c(w_code));
+        end
+    endgenerate
+    wire [PW-1:0] w_pad = {2'b00, w_code};
+    wire [PW-1:0] w_rep = {w_s1[SELW-1] & w_pad[w_s1[SELW-2:0]],
+                           w_s0[SELW-1] & w_pad[w_s0[SELW-2:0]], w_code};
 
     assign m_csb  = ~en;
     assign m_web  = ~we;
@@ -88,70 +109,107 @@ module triad_datapath #(
     assign m_din  = raw ? wdata : w_rep;
 
     // ---------------------------------------------------------------- read path
-    reg       q_rd;
-    reg [7:0] q_addr;
-    wire [PBITS-1:0] r_part = q_addr[7 -: PBITS];
-    wire [5:0]       r_s0   = sel0_flat[6*r_part +: 6];
-    wire [5:0]       r_s1   = sel1_flat[6*r_part +: 6];
+    // stage 1: the request address; stage 2: the launched memory word plus the repair state of
+    // the same instant (steering entry, spare-word hit and data); stage 3: inverse steering,
+    // spare-word mux and ECC decode off the stage-2 registers.
+    reg              q_rd, q2_rd;
+    reg  [AW-1:0]    q_addr, q2_addr;
+    reg  [PW-1:0]    m_dout_q;
+    reg  [SELW-1:0]  q2_s0, q2_s1;
+    reg              q2_hit;
+    reg  [CW-1:0]    q2_swdata;
 
-    reg [29:0] r_code;
-    reg        r_hit;
-    integer    i;
+    wire [PBITS-1:0] r_part = q_addr[AW-1 -: PBITS];
+    wire [SELW-1:0]  r_s0   = sel0_flat[SELW*r_part +: SELW];
+    wire [SELW-1:0]  r_s1   = sel1_flat[SELW*r_part +: SELW];
+
+    // spare-word lookup against the stage-1 address: evaluated while the memory data is being
+    // captured, so a write to the same spare-mapped address on this very edge still forwards
+    // the old content (nonblocking update order), exactly as the memory itself does.
+    reg          r_hit;
+    reg  [CW-1:0] r_swdata;
+    integer      i;
     always @* begin
-        r_code = m_dout[29:0];
-        if (r_s0[5]) r_code[r_s0[4:0]] = m_dout[30];
-        if (r_s1[5]) r_code[r_s1[4:0]] = m_dout[31];
-        r_hit = 1'b0;
+        r_hit    = 1'b0;
+        r_swdata = {CW{1'b0}};
         for (i = 0; i < R; i = i + 1)
-            if (sw_valid[i] && sw_addr[8*i +: 8] == q_addr) begin
-                r_hit  = 1'b1;
-                r_code = sw_data[30*i +: 30];
+            if (sw_valid[i] && sw_addr[AW*i +: AW] == q_addr) begin
+                r_hit    = 1'b1;
+                r_swdata = sw_data[CW*i +: CW];
             end
     end
 
-    wire [23:0] r_data;
-    wire        r_ce, r_ue;
-    ecc30_24_dec u_dec (.c(r_code), .d(r_data), .ce(r_ce), .ue(r_ue));
+    reg [CW-1:0] r_code;
+    always @* begin
+        if (q2_hit) begin
+            r_code = q2_swdata;
+        end else begin
+            r_code = m_dout_q[CW-1:0];
+            if (q2_s0[SELW-1]) r_code[q2_s0[SELW-2:0]] = m_dout_q[CW];
+            if (q2_s1[SELW-1]) r_code[q2_s1[SELW-2:0]] = m_dout_q[CW+1];
+        end
+    end
+
+    wire [DW-1:0] r_data;
+    wire          r_ce, r_ue;
+    generate
+        if (DW == 24) begin : g_dec
+            ecc30_24_dec u_dec (.c(r_code), .d(r_data), .ce(r_ce), .ue(r_ue));
+        end else begin : g_dec
+            ecc39_32_dec u_dec (.c(r_code), .d(r_data), .ce(r_ce), .ue(r_ue));
+        end
+    endgenerate
 
     integer k;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            q_rd <= 1'b0; q_addr <= 8'd0;
-            rvalid <= 1'b0; rdata <= 24'd0; rd_ce <= 1'b0; rd_ue <= 1'b0; rraw <= 32'd0;
-            sel0_flat <= {6*P{1'b0}}; sel1_flat <= {6*P{1'b0}};
-            sw_valid <= {R{1'b0}}; sw_addr <= {8*R{1'b0}}; sw_data <= {30*R{1'b0}};
+            q_rd <= 1'b0; q_addr <= {AW{1'b0}};
+            q2_rd <= 1'b0; q2_addr <= {AW{1'b0}};
+            m_dout_q <= {PW{1'b0}};
+            q2_s0 <= {SELW{1'b0}}; q2_s1 <= {SELW{1'b0}};
+            q2_hit <= 1'b0; q2_swdata <= {CW{1'b0}};
+            rvalid <= 1'b0; rdata <= {DW{1'b0}}; rd_ce <= 1'b0; rd_ue <= 1'b0; rraw <= {PW{1'b0}};
+            sel0_flat <= {SELW*P{1'b0}}; sel1_flat <= {SELW*P{1'b0}};
+            sw_valid <= {R{1'b0}}; sw_addr <= {AW*R{1'b0}}; sw_data <= {CW*R{1'b0}};
         end else begin
             q_rd   <= en & ~we;
             q_addr <= addr;
-            rvalid <= q_rd;
-            if (q_rd) begin
-                rdata <= r_data; rd_ce <= r_ce; rd_ue <= r_ue; rraw <= m_dout;
+            q2_rd    <= q_rd;
+            q2_addr  <= q_addr;
+            m_dout_q <= m_dout;
+            q2_s0    <= r_s0;
+            q2_s1    <= r_s1;
+            q2_hit   <= r_hit;
+            q2_swdata <= r_swdata;
+            rvalid <= q2_rd;
+            if (q2_rd) begin
+                rdata <= r_data; rd_ce <= r_ce; rd_ue <= r_ue; rraw <= m_dout_q;
             end
             if (en && we && !raw)
                 for (k = 0; k < R; k = k + 1)
-                    if (sw_valid[k] && sw_addr[8*k +: 8] == addr) sw_data[30*k +: 30] <= w_code;
+                    if (sw_valid[k] && sw_addr[AW*k +: AW] == addr) sw_data[CW*k +: CW] <= w_code;
             if (cfg_clear) begin
-                sel0_flat <= {6*P{1'b0}}; sel1_flat <= {6*P{1'b0}}; sw_valid <= {R{1'b0}};
+                sel0_flat <= {SELW*P{1'b0}}; sel1_flat <= {SELW*P{1'b0}}; sw_valid <= {R{1'b0}};
             end else if (sig_shift) begin
-                sel0_flat <= sig_next[6*P-1 : 0];
-                sel1_flat <= sig_next[12*P-1 : 6*P];
-                sw_valid  <= sig_next[12*P+R-1 : 12*P];
-                sw_addr   <= sig_next[L-1 : 12*P+R];
+                sel0_flat <= sig_next[SELW*P-1 : 0];
+                sel1_flat <= sig_next[2*SELW*P-1 : SELW*P];
+                sw_valid  <= sig_next[2*SELW*P+R-1 : 2*SELW*P];
+                sw_addr   <= sig_next[L-1 : 2*SELW*P+R];
             end else begin
                 if (steer_we) begin
-                    sel0_flat[6*steer_part +: 6] <= steer_sel0;
-                    sel1_flat[6*steer_part +: 6] <= steer_sel1;
+                    sel0_flat[SELW*steer_part +: SELW] <= steer_sel0;
+                    sel1_flat[SELW*steer_part +: SELW] <= steer_sel1;
                 end
-                if (spare_we && spare_count < R) begin
+                if (spare_we && spare_count < RQ) begin
                     for (k = 0; k < R; k = k + 1)
-                        if (spare_count == k[2:0]) begin
+                        if (spare_count == k[QW-1:0]) begin
                             sw_valid[k]        <= 1'b1;
-                            sw_addr[8*k +: 8]  <= spare_addr;
+                            sw_addr[AW*k +: AW] <= spare_addr;
                         end
                 end
             end
         end
     end
 
-    wire unused = r_hit;
+    wire unused = &{1'b0, q2_addr};
 endmodule
