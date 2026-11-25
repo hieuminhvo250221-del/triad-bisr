@@ -18,7 +18,7 @@ Dữ liệu đọc hợp lệ sau **ba** sườn clock (trước là hai). Kết
 | Hồi quy Verilator, 6 cấu hình | 182 000 bản đồ, 0 sai khác (256×24: 160 000; 256×32: 20 000; 4096×32: 2 000) | `results/verification/rtl_mass.csv` |
 | Bốn cấu hình cũ | mọi cột trừ số chu kỳ và coverage giống pha 1 | như trên |
 | cocotb / mutation / lint | 6/6 datapath, 10/10 × 3 cấu hình; 19/19 lỗi chèn bị bắt; 0 cảnh báo `-Wall` ở 3 cấu hình | `results/verification/summary.yaml` |
-| Hình thức | ecc, ecc39 (mới), roundtrip, dp 4 phân vùng: đạt trên RTL mới | `formal/run.sh` |
+| Hình thức | ecc, ecc39 (mới), roundtrip, dp 4 phân vùng và 8 phân vùng (R = 2), steer (vẫn chặn độ sâu): đạt trên RTL mới | `formal/run.sh` |
 | Layout 20 ns (OpenLane 1, tag `p3d1_20ns`) | setup góc chậm ss 100 °C 1,60 V: +1,24 ns (RC max); hold xấu nhất +0,11 ns | `results/asic/p3d1_20ns/` |
 | Cùng lần chạy | định tuyến 0, LVS 0, DRC 0 khi trừu tượng hoá macro; antenna 2 chân + 2 net; slew 347; fanout 1766 | như trên |
 | GLS trên netlist đó (không SDF) | 8/8 | `tb/gls.sh p3d1_20ns` |
