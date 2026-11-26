@@ -56,7 +56,7 @@ claims:
     evidence: [results/verification/summary.yaml, results/verification/rtl_mass.csv, tb/mass.sh, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
     reproduce: "bash tb/regress.sh 24 && bash tb/mutation_check.sh && bash tb/mass.sh 100000 20000"
     status: measured
-    caveats: "Verilator regression on the pipelined, parameterised RTL: 182 000 random stuck-at maps over six configurations (160 000 on 256x24, 20 000 on 256x32, 2 000 on 4096x32 with the (39,32) code), 0 mismatches; line coverage 153/157, toggle 5678/6136 of the RTL at the layout configuration. The 4096x32 configuration exists as RTL and synthesis only (memory is a behavioural model), no layout. The four uncovered line points are the signature import, the verification-failure and map-changed branches (covered by directed cocotb tests) and a saturation branch that cannot be reached with 16-word windows. Random maps alone caught 13 of the 16 seeded bugs before phase 3 (not re-measured for the 19 current mutants); the directed tests catch 19 of 19. Stuck-at faults only; RTL simulation, not gate level."
+    caveats: "Verilator regression on the pipelined, parameterised RTL: 182 000 random stuck-at maps (re-run after the phase-4 RTL changes) over six configurations (160 000 on 256x24, 20 000 on 256x32, 2 000 on 4096x32 with the (39,32) code), 0 mismatches; line coverage 160/164 of the RTL at the layout configuration. The 4096x32 configuration exists as RTL and synthesis only (memory is a behavioural model), no layout. The four uncovered line points are the signature import, the verification-failure and map-changed branches (covered by directed cocotb tests) and a saturation branch that cannot be reached with 16-word windows. Random maps alone caught 13 of the 16 seeded bugs before phase 3 (not re-measured for the 19 current mutants); the directed tests catch 21 of 21. Stuck-at faults only; RTL simulation, not gate level."
 
   - id: L2-formal
     level: 2
@@ -69,12 +69,12 @@ claims:
 
   - id: L2-gds
     level: 2
-    statement: "The wrapper with the unmodified OpenRAM macro is taken from RTL to GDS with open tools: routing, LVS, setup/hold and the GDS design-rule check (macro abstracted) pass."
+    statement: "The wrapper with the unmodified OpenRAM macro is taken from RTL to GDS with open tools: routing, LVS, antenna, setup/hold in nine corners at a 20 ns clock (macro timing arcs included) and the GDS design-rule check (macro abstracted) pass."
     nearest_prior: [automb, cirimelli2023]
-    evidence: [results/asic/try15, flow/openlane/triad_bisr_top/config.json]
-    reproduce: "ol-flow -design $TRIAD_ROOT/flow/openlane/triad_bisr_top -tag try15 -overwrite"
+    evidence: [results/asic/p4_ll8, results/asic/librelane_run_table.csv, flow/librelane/triad_bisr_top/config.json]
+    reproduce: "bash flow/librelane/run.sh p4_ll8 && bash flow/librelane/drc_blackbox.sh p4_ll8"
     status: partial
-    caveats: "Not sign-off clean: 1 antenna, 200 max-slew pins, 1705 max-fanout violations; macro is black-box IP with a single timing corner; power excludes the macro; gate-level simulation is functional only."
+    caveats: "LibreLane 3.0.17, run p4_ll8. Not sign-off clean: max-slew (9032 pins at the slow corner, 753 typical), max-fanout (about 2550) and max-cap (57 at the slow corner) violations remain, mostly on cells the flow inserted last. The macro liberty is OpenRAM's analytical model for the TT corner only and is used in all nine corners, so slow-corner slack through the macro is optimistic. Magic reports 568 nwell.4 errors inside the macro. Gate-level simulation is functional only; SDF annotation did not work in Icarus."
 
   - id: L2-protocol
     level: 2

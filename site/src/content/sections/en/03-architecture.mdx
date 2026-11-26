@@ -12,8 +12,9 @@ selected by address comparison. Nothing inside the macro is changed.
 
 A write encodes the data, copies the bits named by the steering table of the word's partition into the
 spare columns, and sends the 32 bits to the macro. A read undoes the steering, substitutes a spare word
-when the address matches, and decodes. The macro launches its output on the falling clock edge, so
-steering, spare-word selection and ECC decoding share the remaining half cycle before the output register.
+when the address matches, and decodes. The macro launches its output on the falling clock edge; the
+wrapper registers it first and then steers, selects the spare word and decodes in the next cycle, so read
+data is valid three clock edges after the request.
 
 <DataTable id="modules" />
 

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# LibreLane 3.0.17 (dockerized, pinned image, dedicated PDK root):  librelane [options] <config.json>
+# Injects --docker-no-tty --dockerized --pdk-root so ~/.ciel is never touched.
+exec "$LIBRELANE_VENV/bin/librelane" --docker-no-tty --dockerized \
+    --pdk-root "${LIBRELANE_PDK_ROOT:-$HOME/work/eda-tools/pdk-librelane}" "$@"

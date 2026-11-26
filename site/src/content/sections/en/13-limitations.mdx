@@ -7,7 +7,7 @@ id: limitations
 - No silicon. Every result is simulation, static analysis or layout.
 - The memory is small (256 words). Repair logic that is modest for a megabit array dominates here.
 - The macro's timing model has one corner and is analytical, so the reported clock mainly reflects the
-  wrapper logic.
+  wrapper logic. Gate-level simulation is functional; delay annotation did not work in the simulator.
 - Partitions are tested one at a time, so coupling faults between partitions and address-decoder faults
   only show in the final verification pass, which reports failure instead of re-analysing.
 - Spare words are flip-flops and are assumed fault-free.

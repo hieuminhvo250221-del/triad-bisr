@@ -38,8 +38,8 @@ a 90\,\% repair rate rises from \num{n90.dl.R2.K0.TD} for exact two-dimensional 
 but only from \num{n90.db.R2.K0.TD} to \num{n90.db.R2.K8.P16} under a published mix in which a fifth of
 the defects are whole rows or columns. Each ECC-reliant word adds \num{fitword.f1000.m0} FIT of detected
 uncorrectable errors at 1000 FIT/Mbit. The wrapper is taken
-from RTL to GDS with open-source tools; routing, LVS, timing and the design-rule check of the final GDS
-pass, while one antenna violation and maximum-slew and fanout violations remain open.
+from RTL to GDS with open-source tools; routing, LVS, antenna, timing at 50\,MHz and the design-rule check of
+the final GDS pass, while maximum-slew, fanout and capacitance violations remain open.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -206,7 +206,8 @@ registers in the wrapper, selected by address comparison (Fig.~\ref{fig:arch}).
 table holds, for each spare column, a valid bit and the code bit it replaces. A write encodes the
 data, copies the two named code bits into the spare columns and writes 32 bits. A read puts the spare
 columns back in place, substitutes a spare word when the address matches, and decodes. The macro
-launches its output on the falling clock edge, so these steps share half a cycle.
+launches its output on the falling clock edge; the wrapper registers it before these steps, so read data
+is valid three clock edges after the request.
 
 \emph{Allocation.} Because $S=2$, the hardware uses Theorem~\ref{th:enum} per partition and
 Proposition~\ref{prop:dp} across partitions; it needs neither a content-addressable fault store nor a
@@ -359,30 +360,31 @@ A functional gate-level simulation of the routed netlist, without delays, agrees
 eight cases.
 
 \subsection{Area}
-Synthesised to the sky130 high-density library, the wrapper has 94\,427\,\textmu m$^2$ of cells and
-1\,070 flip-flops; the analyser with its bitmap takes 33\,914\,\textmu m$^2$ plus 24\,003\,\textmu m$^2$ for
-its 16 word classifiers, the datapath 21\,473, the dynamic programme 4\,312, the March engine 4\,528,
-the controller 2\,376 and the codec 1\,869. The macro occupies 0.19\,mm$^2$, so the repair logic is
+Synthesised to the sky130 high-density library, the wrapper has 104\,645\,\textmu m$^2$ of cells and
+1\,246 flip-flops; the analyser with its bitmap takes 36\,997\,\textmu m$^2$, its 17 word classifiers the
+remaining 29\,310, the datapath 23\,564, the March engine 5\,662, the dynamic programme 4\,355,
+the controller 2\,436 and the codec 1\,869. The macro occupies 0.19\,mm$^2$, so the repair logic is
 large for an 8-kbit memory; most of it does not grow with the memory. More partitions make the logic
-smaller, because the bitmap covers one partition: 477\,367\,\textmu m$^2$ for 2 partitions, 252\,252 for
-4, 143\,429 for 8 and 94\,427 for 16. The price is test time, since each partition is marched
+smaller, because the bitmap covers one partition: 518\,829\,\textmu m$^2$ for 2 partitions, 276\,520 for
+4, 158\,218 for 8 and 104\,645 for 16. The price is test time, since each partition is marched
 separately.
 
 \subsection{Physical design}
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{../results/asic/try15/layout.png}
+\includegraphics[width=\columnwidth]{../results/asic/p4_ll8/layout.png}
 \caption{Routed layout, $1.30\times0.72$\,mm. The macro is at the left.}
 \label{fig:layout}
 \end{figure}
 
-The design was implemented with OpenLane 1.0.2 at a 40\,ns clock on a 0.936\,mm$^2$ die
-(Fig.~\ref{fig:layout}). Table~\ref{tab:signoff} gives the status. The layout is not sign-off clean.
-The slew violations lie on nets that receive antenna diodes after the last buffering step of the flow,
-and raising the buffering margin far enough made the tool hang; antenna and slew traded against each
-other across runs. The macro is treated as verified IP in LVS and in the design-rule check. Its
-timing model has a single corner, so the clock mainly reflects the wrapper. The power figure of
-27\,mW is a vectorless estimate that excludes the macro.
+The design was implemented with LibreLane 3.0.17 at a 20\,ns clock on a 0.936\,mm$^2$ die
+(Fig.~\ref{fig:layout}). Table~\ref{tab:signoff} gives the status. The layout is not sign-off clean:
+at the slow corner 9\,032 pins exceed the slew limit, about 95\,\% of them on antenna diodes and repair
+buffers that the flow inserts last. The macro is treated as verified IP in LVS and in the design-rule
+check. The timing analysis includes its timing arcs, but its model is analytical and exists for the
+typical corner only, so it is used in all nine corners and slack through the macro at the slow corner
+is optimistic; the half-cycle read path keeps more than 9\,ns. The power figure of 10.9\,mW at the
+typical corner is a vectorless estimate.
 
 \begin{table}[t]
 \caption{Sign-off status of the routed design}
@@ -394,11 +396,12 @@ Check & Result \\
 \midrule
 Detailed-routing violations & 0 \\
 LVS errors & 0 \\
-Worst setup / hold slack over RC corners & 1.95 / 0.10\,ns \\
+Worst setup / hold slack over nine corners & 0.63 / 0.05\,ns \\
 Design-rule check of the final GDS, macro abstract & 0 \\
-Antenna violations & 1 \\
-Maximum-slew violations (worst 1.33 against 0.75\,ns) & 200 pins \\
-Maximum-fanout violations (limit 10) & 1705 \\
+Antenna violations & 0 \\
+Maximum-slew violations, typical / slow corner & 753 / 9\,032 pins \\
+Maximum-fanout violations (limit 10) & 2\,580 \\
+Maximum-capacitance violations, typical / slow corner & 0 / 57 \\
 \bottomrule
 \end{tabular}
 \end{table}

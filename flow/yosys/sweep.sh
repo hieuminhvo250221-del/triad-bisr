@@ -26,7 +26,10 @@ for nm, body in zip(blocks[1::2], blocks[2::2]):
     base = re.sub(r"^\$paramod\$[0-9a-f]+\\", "", nm.strip())
     if nm.strip() == "design hierarchy":
         base = "TOTAL"
-    out.write(f"{pbits},{r},{base},{float(area.group(1)):.0f},{cells.group(1) if cells else 0},{ffs}\n")
+    # triad_mem instantiates the hard SRAM macro whose cell-type area yosys does not know:
+    # emit area_um2=-1 there ("Area for cell type ... is unknown!") rather than skipping the row.
+    area_s = f"{float(area.group(1)):.0f}" if area else "-1"
+    out.write(f"{pbits},{r},{base},{area_s},{cells.group(1) if cells else 0},{ffs}\n")
 out.close()
 PY
         echo "done PBITS=$pbits R=$r"

@@ -4,15 +4,18 @@ kicker: "SIGN-OFF"
 order: 11
 id: signoff
 ---
-Layout chưa sạch sign-off. Định tuyến, LVS, timing và kiểm tra luật thiết kế trên GDS cuối đều đạt. Còn
-mở một vi phạm antenna cùng các kiểm tra slew tối đa và fanout tối đa.
+Layout chưa sạch sign-off. Định tuyến, LVS, antenna, timing ở cả chín góc với clock 20 ns và kiểm tra luật
+thiết kế trên GDS cuối đều đạt. Còn mở các kiểm tra slew tối đa, fanout tối đa và điện dung tối đa.
 
 <DataTable id="signoff" />
 
 <DataTable id="timing" />
 
-Các vi phạm slew nằm trên những net được gắn diode chống antenna sau bước đệm cuối cùng của luồng, nên tải
-thêm vào không bao giờ được đệm lại; nâng biên đệm đủ lớn để hấp thụ nó thì công cụ bị treo. Antenna và
-slew đánh đổi nhau giữa các lần chạy. Phép kiểm tra luật thiết kế coi macro là IP đã kiểm chứng và không
-xét bên trong. 163 lỗi của phép kiểm tra mặc định trong luồng đều thuộc một luật tap n-well, và một thiết
-kế thử nhỏ chỉ tái hiện lỗi này khi cell được đọc ở dạng trừu tượng.
+Bảng trên ghi số vi phạm slew và fanout ở góc điển hình; ở góc chậm có 9 032 chân vượt giới hạn slew và 57
+chân vượt giới hạn điện dung. Khoảng 95 % số chân đó thuộc các cell do luồng chèn sau cùng (diode chống
+antenna và buffer sửa lỗi), sau đó không còn bước sửa nào. Phân tích timing đã tính các cung định thời của
+macro, nhưng mô hình của macro chỉ có ở góc điển hình và được dùng cho mọi góc, nên slack qua macro ở góc
+chậm là lạc quan. Đường đọc nửa chu kỳ còn dư hơn 9 ns, đó là biên dành cho thời gian truy cập thật của
+macro. Phép kiểm tra luật thiết kế coi macro là IP đã kiểm chứng; các lỗi của phép kiểm tra mặc định đều
+thuộc một luật tap n-well bên trong macro. Layout được dựng bằng LibreLane qua tám lần chạy; lần cuối cần
+hai sửa đổi nhỏ trong RTL, không làm đổi quyết định sửa lỗi nào.

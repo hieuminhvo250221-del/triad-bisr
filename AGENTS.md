@@ -66,6 +66,7 @@ Pitfalls that already cost time:
 | RTL-to-GDS sign-off flow | `ol-flow -design <abs dir> -tag <tag> -overwrite` | OpenLane 1.0.2 in Docker; Yosys 0.30, OpenROAD 41a51ea, Magic 8.3.413, Netgen 1.5.255, KLayout 0.28.2 |
 | Any tool inside that image | `ol-exec <cmd>` / `ol-shell` | uses the image's own `/openlane` |
 | Re-open the user's OpenLane | `openlane-mount` | = `make mount` in `~/OpenLane` with the right image tag |
+| Third P&R flow (dockerized) | `bash flow/librelane/run.sh <tag>` / `librelane` | LibreLane 3.0.17, own venv `~/work/eda-tools/venv-librelane`, image pinned by digest; PDK root `~/work/eda-tools/pdk-librelane` (never `~/.ciel`) |
 | Second P&R flow (native) | `make -C $FLOW_HOME DESIGN_CONFIG=... WORK_HOME=...` | ORFS tag 26Q2 + OpenROAD 26Q2 + Yosys 0.71 |
 | Simulation | `iverilog`/`vvp` 14.0, `verilator` 5.055, `cocotb` 1.9.2 | cocotb for directed tests, Verilator for mass regression |
 | Synthesis experiments / formal | `yosys` 0.71, `sby` 0.70 | |

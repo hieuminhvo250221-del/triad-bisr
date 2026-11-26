@@ -116,7 +116,7 @@ function tbl(): Tbl {
         cols: [t("timingCorner"), t("timingSetup"), t("timingHold"), t("signoffStatus")],
         rows: a.timing_corners.map((c) => ({
           cells: [
-            { v: `${c.corner} RC`, mono: true },
+            { v: c.corner, mono: true },
             { v: c.setup_slack_ns.toFixed(2), cls: "numcol" },
             { v: c.hold_slack_ns.toFixed(2), cls: "numcol" },
             { v: "", status: c.setup_slack_ns >= 0 && c.hold_slack_ns >= 0 ? "ok" : "warn" },

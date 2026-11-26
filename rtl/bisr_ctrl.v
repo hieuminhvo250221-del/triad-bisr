@@ -64,6 +64,7 @@ module bisr_ctrl #(
     reg [3:0]        state;
     reg [PBITS-1:0]  part;
     reg [WBITS-1:0]  idx;
+    reg              scan_ph;
     reg [QW-1:0]     r_rem, q;
     reg [6:0]        need;
     reg              any_fault;
@@ -88,12 +89,15 @@ module bisr_ctrl #(
     assign steer_we   = (state == P2_STEER) & (e_q != 6'd63);
     assign steer_sel0 = best0;
     assign steer_sel1 = best1;
-    assign spare_we   = ((state == P2_SCAN_M) & c_multi) | ((state == P2_SCAN_S) & c_single & (need != 7'd0));
+    // scan takes two cycles per word: phase 0 presents c_idx so the registered
+    // classification settles; phase 1 applies spare_we / need and advances idx.
+    assign spare_we   = ((state == P2_SCAN_M) & scan_ph & c_multi)
+                      | ((state == P2_SCAN_S) & scan_ph & c_single & (need != 7'd0));
     assign spare_addr = {part, idx};
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state <= IDLE; part <= {PBITS{1'b0}}; idx <= {WBITS{1'b0}};
+            state <= IDLE; part <= {PBITS{1'b0}}; idx <= {WBITS{1'b0}}; scan_ph <= 1'b0;
             r_rem <= {QW{1'b0}}; q <= {QW{1'b0}}; need <= 7'd0; any_fault <= 1'b0;
             busy <= 1'b0; done <= 1'b0; pass <= 1'b0; fail_code <= 2'd0;
         end else begin
@@ -133,19 +137,28 @@ module bisr_ctrl #(
                         r_rem <= r_rem - q;
                         need  <= {{(7-QW){1'b0}}, q} - best_nm;
                         idx   <= {WBITS{1'b0}};
+                        scan_ph <= 1'b0;
                         state <= P2_SCAN_M;
                     end
                 end
                 P2_SCAN_M: begin
-                    idx <= idx + 1'b1;
-                    if (last_idx) state <= P2_SCAN_S;
+                    if (!scan_ph) scan_ph <= 1'b1;
+                    else begin
+                        scan_ph <= 1'b0;
+                        idx <= idx + 1'b1;
+                        if (last_idx) state <= P2_SCAN_S;
+                    end
                 end
                 P2_SCAN_S: begin
-                    idx <= idx + 1'b1;
-                    if (c_single && need != 7'd0) need <= need - 7'd1;
-                    if (last_idx) begin
-                        part  <= part - 1'b1;
-                        state <= (part == {PBITS{1'b0}}) ? P3_GO : P2_GO;
+                    if (!scan_ph) scan_ph <= 1'b1;
+                    else begin
+                        scan_ph <= 1'b0;
+                        idx <= idx + 1'b1;
+                        if (c_single && need != 7'd0) need <= need - 7'd1;
+                        if (last_idx) begin
+                            part  <= part - 1'b1;
+                            state <= (part == {PBITS{1'b0}}) ? P3_GO : P2_GO;
+                        end
                     end
                 end
                 P3_GO:    state <= P3_MARCH;

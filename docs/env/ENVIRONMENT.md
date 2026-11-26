@@ -14,6 +14,8 @@ Mọi thứ cài ở mức người dùng trong `~/work/eda-tools` và Docker; k
 | – Magic (trong image) | 8.3.413 | `ol-exec magic` | | DRC, trích xuất, GDS (sign-off) |
 | – Netgen (trong image) | 1.5.255 | `ol-exec netgen` | | LVS (sign-off) |
 | – KLayout / Verilator / OpenSTA (trong image) | 0.28.2 / 5.009 / 2.4.0 | `ol-exec ...` | | XOR, lint, STA |
+| LibreLane | 3.0.17 (PyPI 2026-10-26) | `librelane`, `flow/librelane/run.sh <tag>` | venv riêng `~/work/eda-tools/venv-librelane` (`tools/setup/08_librelane.sh`); Docker image `ghcr.io/librelane/librelane:3.0.17`, digest `sha256:24640bd645ae992fa22d4a3e18fde10d728763c78fb140184f9975aa6c7d3e5e` | Luồng RTL-to-GDS thứ hai (sign-off) |
+| – PDK cho LibreLane | open_pdks `8afc8346a57fe1ab7934ba5a6056ea8b43078e71` | `~/work/eda-tools/pdk-librelane` (ciel, **KHÔNG** phải `~/.ciel`) | ciel fetch theo pin của LibreLane | PDK riêng cho LibreLane |
 | OSS CAD Suite | 2026-11-14 | `~/work/eda-tools/oss-cad-suite` (2.5 GB) | GitHub YosysHQ, tgz sha256 `25d1960bc0f002c43b3579423c4e622bcffed49b7bb8b1f02df6426b1bdd2f26` | |
 | – Yosys | 0.71+34 | `yosys` | | Tổng hợp cho ORFS, khảo sát diện tích |
 | – Icarus Verilog | 14.0 (devel) | `iverilog`, `vvp` | | Mô phỏng (cocotb) |

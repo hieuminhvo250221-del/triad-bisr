@@ -12,8 +12,8 @@ Bên trong macro không bị thay đổi gì.
 
 Khi ghi, dữ liệu được mã hoá, các bit do bảng lái cột của phân vùng chỉ định được chép sang cột dự phòng,
 rồi 32 bit được đưa vào macro. Khi đọc, mạch lái ngược lại, thay bằng từ dự phòng nếu địa chỉ khớp, rồi
-giải mã. Macro xuất dữ liệu ở sườn xuống của clock, nên lái cột, chọn từ dự phòng và giải mã ECC cùng
-chia nhau nửa chu kỳ còn lại trước thanh ghi đầu ra.
+giải mã. Macro xuất dữ liệu ở sườn xuống của clock; lớp vỏ chốt dữ liệu đó trước, rồi lái cột, chọn từ dự
+phòng và giải mã ở chu kỳ kế tiếp, nên dữ liệu đọc hợp lệ sau ba sườn clock kể từ yêu cầu.
 
 <DataTable id="modules" />
 

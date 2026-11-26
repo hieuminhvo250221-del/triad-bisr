@@ -1,0 +1,9 @@
+run_tag,changes_vs_previous,tritonroute_drc,klayout_drc,magic_drc,magic_drc_blackbox,lvs,antenna_pins,antenna_nets,slew_max_ss,fanout_max_ss,cap_max_ss,setup_wns_max_ss_ns,setup_wns_nom_ss_ns,setup_wns_min_ss_ns,hold_wns,flow_status,notes
+p4_ll1,port of OL1 config (MACROS+TT lib wildcard, PDN_MACRO_CONNECTIONS); RUN_POST_GRT_* off (LibreLane defaults),0,0,568,0,0,0,0,16487,2513,108,-5.868,-5.058,-4.205,0,completed,multi-top magic GDS needed MAGIC_MACRO_STD_CELL_SOURCE=PDK fix; macro arcs live
+p4_ll2,+ RUN_POST_GRT_DESIGN_REPAIR + RUN_POST_GRT_RESIZER_TIMING,0,0,568,0,0,0,0,16487,2516,135,-4.032,-3.245,-2.417,0,completed,post-GRT repair halved setup violation
+p4_ll3,+ PL_TIMING_DRIVEN,0,0,568,0,0,0,0,9470,2553,62,-1.333,-0.672,0.0,0,completed,timing-driven placement
+p4_ll4,+ SYNTH_STRATEGY DELAY 0 + SYNTH_ABC_BUFFERING + setup margins,-,-,-,-,-,-,-,-,-,-,-,-,-,-,aborted,met1 90% congestion in GRT antenna loop; killed
+p4_ll5,ll4->AREA0 + SYNTH_ABC_BUFFERING + margins PL/GRT 0.15/0.1,6,0,568,0,6,0,0,11317,2417,173,-0.740,0.0,0.0,0,completed,ABC buffering: better setup but congestion->6 route DRC+6 LVS; slew/cap worse
+p4_ll6,ll5 minus SYNTH_ABC_BUFFERING (margins kept),0,0,568,0,0,0,0,9470,2553,62,-1.333,-0.672,0.054,0.086,completed,identical to ll3 (margins saturated); clean DRC/LVS/antenna; BEST SO FAR
+p4_ll7,SYNTH_STRATEGY DELAY 1 (ABC off; margins kept),-,-,-,-,-,-,-,-,-,-,-,-,-,-,aborted,met5 congestion: GRT repair loops + DRT shorts oscillating 78-115; killed at ~3h
+p4_ll8,RTL fixes on ll6: alloc_enum registered c_multi/c_single + bisr_ctrl two-phase scan; mbist_march req_addr register (cur_q),0,0,568,0,0,0,0,9032,2550,57,0.629,1.244,1.985,0.054,completed,run budget extended to 10 total for phase 4 continuation; setup now MET in all 9 corners and all macro path groups

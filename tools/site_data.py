@@ -62,22 +62,79 @@ def need(path: Path, what: str) -> Path:
     return path
 
 
-def asic_json() -> dict:
-    cur = need(RESULTS / "asic" / "CURRENT", "asic/CURRENT tag file")
-    tag = cur.read_text().strip()
-    if not tag:
-        die("results/asic/CURRENT is empty")
-    d = RESULTS / "asic" / tag
-    if not d.is_dir():
-        die(f"results/asic/CURRENT names {tag!r} but {d.relative_to(ROOT)} does not exist")
+# LibreLane exports carry final/metrics.json instead of metrics.csv; this is the
+# explicit key map onto the same site fields (die on a missing key — never default).
+LIBRELANE_METRIC_MAP = {
+    "DIEAREA_mm^2": ("design__die__area", lambda v: v / 1e6),
+    "CoreArea_um^2": ("design__core__area", None),
+    "synth_cell_count": ("design__instance__count__stdcell", None),
+    "tritonRoute_violations": ("route__drc_errors", None),
+    "Magic_violations": ("magic__drc_error__count", None),
+    "lvs_total_errors": ("design__lvs_error__count", None),
+    "pin_antenna_violations": ("antenna__violating__pins", None),
+    "wire_length": ("route__wirelength", None),
+    "vias": ("route__vias", None),
+    "OpenDP_Util": ("design__instance__utilization", lambda v: round(v * 100, 2)),
+}
 
-    rows = read_csv(need(d / "metrics.csv", f"metrics.csv for {tag}"))
-    metrics = rows[0]
-    out: dict = {"tag": tag}
+
+def librelane_metrics(d: Path, tag: str) -> dict:
+    """ASIC_KEYS values from a LibreLane export dir (metrics.json + config.json)."""
+    p = need(d / "metrics.json", f"metrics.json for {tag}")
+    m = json.loads(p.read_text())
+    if not isinstance(m, dict):
+        die(f"{d.relative_to(ROOT)}/metrics.json is not an object")
+    cfg = json.loads(need(d / "config.json", f"config.json for {tag}").read_text())
+    period = cfg.get("CLOCK_PERIOD")
+    if period is None:
+        die(f"{d.relative_to(ROOT)}/config.json has no CLOCK_PERIOD")
+    wns = m.get("timing__setup__wns")
+    if wns is None:
+        die(f"metrics.json for {tag} has no timing__setup__wns")
+    out = {"suggested_clock_period": float(period),
+           "suggested_clock_frequency": round(1000.0 / float(period), 3),
+           "critical_path_ns": round(float(period) - float(wns), 4)}
     for k in ASIC_KEYS:
-        if k not in metrics:
-            die(f"metrics.csv for {tag} has no column {k!r}")
-        out[k] = num(metrics[k])
+        if k in out:
+            continue
+        if k not in LIBRELANE_METRIC_MAP:
+            die(f"no LibreLane metric mapping for {k!r}")
+        src, conv = LIBRELANE_METRIC_MAP[k]
+        if src not in m:
+            die(f"metrics.json for {tag} has no key {src!r} (needed for {k})")
+        v = m[src]
+        out[k] = conv(v) if conv else v
+    return out
+
+
+def asic_json() -> dict:
+    override = os.environ.get("ASIC_EXPORT_DIR")
+    if override:
+        d = Path(override)
+        tag = d.resolve().name
+        if not d.is_dir():
+            die(f"ASIC_EXPORT_DIR {override} is not a directory")
+    else:
+        cur = need(RESULTS / "asic" / "CURRENT", "asic/CURRENT tag file")
+        tag = cur.read_text().strip()
+        if not tag:
+            die("results/asic/CURRENT is empty")
+        d = RESULTS / "asic" / tag
+        if not d.is_dir():
+            die(f"results/asic/CURRENT names {tag!r} but {d.relative_to(ROOT)} does not exist")
+
+    if (d / "metrics.json").is_file():
+        out: dict = {"tag": tag}
+        out.update(librelane_metrics(d, tag))
+        metrics = out
+    else:
+        rows = read_csv(need(d / "metrics.csv", f"metrics.csv for {tag}"))
+        metrics = rows[0]
+        out = {"tag": tag}
+        for k in ASIC_KEYS:
+            if k not in metrics:
+                die(f"metrics.csv for {tag} has no column {k!r}")
+            out[k] = num(metrics[k])
 
     drc = need(d / "drc_blackbox.rpt", f"drc_blackbox.rpt for {tag}").read_text()
     m = re.search(r"total:\s*(\d+)", drc)
@@ -85,7 +142,12 @@ def asic_json() -> dict:
         die(f"no 'total: N' line in {d.relative_to(ROOT)}/drc_blackbox.rpt")
     out["drc_gds_total"] = int(m.group(1))
 
-    power = need(d / "rcx_sta.power.rpt", f"rcx_sta.power.rpt for {tag}").read_text()
+    power_file = d / "rcx_sta.power.rpt"
+    if not power_file.is_file():
+        cand = sorted(d.glob("sta_nom_tt_*/power.rpt")) or sorted(d.glob("sta_*/power.rpt"))
+        if cand:
+            power_file = cand[0]
+    power = need(power_file, f"power report for {tag}").read_text()
     m = re.search(r"^Total\s+((?:\S+\s+){3}\S+)\s+\S+%\s*$", power, re.M)
     if not m:
         die(f"no Total row in {d.relative_to(ROOT)}/rcx_sta.power.rpt")

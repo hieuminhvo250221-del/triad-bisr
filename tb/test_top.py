@@ -364,6 +364,7 @@ async def directed_cases(dut):
     full = {a: CMASK for a in range(8, 8 + R)}                             # dead words take every spare word
     full[20] = 1 << 2 | 1 << 3 | 1 << 20 | 1 << 21                         # one more conflict word cannot fit
     assert not await compare(dut, full, 8, rng)
+    assert await compare(dut, {100: CMASK, 103: CMASK}, 0, rng) == (R >= 2)  # non-adjacent dead words: spare allocation order must be right
 
 
 @cocotb.test()

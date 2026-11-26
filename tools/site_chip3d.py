@@ -199,13 +199,33 @@ def i32gz(path: Path, ints) -> int:
 
 def main() -> None:
     tag = sys.argv[1] if len(sys.argv) > 1 else "try15"
-    def_path = TRIAD_ROOT / "flow" / "openlane" / "triad_bisr_top" / "runs" / tag \
-        / "results" / "final" / "def" / "triad_bisr_top.def"
-    libdir = PDK_ROOT / PDK / "libs.ref"
-    techlef = libdir / SC / "techlef" / f"{SC}__nom.tlef"
-    cell_lefs = [libdir / SC / "lef" / f"{SC}.lef", libdir / SC / "lef" / "sky130_ef_sc_hd.lef"]
-    macro_lef = libdir / "sky130_sram_macros" / "lef" / "sky130_sram_1kbyte_1rw1r_32x256_8.lef"
-    magic_tech = PDK_ROOT / PDK / "libs.tech" / "magic" / f"{PDK}.tech"
+    flow = sys.argv[2] if len(sys.argv) > 2 else "openlane"
+    if flow == "librelane":
+        def_path = TRIAD_ROOT / "flow" / "librelane" / "triad_bisr_top" / "runs" / tag \
+            / "final" / "def" / "triad_bisr_top.def"
+        pdk_root = Path(os.environ.get(
+            "LIBRELANE_PDK_ROOT", Path.home() / "work" / "eda-tools" / "pdk-librelane"))
+        ver = json.loads((pdk_root / "ciel" / "sky130" / "PDK_SOURCES").read_text()
+                         ).get("open_pdks") if (pdk_root / "ciel" / "sky130" / "PDK_SOURCES").is_file() else None
+        libbase = next((pdk_root / "ciel" / "sky130" / "versions").glob("*/sky130A"), None) \
+            if ver is None else pdk_root / "ciel" / "sky130" / "versions" / ver / "sky130A"
+        if libbase is None or not libbase.is_dir():
+            raise SystemExit("chip3d: no sky130A under LIBRELANE_PDK_ROOT")
+        libdir = libbase / "libs.ref"
+        techdir = libbase / "libs.tech"
+        cell_lefs = [libdir / SC / "lef" / f"{SC}.lef", libdir / SC / "lef" / "sky130_ef_sc_hd.lef"]
+        macro_lef = libdir / "sky130_sram_macros" / "lef" / "sky130_sram_1kbyte_1rw1r_32x256_8.lef"
+        techlef = libdir / SC / "techlef" / f"{SC}__nom.tlef"
+        magic_tech = techdir / "magic" / f"{PDK}.tech"
+    else:
+        def_path = TRIAD_ROOT / "flow" / "openlane" / "triad_bisr_top" / "runs" / tag \
+            / "results" / "final" / "def" / "triad_bisr_top.def"
+        libdir = PDK_ROOT / PDK / "libs.ref"
+        techlef = libdir / SC / "techlef" / f"{SC}__nom.tlef"
+        cell_lefs = [libdir / SC / "lef" / f"{SC}.lef", libdir / SC / "lef" / "sky130_ef_sc_hd.lef"]
+        macro_lef = libdir / "sky130_sram_macros" / "lef" / "sky130_sram_1kbyte_1rw1r_32x256_8.lef"
+        magic_tech = PDK_ROOT / PDK / "libs.tech" / "magic" / f"{PDK}.tech"
+    outdir = TRIAD_ROOT / "build" / ("export_p4" if flow == "librelane" else "export") / "chip3d" / tag
     for p in [def_path, techlef, *cell_lefs, macro_lef, magic_tech]:
         if not p.is_file():
             raise SystemExit(f"chip3d: missing {p}")
@@ -265,7 +285,7 @@ def main() -> None:
             for l, ps in v.items():
                 vpoint[l] += ps
 
-    out = TRIAD_ROOT / "build" / "export" / "chip3d" / tag
+    out = outdir
     out.mkdir(parents=True, exist_ok=True)
     files = []
     files.append({"name": "comps.i32.gz", "bytes": i32gz(out / "comps.i32.gz", comps)})

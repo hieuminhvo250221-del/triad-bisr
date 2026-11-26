@@ -143,9 +143,9 @@ export default {
   signoffRowSlew: "Max slew violations",
   signoffRowFanout: "Max fanout violations",
   signoffRowCap: "Max cap violations",
-  magicNote: "all nwell.4, an artefact of abstract cell views",
+  magicNote: "all nwell.4, inside the macro",
 
-  timingCaption: "Worst slack per RC-extraction corner from the multi-corner analysis; clock period {period} ns",
+  timingCaption: "Worst slack per corner (RC extraction, process, temperature, voltage); clock period {period} ns",
   timingCorner: "Corner",
   timingSetup: "Setup slack (ns)",
   timingHold: "Hold slack (ns)",
@@ -242,7 +242,7 @@ export default {
   physWire: "Wire length",
   physVias: "Vias",
   physPower: "Total power, typical corner",
-  physPowerNote: "macro not included: its model reports no power",
+  physPowerNote: "vectorless estimate; macro from its analytical model",
   physCrit: "Critical path",
 
   figureCaptionLayout: "Final routed layout of triad_bisr_top (tag {tag}); the SRAM macro is the large dark region.",

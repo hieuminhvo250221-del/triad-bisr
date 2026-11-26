@@ -209,7 +209,20 @@ module alloc_enum #(
         end
     end
 
+    // scan-side classification is registered: the controller presents c_idx one cycle
+    // (phase 0) and consumes c_multi/c_single the next (phase 1).
+    wire c_multi_w, c_single_w;
+    reg  c_multi_q, c_single_q;
     word_class #(.CW(CW)) u_cls (
-        .row(bm[PW*c_idx +: PW]), .o0(best0), .o1(best1), .multi(c_multi), .single(c_single));
+        .row(bm[PW*c_idx +: PW]), .o0(best0), .o1(best1), .multi(c_multi_w), .single(c_single_w));
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            c_multi_q <= 1'b0; c_single_q <= 1'b0;
+        end else begin
+            c_multi_q <= c_multi_w; c_single_q <= c_single_w;
+        end
+    end
+    assign c_multi  = c_multi_q;
+    assign c_single = c_single_q;
 endmodule
 /* verilator lint_on DECLFILENAME */

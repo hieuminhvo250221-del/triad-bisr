@@ -142,9 +142,9 @@ export default {
   signoffRowSlew: "Vi phạm max slew",
   signoffRowFanout: "Vi phạm max fanout",
   signoffRowCap: "Vi phạm max cap",
-  magicNote: "toàn nwell.4, artefact của abstract cell views",
+  magicNote: "toàn nwell.4, bên trong macro",
 
-  timingCaption: "Slack xấu nhất theo góc trích RC từ phân tích đa góc; chu kỳ clock {period} ns",
+  timingCaption: "Slack xấu nhất theo từng góc (trích RC, quy trình, nhiệt độ, điện áp); chu kỳ clock {period} ns",
   timingCorner: "Góc",
   timingSetup: "Slack setup (ns)",
   timingHold: "Slack hold (ns)",
@@ -241,7 +241,7 @@ export default {
   physWire: "Chiều dài dây",
   physVias: "Số via",
   physPower: "Công suất tổng, góc điển hình",
-  physPowerNote: "chưa kể macro: mô hình của nó không báo công suất",
+  physPowerNote: "ước lượng không vector; macro theo mô hình giải tích",
   physCrit: "Đường tới hạn",
 
   figureCaptionLayout: "Layout cuối cùng sau định tuyến của triad_bisr_top (tag {tag}); macro SRAM là vùng tối lớn.",

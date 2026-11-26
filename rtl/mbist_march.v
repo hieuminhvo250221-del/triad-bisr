@@ -67,9 +67,21 @@ module mbist_march #(
     wire [AW-1:0] off   = e_down ? (last[AW-1:0] - idx[AW-1:0]) : idx[AW-1:0];
     wire [AW-1:0] cur   = base + off;
 
+    // the request address is a register loaded at the edge that produces the next
+    // request (idx/elem/second/bg advance), so req_addr at every S_REQ is the same
+    // value cur had combinationally; only the path length changes.
+    reg  [AW-1:0] cur_q;
+    wire [2:0]   n_elem  = (e_read && e_write && !second) ? elem
+                        : (idx != last) ? elem
+                        : (elem != 3'd5) ? elem + 3'd1 : 3'd0;
+    wire [AW-1:0] n_idx  = (e_read && e_write && !second) ? idx[AW-1:0]
+                        : (idx != last) ? idx[AW-1:0] + {{(AW-1){1'b0}}, 1'b1} : {AW{1'b0}};
+    wire         n_down  = (n_elem == 3'd3) | (n_elem == 3'd4);
+    wire [AW-1:0] cur_next = base + (n_down ? (last[AW-1:0] - n_idx[AW-1:0]) : n_idx[AW-1:0]);
+
     assign req_en    = (state == S_REQ);
     assign req_we    = is_write;
-    assign req_addr  = cur;
+    assign req_addr  = cur_q;
     assign req_wdata = pat_w;
 
     wire advance = ((state == S_REQ) & is_write) | (state == S_CHK);
@@ -78,6 +90,7 @@ module mbist_march #(
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= S_IDLE; elem <= 3'd0; second <= 1'b0; idx <= {(AW+1){1'b0}}; bg <= 3'd0;
+            cur_q <= {AW{1'b0}};
             busy <= 1'b0; done <= 1'b0; fail <= 1'b0;
             f_valid <= 1'b0; f_addr <= {AW{1'b0}}; f_diff <= {PW{1'b0}};
         end else begin
@@ -87,6 +100,7 @@ module mbist_march #(
                 S_IDLE: if (start) begin
                     busy <= 1'b1; fail <= 1'b0;
                     elem <= 3'd0; second <= 1'b0; idx <= {(AW+1){1'b0}}; bg <= 3'd0;
+                    cur_q <= base;
                     state <= S_REQ;
                 end
                 S_REQ:  if (!is_write) state <= S_WAIT;
@@ -102,6 +116,7 @@ module mbist_march #(
             endcase
             if (advance) begin
                 state <= S_REQ;
+                cur_q <= cur_next;
                 if (e_read && e_write && !second) second <= 1'b1;
                 else begin
                     second <= 1'b0;

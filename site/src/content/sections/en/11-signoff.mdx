@@ -4,15 +4,20 @@ kicker: "SIGN-OFF"
 order: 11
 id: signoff
 ---
-The layout is not sign-off clean. Routing, LVS, timing and the design-rule check of the final GDS pass.
-One antenna violation and the maximum-slew and maximum-fanout checks remain open.
+The layout is not sign-off clean. Routing, LVS, antenna, timing in all nine corners at a 20 ns clock and
+the design-rule check of the final GDS pass. The maximum-slew, maximum-fanout and maximum-capacitance
+checks remain open.
 
 <DataTable id="signoff" />
 
 <DataTable id="timing" />
 
-The slew violations sit on nets that received antenna diodes after the last buffering step of the flow,
-so the added load is never re-buffered; raising the buffering margin far enough to absorb it made the
-tool hang. Antenna and slew trade against each other across runs. The design-rule check treats the macro
-as verified IP and does not look inside it. The 163 errors of the flow's default check are all one
-n-well tap rule, which a small test design reproduces only when cells are read as abstract views.
+The table shows the slew and fanout counts of the typical corner; at the slow corner 9,032 pins exceed
+the slew limit and 57 the capacitance limit. About 95 % of those pins belong to cells the flow inserted
+last (antenna diodes and repair buffers), after which no repair step runs. The timing analysis includes
+the macro's own timing arcs, but its model exists for the typical corner only and is used in every
+corner, so slack through the macro at the slow corner is optimistic. The half-cycle read path keeps
+more than 9 ns of slack, which is the margin left for the macro's real access time. The design-rule
+check treats the macro as verified IP; the errors of the flow's default check are all one n-well tap
+rule inside the macro. The layout was built with LibreLane in eight runs; the last one needed two small
+RTL changes that leave every repair decision unchanged.

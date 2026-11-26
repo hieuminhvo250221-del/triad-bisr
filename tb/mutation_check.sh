@@ -36,7 +36,9 @@ mutate "enumeration ignores a faulty spare column" alloc_enum.v     's/if (o0\[S
 mutate "enumeration never tries spare column 1"    alloc_enum.v     's/if (i1 != CLAST) i1 <=/if (1'"'"'b0) i1 <=/'
 mutate "dynamic programme ignores the window cost" alloc_dp.v       's/+ {1'"'"'b0, e_flat\[6\*q +: 6\]};/+ 7'"'"'d0;/'
 mutate "budget comparison off by one"              bisr_ctrl.v      's/else if (best_total > {1'"'"'b0, cfg_k}) begin/else if (best_total > {1'"'"'b0, cfg_k} + 6'"'"'d1) begin/'
-mutate "spare words only for conflict words"       bisr_ctrl.v      's/| ((state == P2_SCAN_S) \& c_single \& (need != 7'"'"'d0));/;/'
+mutate "spare_we asserted in both scan phases"     bisr_ctrl.v      's/(state == P2_SCAN_M) & scan_ph & c_multi)/(state == P2_SCAN_M) \& c_multi)/'
+mutate "march address register one request late"   mbist_march.v    's/cur_q <= cur_next;/cur_q <= cur;/'
+mutate "spare words only for conflict words"       bisr_ctrl.v      's/\& scan_ph \& c_single \& (need != 7'"'"'d0));/;/'
 mutate "March expects the wrong value in element 4" mbist_march.v   's/wire e_rval  = (elem == 3'"'"'d2) | (elem == 3'"'"'d4);/wire e_rval  = (elem == 3'"'"'d2);/'
 mutate "bitmap overwrites instead of accumulating" alloc_enum.v     's/<= bm\[PW\*f_idx +: PW\] | f_diff;/<= f_diff;/'
 mutate "verification result ignored"               bisr_ctrl.v      's/pass <= ~m_fail;/pass <= 1'"'"'b1;/' verify_failure

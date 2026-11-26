@@ -2,6 +2,57 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-27 — Pha 4 (LibreLane, clock 20 ns): timing đạt ở cả 9 góc, DRC/LVS/antenna bằng 0; slew và fanout còn khác 0
+
+**Công cụ.** LibreLane 3.0.17 (PyPI 2026-10-26), venv riêng `~/work/eda-tools/venv-librelane`, chạy qua Docker
+(image ghim digest), PDK riêng `~/work/eda-tools/pdk-librelane` (không đụng `~/.ciel`). Cài lại bằng
+`tools/setup/08_librelane.sh`; cấu hình ở `flow/librelane/triad_bisr_top/`; chạy `bash flow/librelane/run.sh <tag>`.
+
+**Cổng GF.** 8 lần chạy đầy đủ (ngân sách ban đầu 8, nới lên 10 sau khi sửa RTL; bảng từng lần ở
+`results/asic/librelane_run_table.csv`). Bảy lần đầu chỉ chỉnh luồng và dừng ở setup −1,33 ns (góc chậm). Lần thứ
+tám (`p4_ll8`) sửa hai đường dài trong RTL: chốt kết quả phân loại từ khi quét cấp từ dự phòng (mỗi từ hai chu kỳ)
+và chốt địa chỉ của bộ March. Kết quả sửa lỗi không đổi, chỉ số chu kỳ đổi.
+
+| Hạng mục | `p4_ll8` | Nguồn trong `results/asic/p4_ll8/` |
+|---|---|---|
+| Vi phạm định tuyến | 0 | `metrics.json` |
+| DRC KLayout | 0 | `drc.klayout.lyrdb` |
+| DRC Magic | 568, đều là `nwell.4` bên trong macro; 0 khi trừu tượng hoá macro | `drc.magic.rpt`, `drc_blackbox.rpt` |
+| LVS | 0 | `triad_bisr_top.lvs.rpt` |
+| Antenna | 0 | `antenna_summary.rpt` |
+| Setup, 9 góc | đạt; xấu nhất +0,63 ns (ss 100 °C 1,60 V, RC max) | `timing_corners.csv` |
+| Hold, 9 góc | đạt; xấu nhất +0,05 ns (ff, RC max) | `timing_corners.csv` |
+| Đường ghi vào macro | setup xấu nhất +3,45 ns, hold xấu nhất +0,65 ns | `macro_path_groups.rpt` |
+| Đường đọc từ macro (nửa chu kỳ) | setup xấu nhất +9,43 ns, hold xấu nhất +8,75 ns | `macro_path_groups.rpt` |
+| Max slew | **9 032** ở góc chậm RC max, 753 ở góc điển hình | `sta_*/checks.rpt`, `sta_checks_summary.csv` |
+| Max fanout (giới hạn 10) | **khoảng 2 550** ở mọi góc | như trên |
+| Max cap | **57** ở góc chậm, 0 ở góc điển hình | như trên |
+| Sụt áp IR | trung bình 20 µV, xấu nhất 0,48 mV | `irdrop.rpt` |
+| Công suất (ước lượng không vector) | 10,9 mW góc điển hình; 12,7 mW cao nhất trong 9 góc; có tính macro | `sta_*/power.rpt` |
+| Die / mật độ | 0,936 mm², 45,5 % | `metrics.json` |
+
+Kiểm chứng trên RTL cuối: 182 000 bản đồ, 0 sai khác (bốn cấu hình cũ giống pha 1 ở mọi cột trừ chu kỳ và
+coverage); cocotb 6/6 và 10/10 × 3; 21/21 lỗi chèn bị bắt; lint 0 cảnh báo; formal roundtrip và dp 4 phân vùng đạt
+và dp 8 phân vùng, steer (chặn độ sâu 11) cũng đạt;
+GLS không trễ trên netlist `p4_ll8`: 8/8. Diện tích cell (Yosys): 104 645 µm², 1 246 FF; 4096×32: 620 837 µm²,
+10 598 FF. Thời gian BIST: bộ nhớ sạch 93 337 chu kỳ, bản đồ sửa được 148 265.
+
+**Giới hạn phải nói rõ**
+- **Chưa sạch sign-off:** max slew, max fanout và max cap còn khác 0. Khoảng 95 % chân vi phạm slew ở góc chậm nằm
+  trên cell do chính luồng chèn sau cùng (diode antenna, buffer sửa lỗi), không còn lượt sửa nào sau đó. Chưa thử
+  thêm cách khắc phục (còn 2 lần chạy trong ngân sách).
+- **Thư viện định thời của macro chỉ có góc TT và là mô hình giải tích của OpenRAM** (clk → dout 0,34–0,48 ns);
+  nó được dùng cho cả chín góc. Vì vậy slack của các đường qua macro ở góc chậm là lạc quan. Con số dùng được: đường
+  đọc còn dư khoảng 9,4 ns trong nửa chu kỳ 10 ns, tức chịu được thời gian truy cập thật của macro tới cỡ đó.
+- **GLS có trễ SDF chưa làm được.** Icarus không chú giải được netlist này (flip-flop UDP của sky130 kẹt ở X khi bật
+  `specify`; mục SDF của macro có tên escape bị từ chối). Một lần chạy trước đó trên `p4_ll6` báo đạt nhưng có
+  31 414 cảnh báo đường không khớp, nên tôi không tính là bằng chứng. Lệnh thử lại: `bash tb/gls.sh p4_ll8 librelane sdf`.
+- Hai lần thử chiến lược tổng hợp ưu tiên trễ (ll4, ll7) không định tuyến được trên die này.
+- `results/asic/CURRENT` = `p4_ll8`; web và paper đã chuyển sang layout này. **Slide chưa cập nhật** (để pha 8).
+
+### Việc tiếp theo
+Pha 5 (TRIAD-M, nhiều bộ nhớ): chạy cổng tính mới trước, rồi mô hình vàng, RTL, P&R.
+
 ## 2026-11-26 — Pha 3 (tham số hoá RTL + pipeline): xong, 50 MHz đạt ở góc chậm cho logic wrapper
 
 **Tham số hoá (3a).** RTL nhận `AW`, `DW` (24 → mã (30,24); 32 → mã (39,32)), `PBITS`, `R`, `NBG`. Bộ nhớ nằm sau

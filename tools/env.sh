@@ -17,6 +17,13 @@ export OPENLANE_ROOT="${OPENLANE_ROOT:-$HOME/OpenLane}"
 export OPENLANE_IMAGE_NAME="${OPENLANE_IMAGE_NAME:-ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69}"
 export OPENLANE_IMAGE="${OPENLANE_IMAGE:-${OPENLANE_IMAGE_NAME}-amd64}"
 
+# LibreLane 3.0.17 in its own venv, dockerized; separate ciel PDK root (must never touch ~/.ciel)
+export LIBRELANE_VENV="${LIBRELANE_VENV:-$EDA_TOOLS/venv-librelane}"
+export LIBRELANE_PDK_ROOT="${LIBRELANE_PDK_ROOT:-$EDA_TOOLS/pdk-librelane}"
+export LIBRELANE_IMAGE="${LIBRELANE_IMAGE:-ghcr.io/librelane/librelane:3.0.17}"
+# resolved digest: ghcr.io/librelane/librelane@sha256:24640bd645ae992fa22d4a3e18fde10d728763c78fb140184f9975aa6c7d3e5e
+export LIBRELANE_IMAGE_OVERRIDE="$LIBRELANE_IMAGE"
+
 # OpenROAD-flow-scripts (native): OpenROAD 26Q2 binary + Yosys from OSS CAD Suite
 export ORFS_ROOT="${ORFS_ROOT:-$EDA_TOOLS/OpenROAD-flow-scripts}"
 export FLOW_HOME="$ORFS_ROOT/flow"
