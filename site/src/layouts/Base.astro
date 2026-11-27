@@ -13,6 +13,8 @@ const { lang, title, description, links } = Astro.props;
 setLang(lang);
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "vi" ? `${base}/vi/` : `${base}/`;
+const REPO = "https://github.com/hieuminhvo250221-del/triad-bisr";
+const PAPER = `${REPO}/blob/main/paper/triad.pdf`;
 ---
 <!doctype html>
 <html lang={lang}>
@@ -46,6 +48,11 @@ const home = lang === "vi" ? `${base}/vi/` : `${base}/`;
     <footer class="site-footer">
       <div class="wrap">
         <span translate="no">TRIAD-BISR</span> — {t("footerText")}
+        <p class="credit">{t("footerCredit")}</p>
+        <p class="extlinks">
+          <a class="extlink" href={REPO} rel="noopener">{t("repoLink")}</a>
+          <a class="extlink" href={PAPER} rel="noopener">{t("paperLink")}</a>
+        </p>
       </div>
     </footer>
     <script>

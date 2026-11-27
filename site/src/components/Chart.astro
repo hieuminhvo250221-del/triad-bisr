@@ -66,6 +66,17 @@ const payload = JSON.stringify({ data: pdata, defaults: DEFAULT_SEL, strings: {
     <title>{t("chartTitle")}</title>
     <Fragment set:html={inner} />
   </svg>
+  <ul class="chart-legend" aria-label={t("legendLabel")}>
+    {SERIES.map((s) => (
+      <li>
+        <svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true">
+          <line x1="1" y1="5" x2="39" y2="5" stroke={s.color} stroke-width={s.width} stroke-linecap="round"
+            stroke-dasharray={s.dash} />
+        </svg>
+        <span>{s.label}</span>
+      </li>
+    ))}
+  </ul>
   <details class="chart-data">
     <summary>{t("chartData")} — {DEFAULT_SEL.mix}, R={DEFAULT_SEL.r}, K={DEFAULT_SEL.k}</summary>
     <div class="tablewrap">

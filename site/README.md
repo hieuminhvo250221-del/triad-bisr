@@ -12,7 +12,7 @@ npm run dev       # local preview at http://localhost:4321/triad-bisr/
 npm run build     # data + astro check + static build to dist/
 npm run check     # astro check only
 npm run screens   # Playwright screenshots into .screens/ (needs `npm run dev` or preview running)
-python ../tools/site_data.py --check   # print the extracted try15 values for eyeballing
+python ../tools/site_data.py --check   # print the values of the run named in results/asic/CURRENT
 ```
 
 ## Updating after a new OpenLane run

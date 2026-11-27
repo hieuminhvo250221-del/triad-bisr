@@ -8,6 +8,7 @@ interface Props {
 const { lang, links } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "vi" ? `${base}/vi/` : `${base}/`;
+const REPO = "https://github.com/hieuminhvo250221-del/triad-bisr";
 const other = lang === "vi" ? `${base}/` : `${base}/vi/`;
 ---
 <header class="site-header">
@@ -18,6 +19,7 @@ const other = lang === "vi" ? `${base}/` : `${base}/vi/`;
     <nav id="site-nav" class="site-nav" aria-label={t("nav")}>
       {links.map((l) => <a href={`${home}#${l.id}`}><span class="navnum">{l.num}</span> {l.label}</a>)}
     </nav>
+    <a class="extlink" href={REPO} rel="noopener">{t("repoLink")}</a>
     <a class="langswitch" href={other} hreflang={lang === "vi" ? "en" : "vi"}>{t("langSwitch")}</a>
   </div>
 </header>

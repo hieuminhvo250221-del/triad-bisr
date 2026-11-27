@@ -2,10 +2,13 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \usepackage[hidelinks]{hyperref}
+\makeatletter\g@addto@macro\UrlBreaks{\do\-\do\_}\makeatother
+\Urlmuskip=0mu plus 1mu
 \input{gen/numbers}
 \makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
 \newtheorem{theorem}{Theorem}
@@ -16,9 +19,9 @@
 
 \title{TRIAD-BISR: On-Chip Exact Allocation of Spare Words, Partition-Steered Spare Columns and an ECC Budget for an Embedded SRAM Macro}
 
-% Fill in before submission.
-\author{\IEEEauthorblockN{Author names to be added}
-\IEEEauthorblockA{Affiliation to be added\\e-mail to be added}}
+\author{\IEEEauthorblockN{Vo Minh Hieu}
+\IEEEauthorblockA{Vietnam--Korea University of Information and Communication Technology (VKU),\\
+The University of Danang, Da Nang, Vietnam}}
 
 \maketitle
 
@@ -38,8 +41,9 @@ a 90\,\% repair rate rises from \num{n90.dl.R2.K0.TD} for exact two-dimensional 
 but only from \num{n90.db.R2.K0.TD} to \num{n90.db.R2.K8.P16} under a published mix in which a fifth of
 the defects are whole rows or columns. Each ECC-reliant word adds \num{fitword.f1000.m0} FIT of detected
 uncorrectable errors at 1000 FIT/Mbit. The wrapper is taken
-from RTL to GDS with open-source tools; routing, LVS, antenna, timing at 50\,MHz and the design-rule check of
-the final GDS pass, while maximum-slew, fanout and capacitance violations remain open.
+from RTL to GDS with open-source tools; routing, LVS, antenna, timing at \num{clk.mhz}\,MHz in all nine
+process and extraction corners and the design-rule check of the final GDS pass, while maximum-slew, fanout
+and capacitance violations remain open.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -95,6 +99,29 @@ status reported as it is.
 two-dimensional repair, ECC-first schemes and the on-chip analysers of autoMBIST, with the reliability
 cost in FIT.
 \end{itemize}
+
+\begin{table*}[t]
+\caption{Closest prior work, as far as abstracts and public documents state; a dash means not stated in
+the material available to us}
+\label{tab:prior}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}@{}}
+\toprule
+Work & ECC absorbs hard faults & Limit on that use & Analysis & Spare column steered per partition & Open design \\
+\midrule
+EBISR (Lu \emph{et al.}) \cite{lu2015ats,lu2016} & yes, ECC first & -- & on chip & no & no \\
+Lv \emph{et al.} \cite{lv2021} & yes & -- & optimal, on the tester & no & no \\
+Siemens (Romain \emph{et al.}, Yun \emph{et al.}, Tessent, patent)
+ \cite{romain2024,yun2026,racine2025,nadeau2022patent} & yes & yes, chosen after silicon & on chip & -- & no \\
+Lu, Chao and Miyase (flash) \cite{lu2026flash} & yes & yes, number of codewords & -- & -- & no \\
+Rab, Bawa and Touba \cite{rab2009} & no & -- & -- & yes, in the array, fuses & no \\
+ReBISR (Tseng \emph{et al.}) \cite{tseng2010rebisr} & no & -- & on chip, shared by several memories & no & no \\
+autoMBIST \cite{automb} & no & -- & heuristic on chip, exact on the tester & no & yes, sky130 \\
+\textbf{This work} & yes & yes, $K$ words (not new) & exact on chip for two spare columns & yes, table in the wrapper & yes, sky130 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \section{Budgeted Tri-Resource Repair}\label{sec:theory}
 A fault map is a bipartite graph $G=(A,B,F)$ of words $A$ and bit columns $B$; $(w,c)\in F$ if bit $c$
@@ -165,9 +192,29 @@ Faults in different partitions share neither words nor column choices, so only $
 them.
 
 A greedy allocator is not exact: with $R=0$, $S=1$, $K=2$ and three words with faulty bits $\{0\}$,
-$\{2\}$ and $\{1,2\}$, repair-most leaves three ECC words while replacing column 2 leaves two. All
-statements above are exercised by tests against exhaustive search on small instances; the proofs have
-not been reviewed independently.
+$\{2\}$ and $\{1,2\}$, repair-most leaves three ECC words while replacing column 2 leaves two.
+
+\emph{Mechanisation.} The statements of this section are mechanised in Lean~4 with Mathlib: the
+development has no \texttt{sorry} and the \num{lean.theorems} audited theorems use only the three
+standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+Table~\ref{tab:lean} names the theorems behind each statement. Outside the formalisation are the
+$3^{R+S}$ leaf count of Theorem~\ref{th:search}, the greedy completion step of that theorem, and
+complexity classes: the reductions of Theorem~\ref{th:np} are proved to preserve the answer in both
+directions, while the NP-hardness of the source problems is taken from the literature. The Lean
+definitions are tied to the Python model and to the RTL by tests only.
+
+\begin{table}[t]
+\caption{Mechanisation in Lean 4 (namespace \texttt{Triad})}
+\label{tab:lean}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\columnwidth}>{\raggedright\arraybackslash}p{0.60\columnwidth}@{}}
+\toprule
+Statement & Lean theorems \\
+\midrule
+\rawinput{gen/lean_rows.tex}
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Architecture}\label{sec:arch}
 \begin{figure}[t]
@@ -189,7 +236,7 @@ not been reviewed independently.
 \node[b, right=of ust] (sw) {spare\\words};
 \node[b, right=of sw] (dec) {dec};
 \draw[->] (enc)--(st); \draw[->] (st)--(ram); \draw[->] (ram)--(ust); \draw[->] (ust)--(sw); \draw[->] (sw)--(dec);
-\node[draw, dashed, fit=(enc)(dec), inner sep=2.5mm, label={[anchor=south west, inner sep=1pt]north west:triad\_datapath}] (dpth) {};
+\node[draw, dashed, fit=(enc)(dec), inner sep=2.5mm, label={[anchor=south east, inner sep=1pt]north east:triad\_datapath}] (dpth) {};
 \draw[<->] (march.south) -- (march.south |- dpth.north);
 \end{tikzpicture}
 \caption{Self-test and self-repair wrapper around the macro. Steering table, spare words and the
@@ -354,37 +401,92 @@ repaired memory. All \num{ver.mutants} seeded RTL bugs are detected by the tests
 column enumeration and the partition dynamic programme were also compared with an independent
 integer-programming formulation: on every fault map of a $3\times3$ and a $4\times3$ array for 27
 resource settings and on random maps of $64\times12$ and $256\times30$ arrays, \num{oracle.instances}
-instances in total, the optima agree. A Verilator regression then compares the RTL with the model on \num{mass.maps} random stuck-at maps over six parameter sets (four of the $256	imes24$ memory, one $256	imes32$ and one $4096	imes32$ with the (39,32) code), without a mismatch; it reaches \num{mass.line.hit} of \num{mass.line.total} line and \num{mass.toggle.hit} of \num{mass.toggle.total} toggle coverage points of the RTL, the remaining line points being exercised by directed tests or unreachable. The SEC-DED code is
+instances in total, the optima agree. A Verilator regression then compares the RTL with the model on \num{mass.maps} random stuck-at maps over six parameter sets (four of the $256\times24$ memory, one $256\times32$ and one $4096\times32$ with the (39,32) code), without a mismatch; it reaches \num{mass.line.hit} of \num{mass.line.total} line and \num{mass.toggle.hit} of \num{mass.toggle.total} toggle coverage points of the RTL, the remaining line points being exercised by directed tests or unreachable. The SEC-DED code is
 proved by induction with SymbiYosys; the steering datapath is proved to a bound of 11 cycles only.
 A functional gate-level simulation of the routed netlist, without delays, agrees with the model on
 eight cases.
 
 \subsection{Area}
-Synthesised to the sky130 high-density library, the wrapper has 104\,645\,\textmu m$^2$ of cells and
-1\,246 flip-flops; the analyser with its bitmap takes 36\,997\,\textmu m$^2$, its 17 word classifiers the
-remaining 29\,310, the datapath 23\,564, the March engine 5\,662, the dynamic programme 4\,355,
-the controller 2\,436 and the codec 1\,869. The macro occupies 0.19\,mm$^2$, so the repair logic is
-large for an 8-kbit memory; most of it does not grow with the memory. More partitions make the logic
-smaller, because the bitmap covers one partition: 518\,829\,\textmu m$^2$ for 2 partitions, 276\,520 for
-4, 158\,218 for 8 and 104\,645 for 16. The price is test time, since each partition is marched
-separately.
+Synthesised to the sky130 high-density library, the wrapper with 16 partitions and two spare words has
+\num{area.total}\,\textmu m$^2$ of cells (\num{area.cells} cells) and \num{area.ffs} flip-flops; the
+analyser with its bitmap takes \num{area.enum}\,\textmu m$^2$, its \num{area.wc.n} word classifiers of
+\num{area.wc.each}\,\textmu m$^2$ each the remaining \num{area.wc.ext}, the datapath \num{area.dpath}, the
+March engine \num{area.march}, the dynamic programme \num{area.dp}, the controller \num{area.ctrl}, the
+codec \num{area.codec} and the top level \num{area.top}. The macro occupies \num{macro.mm2}\,mm$^2$, so the
+repair logic is large for an 8-kbit memory; most of it does not grow with the memory. More partitions make
+the logic smaller, because the bitmap covers one partition: \num{area.sweep.p2}\,\textmu m$^2$ for 4
+partitions, \num{area.sweep.p3} for 8 and \num{area.sweep.p4} for 16.
+
+The same RTL with \num{large.words} words of \num{large.dw} data bits, \num{large.parts} partitions,
+\num{large.r} spare words and the (39,32) code synthesises to \num{large.area}\,\textmu m$^2$
+(\num{large.cells} cells, \num{large.ffs} flip-flops), the memory itself not included; the largest
+modules are \num{large.m1.name} (\num{large.m1.area}\,\textmu m$^2$) and \num{large.m2.name}
+(\num{large.m2.area}\,\textmu m$^2$). There is no layout at that size. Its RTL matched the model on
+\num{large.mass.maps} random fault maps of the regression above.
+
+\subsection{Test time}
+The test time is the number of clock periods from the one in which \texttt{bist\_start} is sampled until
+\texttt{bist\_done} is high, measured on the RTL in simulation for the layout memory ($256\times24$, six
+data backgrounds, $R=2$) and for $P=4$, 8 and 16 partitions. A fault-free memory skips the second
+pass, which programs the steering table and the spare words, and goes from the analysis to the
+verification march; a memory that the budget cannot repair stops after the analysis. This is why the
+three columns of Table~\ref{tab:time} differ.
+\ifbisttime
+For a faulty repairable memory the time goes from \num{tt.rep.p4} cycles at four partitions to
+\num{tt.rep.p16} at sixteen.
+\fi
+
+\begin{table}[t]
+\caption{BIST time of the current RTL, in clock cycles; the last column is the faulty repairable memory
+at the \num{clk.ns}\,ns clock}
+\label{tab:time}
+\centering
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$P$ & Fault-free & Faulty, repairable & Unrepairable & Repairable, ms \\
+\midrule
+\rawinput{gen/testtime_rows.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cost of the pipeline}
+The first RTL (commit \texttt{bfc05d1}) was laid out at a slower clock without timing the macro. To reach
+\num{clk.mhz}\,MHz the allocator and the read path were pipelined; Table~\ref{tab:pipe} gives the cost
+for 16 partitions, two spare words and six backgrounds.
+
+\begin{table}[t]
+\caption{Cost of the pipeline: first RTL against the current RTL}
+\label{tab:pipe}
+\centering
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\columnwidth}>{\raggedright\arraybackslash}p{0.24\columnwidth}>{\raggedright\arraybackslash}p{0.28\columnwidth}@{}}
+\toprule
+ & First RTL & Current RTL \\
+\midrule
+\rawinput{gen/pipeline_rows.tex}
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Physical design}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../results/asic/p4_ll8/layout.png}
-\caption{Routed layout, $1.30\times0.72$\,mm. The macro is at the left.}
+\caption{Routed layout, \num{die.w}$\times$\num{die.h}\,mm. The macro is at the left.}
 \label{fig:layout}
 \end{figure}
 
-The design was implemented with LibreLane 3.0.17 at a 20\,ns clock on a 0.936\,mm$^2$ die
-(Fig.~\ref{fig:layout}). Table~\ref{tab:signoff} gives the status. The layout is not sign-off clean:
-at the slow corner 9\,032 pins exceed the slew limit, about 95\,\% of them on antenna diodes and repair
-buffers that the flow inserts last. The macro is treated as verified IP in LVS and in the design-rule
-check. The timing analysis includes its timing arcs, but its model is analytical and exists for the
-typical corner only, so it is used in all nine corners and slack through the macro at the slow corner
-is optimistic; the half-cycle read path keeps more than 9\,ns. The power figure of 10.9\,mW at the
-typical corner is a vectorless estimate.
+The design was implemented with LibreLane \num{ll.version} at a \num{clk.ns}\,ns clock on a
+\num{die.mm2}\,mm$^2$ die (Fig.~\ref{fig:layout}). Tables~\ref{tab:signoff} and~\ref{tab:corners} give the
+status. Setup and hold are met in all nine corners, and the smallest clock period that meets setup in
+every corner is \num{period.min}\,ns. The layout is not sign-off clean: at the slow corner
+\num{slew.slow} pins exceed the slew limit; \num{diode.n} of them are pins of antenna diodes and
+\num{diode.att} more are the pins those diodes are attached to, together \num{diode.share}\,\%. The macro
+is treated as verified IP in LVS and in the design-rule check. The timing analysis includes its timing
+arcs, but its model is analytical and exists for the typical corner only, so it is used in all nine
+corners and slack through the macro at the slow corner is optimistic; the half-cycle read path keeps at
+least \num{macro.read.min}\,ns. The power figure of \num{power.mw}\,mW at the typical corner is a
+vectorless estimate.
 
 \begin{table}[t]
 \caption{Sign-off status of the routed design}
@@ -394,14 +496,31 @@ typical corner is a vectorless estimate.
 \toprule
 Check & Result \\
 \midrule
-Detailed-routing violations & 0 \\
-LVS errors & 0 \\
-Worst setup / hold slack over nine corners & 0.63 / 0.05\,ns \\
-Design-rule check of the final GDS, macro abstract & 0 \\
-Antenna violations & 0 \\
-Maximum-slew violations, typical / slow corner & 753 / 9\,032 pins \\
-Maximum-fanout violations (limit 10) & 2\,580 \\
-Maximum-capacitance violations, typical / slow corner & 0 / 57 \\
+Detailed-routing violations & \num{sg.route} \\
+LVS errors & \num{sg.lvs} \\
+Worst setup / hold slack over nine corners & \num{ws.min} / \num{wh.min}\,ns \\
+Design-rule check of the final GDS, macro abstract & \num{sg.drc} \\
+Antenna violations, pins / nets & \num{sg.ant.pins} / \num{sg.ant.nets} \\
+Maximum-slew violations, typical / slow corner & \num{slew.typ} / \num{slew.slow} pins \\
+Maximum-fanout violations (limit \num{fanout.limit}) & \num{fanout} \\
+Maximum-capacitance violations, typical / slow corner & \num{cap.typ} / \num{cap.slow} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Worst slack (ns) per process corner, taken over the three parasitic extractions; the last three
+columns are paths through the SRAM macro}
+\label{tab:corners}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Corner & Setup & Hold & \multicolumn{3}{c}{Through the macro} \\
+\cmidrule(l){4-6}
+ & & & Wr. setup & Rd. setup & Wr. hold \\
+\midrule
+\rawinput{gen/corners_rows.tex}
 \bottomrule
 \end{tabular}
 \end{table}
@@ -413,7 +532,9 @@ why results are given per mix. The soft-error rate is taken from the literature,
 macro, and upsets that flip two bits of one word enter only as a sensitivity parameter. Spares are
 fault-free in the Monte Carlo study, although the hardware handles faulty spare columns. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
-abstracts only. The theorems of Section~\ref{sec:theory} are mechanised in Lean~4 except for the leaf count of the search and the greedy step of the buy-back; complexity classes are not formalised, only the correctness of the reductions. The written proofs have not been reviewed by a second person, and the Lean definitions are tied to the implementation by tests only.
+abstracts only. The analyser counts the conflict and single-fault words of a partition in 7-bit counters, so a partition may hold at most 64 words; the layout and every regression use such partitions.
+\ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by the analyser although unrepairable and were rejected only by the final verification pass.\fi{}
+The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
 
 \section{Conclusion}
 Treating ECC as a budgeted repair resource and steering spare columns per address partition lets a
@@ -421,6 +542,9 @@ small on-chip allocator stay exact and lets the designer cap the soft-error cost
 benefit depends on the defect mix: it is large for cell and cluster defects and absent for line
 defects. The complete design, models and results are available at
 \url{https://github.com/hieuminhvo250221-del/triad-bisr}.
+
+\section*{Acknowledgment}
+This work is the author's graduation project at VKU, supervised by Dr. Duong Ngoc Phap.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

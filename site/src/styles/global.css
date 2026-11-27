@@ -284,8 +284,16 @@ figcaption {
   max-width: min(320px, 68vw);
 }
 .chart { width: 100%; max-width: 760px; height: auto; display: block; }
-.chart-axis { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
-.chart-axistitle { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+.chart-axis { font-family: var(--mono); font-size: 15px; fill: var(--muted); }
+.chart-axistitle { font-family: var(--mono); font-size: 16px; fill: var(--ink); }
+.chart-legend {
+  list-style: none; margin: 12px 0 0; padding: 0; max-width: 760px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 6px 20px;
+  font-size: 13px;
+}
+.chart-legend li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chart-legend svg { flex: none; }
+.chart-legend span { overflow-wrap: anywhere; }
 .chart-label { font-family: var(--mono); font-size: 11px; fill: var(--ink); }
 .chart-data summary {
   cursor: pointer; font-size: 14px; color: var(--muted);
@@ -325,7 +333,9 @@ table .grouphead td {
   padding: 14px 16px 6px 0; border-bottom: 1px solid var(--line);
   background: var(--raised);
 }
-table.kv th { text-align: left; font-weight: 500; width: 30%; min-width: 9em; }
+table.kv th { text-align: left; font-weight: 500; width: 30%; min-width: 9em;
+  padding: 9px 8px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.kv td { vertical-align: top; }
 table.kv td { min-width: 12em; }
 table td .mono { font-family: var(--mono); font-size: 14px; }
 .tablenote { font-size: 13px; margin: 6px 0 0; }
@@ -337,6 +347,7 @@ table td .mono { font-family: var(--mono); font-size: 14px; }
     padding-right: 4px;
   }
   .tablewrap table { min-width: 34rem; }
+  .tablewrap caption { position: sticky; left: 0; width: min(72ch, calc(100vw - 3.5rem)); box-sizing: border-box; }
   .tablewrap table.kv { min-width: 0; }
   table.kv th { min-width: 7em; white-space: normal; }
   table.kv td { min-width: 9em; white-space: normal; }
@@ -414,7 +425,7 @@ table td .mono { font-family: var(--mono); font-size: 14px; }
 .chip3d { margin: 20px 0 32px; }
 .chip3d-stage {
   border: 1px solid var(--line); background: #0e1114;
-  position: relative; min-height: 240px;
+  position: relative;
 }
 .chip3d-poster { width: 100%; height: auto; display: block; }
 .chip3d-canvas { width: 100%; height: auto; display: block; }
@@ -470,3 +481,14 @@ table td .mono { font-family: var(--mono); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .stepper-btns button, .chip3d-row button, .chip3d-load { transition: none; }
 }
+
+.site-footer .credit { margin: 8px 0 0; }
+.site-footer .extlinks { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 0; }
+.extlink { font-family: var(--mono); font-size: 13px; }
+@media (max-width: 640px) { .header-inner > .extlink { display: none; } }
+.refs { padding-left: 2.2em; font-size: 14px; max-width: 80ch; }
+.refs li { margin: 0 0 8px; overflow-wrap: anywhere; }
+.reflink { font-family: var(--mono); font-size: 12px; }
+@media (max-width: 760px) { .chip3d-overlay { position: static; } }
+tr.totalrow td { font-weight: 600; border-top: 1px solid var(--ink); }
+@media (max-width: 760px) { .tablewrap table.compact { min-width: 0; } table.compact td, table.compact th { padding-right: 6px; } }

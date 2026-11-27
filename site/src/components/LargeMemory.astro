@@ -14,51 +14,48 @@ const algoLabels: Record<string, string> = {
   ef_exact_bb: "ECC-first + buy-back",
   exact_2d: "2-D exact, no ECC",
 };
-type Cell = { v: string; cls?: string };
-type Row = Cell[] | { head: string };
-let rows: Row[] = [];
+const MIX_ORDER = ["oehler_d2", "date06_logic", "mixed"];
+const mixNames = dict().mixNames as Record<string, string>;
+type Cell = { v: string; cls?: string; mono?: boolean };
+let rows: Cell[][] = [];
 let algos: string[] = [];
 if (L.available && L.rows && L.algos) {
   algos = L.algos.slice();
-  const sks = [...new Set(L.rows.map((r) => `${r.S}:${r.K}`))].sort();
-  const mixes = [...new Set(L.rows.map((r) => r.mix))];
-  for (const mix of mixes) {
-    for (const sk of sks) {
-      const [S, K] = sk.split(":");
-      rows.push({ head: `${mix} — S = ${S}, K = ${K}` });
-      const line: Cell[] = [{ v: "" }];
-      const sel = L.rows.filter((r) => r.mix === mix && `${r.S}:${r.K}` === sk);
-      for (const a of algos) {
+  const present = [...new Set(L.rows.map((r) => r.mix))];
+  const mixes = [...MIX_ORDER.filter((m) => present.includes(m)), ...present.filter((m) => !MIX_ORDER.includes(m))];
+  const cfgs = [...new Map(L.rows.map((r) => [`${r.mix}|${r.S}|${r.K}`, r])).values()]
+    .sort((x, y) => mixes.indexOf(x.mix) - mixes.indexOf(y.mix) || x.S - y.S || x.K - y.K);
+  for (const c of cfgs) {
+    const sel = L.rows.filter((r) => r.mix === c.mix && r.S === c.S && r.K === c.K);
+    rows.push([
+      { v: mixNames[c.mix] ?? c.mix },
+      { v: String(c.S), cls: "numcol" },
+      { v: String(c.K), cls: "numcol" },
+      ...algos.map((a): Cell => {
         const rr = sel.find((r) => r.algo === a);
-        line.push({ v: rr ? (rr.n90 == null ? `> ${rr.max_defects}` : fmt(rr.n90, 1)) : "—", cls: "numcol" });
-      }
-      rows.push(line);
-    }
+        return { v: rr ? (rr.n90 == null ? `> ${rr.max_defects}` : fmt(rr.n90, 1)) : "—", cls: "numcol" };
+      }),
+    ]);
   }
 }
+const caption = t("largememCaption").replace("{R}", String(L.R)).replace("{n}", fmt(L.trials ?? 0));
 ---
 {!L.available ? (
   <p class="muted">{t("largememPending")}</p>
 ) : (
-  <div class="tablewrap" tabindex="0" role="region" aria-label="large memory">
+  <div class="tablewrap" tabindex="0" role="region" aria-label={caption}>
     <table>
-      <caption>
-        {dict().n90Caption} — 4096 × 39, R = {L.R}; {fmt(L.trials ?? 0)} trials per point
-      </caption>
+      <caption>{caption}</caption>
       <thead>
         <tr>
-          <th scope="col">{dict().n90Mix}</th>
+          <th scope="col">{t("n90Mix")}</th>
+          <th class="numcol" scope="col">{t("lmS")}</th>
+          <th class="numcol" scope="col">{t("lmK")}</th>
           {algos.map((al) => <th class="numcol" scope="col">{algoLabels[al] ?? al}</th>)}
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) =>
-          "head" in r ? (
-            <tr class="grouphead"><td colspan={algos.length + 1}>{r.head}</td></tr>
-          ) : (
-            <tr>{r.map((c) => <td class={c.cls}>{c.v}</td>)}</tr>
-          ),
-        )}
+        {rows.map((r) => <tr>{r.map((c) => <td class={c.cls}>{c.v}</td>)}</tr>)}
       </tbody>
     </table>
   </div>

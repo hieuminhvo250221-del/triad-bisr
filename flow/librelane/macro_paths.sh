@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Slack of the paths into and out of the SRAM macro, in every corner of a LibreLane run.
+#   bash flow/librelane/macro_paths.sh <tag>
+# Reads the final netlist, SDC and per-RC SPEF of the run directory (RUN_DIR, default
+# $TRIAD_ROOT/build/*/runs/<tag> or flow/librelane/triad_bisr_top/runs/<tag>), the corner liberties of the
+# pinned PDK and the macro liberty (typical corner only, used in every corner as in the flow itself).
+# Writes build/export_p4/asic/<tag>/macro_path_groups.rpt (override: EXPORT_DIR) and then runs
+# tools/sta_summaries.py there, which derives macro_paths.csv.
+set -euo pipefail
+tag="${1:?usage: macro_paths.sh <tag>}"
+root="${TRIAD_ROOT:-$HOME/work/triad_bisr}"
+cd "$root"
+run="${RUN_DIR:-}"
+if [ -z "$run" ]; then
+  for c in build/*/runs/"$tag" flow/librelane/triad_bisr_top/runs/"$tag"; do
+    [ -d "$c" ] && { run="$c"; break; }
+  done
+fi
+[ -d "$run" ] || { echo "macro_paths: no run directory for $tag (set RUN_DIR)" >&2; exit 1; }
+pdk="${PDK_LIBRELANE:-$(ls -d "$HOME"/work/eda-tools/pdk-librelane/ciel/sky130/versions/*/sky130A 2>/dev/null | head -1)}"
+[ -d "$pdk" ] || { echo "macro_paths: PDK root not found (set PDK_LIBRELANE)" >&2; exit 1; }
+export RUN_DIR="$run" PDK_LIBRELANE="$pdk"
+out="${EXPORT_DIR:-build/export_p4/asic/$tag}"
+[ -d "$out" ] || { echo "macro_paths: $out does not exist; run flow/librelane/export.sh first" >&2; exit 1; }
+
+tcl="$(mktemp --suffix=.tcl)"
+trap 'rm -f "$tcl"' EXIT
+cat > "$tcl" <<'__TCL_END__'
+set run $env(RUN_DIR)
+set corner $env(CORNER)
+set pv $env(PDK_LIBRELANE)
+regexp {^(min|nom|max)_(.*)$} $corner -> rc pvt
+set libmap {ss_100C_1v60 sky130_fd_sc_hd__ss_100C_1v60.lib tt_025C_1v80 sky130_fd_sc_hd__tt_025C_1v80.lib ff_n40C_1v95 sky130_fd_sc_hd__ff_n40C_1v95.lib}
+read_liberty "$pv/libs.ref/sky130_fd_sc_hd/lib/[dict get $libmap $pvt]"
+read_liberty "$pv/libs.ref/sky130_sram_macros/lib/sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib"
+read_verilog "$run/final/nl/triad_bisr_top.nl.v"
+link_design triad_bisr_top
+read_sdc "$run/final/sdc/triad_bisr_top.sdc"
+read_spef "$run/57-openroad-rcx/$rc/triad_bisr_top.$rc.spef"
+puts "CORNER=$corner"
+set ins [get_pins -of_objects [get_cells u_mem.g_real.u_sram] -filter {direction == input}]
+set outs [get_pins u_mem.g_real.u_sram/dout0*]
+puts "=== WRITE_GROUP_MAX ==="
+report_checks -path_delay max -to $ins
+puts "=== READ_GROUP_MAX ==="
+report_checks -path_delay max -from $outs
+puts "=== WRITE_GROUP_MIN ==="
+report_checks -path_delay min -to $ins
+puts "=== READ_GROUP_MIN ==="
+report_checks -path_delay min -from $outs
+__TCL_END__
+
+rpt="$out/macro_path_groups.rpt"
+: > "$rpt"
+for c in max_ss_100C_1v60 nom_ss_100C_1v60 min_ss_100C_1v60 max_tt_025C_1v80 nom_tt_025C_1v80 \
+         min_tt_025C_1v80 max_ff_n40C_1v95 nom_ff_n40C_1v95 min_ff_n40C_1v95; do
+  echo "=================== $c ===================" >> "$rpt"
+  CORNER="$c" sta -no_init -exit "$tcl" >> "$rpt" 2>&1 </dev/null
+done
+python3 tools/sta_summaries.py "$out"

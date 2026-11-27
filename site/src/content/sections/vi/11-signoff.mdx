@@ -11,11 +11,22 @@ thiết kế trên GDS cuối đều đạt. Còn mở các kiểm tra slew tố
 
 <DataTable id="timing" />
 
-Bảng trên ghi số vi phạm slew và fanout ở góc điển hình; ở góc chậm có 9 032 chân vượt giới hạn slew và 57
-chân vượt giới hạn điện dung. Khoảng 95 % số chân đó thuộc các cell do luồng chèn sau cùng (diode chống
-antenna và buffer sửa lỗi), sau đó không còn bước sửa nào. Phân tích timing đã tính các cung định thời của
-macro, nhưng mô hình của macro chỉ có ở góc điển hình và được dùng cho mọi góc, nên slack qua macro ở góc
-chậm là lạc quan. Đường đọc nửa chu kỳ còn dư hơn 9 ns, đó là biên dành cho thời gian truy cập thật của
-macro. Phép kiểm tra luật thiết kế coi macro là IP đã kiểm chứng; các lỗi của phép kiểm tra mặc định đều
-thuộc một luật tap n-well bên trong macro. Layout được dựng bằng LibreLane qua tám lần chạy; lần cuối cần
-hai sửa đổi nhỏ trong RTL, không làm đổi quyết định sửa lỗi nào.
+Bảng đầu ghi số vi phạm của góc điển hình. Ở góc chậm (`max_ss_100C_1v60`) có <Num k="asic.slew_slow" /> chân
+vượt giới hạn slew và <Num k="asic.cap_slow" /> chân vượt giới hạn điện dung. Trong số vi phạm slew ở góc chậm,
+<Num k="asic.diode_pins" /> là chân của diode chống antenna và <Num k="asic.diode_att_pins" /> chân nữa là các
+chân mà những diode đó gắn vào, cộng lại <Num k="asic.diode_share_pct" digits={1} />&nbsp;%; chúng tôi không
+khẳng định nguyên nhân. Số liệu của từng góc nằm ở bảng kế tiếp.
+
+<DataTable id="corner-checks" />
+
+Setup và hold đạt ở cả <Num k="asic.n_corners" /> góc. Chu kỳ clock nhỏ nhất đạt setup ở mọi góc là
+<Num k="asic.min_period_ns" digits={2} />&nbsp;ns. Phân tích timing đã tính các cung định thời của chính macro,
+liệt kê ở bảng kế tiếp cho các đường vào và ra macro. Mô hình của macro chỉ có ở góc điển hình và được dùng
+cho mọi góc, nên slack qua macro ở góc chậm là lạc quan. Đường đọc nửa chu kỳ còn dư ít nhất
+<Num k="asic.read_setup_min_ns" digits={2} />&nbsp;ns, đó là biên dành cho thời gian truy cập thật của macro.
+
+<DataTable id="macro-paths" />
+
+Phép kiểm tra luật thiết kế coi macro là IP đã kiểm chứng; các lỗi của phép kiểm tra mặc định đều thuộc một
+luật tap n-well bên trong macro. Layout được dựng bằng LibreLane qua <Num k="asic.runs" /> lần chạy, một số lần
+bị dừng sớm; lần cuối cần hai sửa đổi nhỏ trong RTL, không làm đổi quyết định sửa lỗi nào.

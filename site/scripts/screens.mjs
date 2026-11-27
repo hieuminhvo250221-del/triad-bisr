@@ -46,9 +46,9 @@ for (const [name, path, w, h] of shots) {
 // chart with non-default selection
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(BASE + "/#signoff-status?mix=kang_dh&r=4&k=0", { waitUntil: "networkidle" });
+  await page.goto(BASE + "/#signoff-status?mix=date06_logic&r=4&k=0", { waitUntil: "networkidle" });
   const sel = page.locator("#repair-rate-mix");
-  await sel.selectOption("kang_dh");
+  await sel.selectOption("date06_logic");
   await page.locator("#repair-rate-r").selectOption("4");
   await page.locator("#repair-rate-k").selectOption("0");
   await page.locator("#repair-rate").scrollIntoViewIfNeeded();

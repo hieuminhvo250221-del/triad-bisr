@@ -50,6 +50,10 @@ modules:
       - {en: "ECC encoder and decoder, steering table, spare words, signature shift chain", vi: "Bộ mã hoá và giải mã ECC, bảng lái cột, từ dự phòng, chuỗi dịch chữ ký"}
     - - {en: "ecc30_24_enc / dec", vi: "ecc30_24_enc / dec"}
       - {en: "Hsiao SEC-DED code, 24 data bits in 30, generated from the Python model", vi: "Mã Hsiao SEC-DED, 24 bit dữ liệu trong 30 bit, sinh từ mô hình Python"}
+    - - {en: "ecc39_32_enc / dec", vi: "ecc39_32_enc / dec"}
+      - {en: "Hsiao SEC-DED code, 32 data bits in 39, used when the data width is 32", vi: "Mã Hsiao SEC-DED, 32 bit dữ liệu trong 39 bit, dùng khi độ rộng dữ liệu là 32"}
+    - - {en: "triad_mem", vi: "triad_mem"}
+      - {en: "The memory behind the wrapper: the unmodified OpenRAM macro for 256 × 24, a generic RAM model for the other configurations", vi: "Bộ nhớ phía sau lớp vỏ: macro OpenRAM nguyên bản cho 256 × 24, mô hình RAM tổng quát cho các cấu hình còn lại"}
 
 theorems:
   caption:
@@ -80,7 +84,50 @@ theorems:
       - {en: "One partition is analysed at a time", vi: "Mỗi lần chỉ phân tích một phân vùng"}
     - - {en: "Greedy is not exact", vi: "Tham lam không chính xác"}
       - {en: "Smallest counterexample: no spare word, one spare column, K = 2, three words with faulty bits (0), (2) and (1, 2)", vi: "Phản ví dụ nhỏ nhất: không có từ dự phòng, một cột dự phòng, K = 2, ba từ có bit lỗi (0), (2) và (1, 2)"}
-      - {en: "In Monte Carlo the loss of the greedy allocator stayed below half a percentage point of yield", vi: "Trong Monte Carlo, mức thua của bộ tham lam dưới nửa điểm phần trăm yield"}
+      - {en: "On the mix without line defects the greedy allocator loses a visible share of the repairable memories; on the other mixes it stays close (see Repair rate)", vi: "Trên bộ lỗi không có lỗi đường, bộ tham lam bỏ lỡ một phần đáng kể các bộ nhớ sửa được; trên các bộ còn lại nó gần với bộ chính xác (xem Tỷ lệ sửa)"}
+
+lean-map:
+  caption:
+    en: "Where each statement is proved in Lean 4 (namespace Triad; numbering of docs/04_theory.md)"
+    vi: "Mỗi phát biểu được chứng minh ở đâu trong Lean 4 (namespace Triad; đánh số theo docs/04_theory.md)"
+  columns:
+    - {en: "Statement", vi: "Phát biểu"}
+    - {en: "Lean theorems", vi: "Định lý Lean"}
+    - {en: "File", vi: "Tệp"}
+  rows:
+    - - {en: "Lemma 2 (M1)", vi: "Bổ đề 2 (M1)"}
+      - {en: "col_must_repair", vi: "col_must_repair"}
+      - {en: "Triad/Bound.lean", vi: "Triad/Bound.lean"}
+    - - {en: "Lemma 2 (M2), K ≥ 1 and K = 0", vi: "Bổ đề 2 (M2), K ≥ 1 và K = 0"}
+      - {en: "word_must_repair, word_must_repair_zero", vi: "word_must_repair, word_must_repair_zero"}
+      - {en: "Triad/Bound.lean", vi: "Triad/Bound.lean"}
+    - - {en: "Rule D and forcing are sound, both directions", vi: "Luật D và forcing đúng đắn, cả hai chiều"}
+      - {en: "IsRepair.delCol, IsRepair.of_delCol, IsRepair.delWord, IsRepair.of_delWord", vi: "IsRepair.delCol, IsRepair.of_delCol, IsRepair.delWord, IsRepair.of_delWord"}
+      - {en: "Triad/Bound.lean", vi: "Triad/Bound.lean"}
+    - - {en: "Theorem 3, bound", vi: "Định lý 3, chặn"}
+      - {en: "kernel_bound", vi: "kernel_bound"}
+      - {en: "Triad/Bound.lean", vi: "Triad/Bound.lean"}
+    - - {en: "Theorem 3, tightness for S ≥ 1 or K ≥ 1", vi: "Định lý 3, chặn đạt được khi S ≥ 1 hoặc K ≥ 1"}
+      - {en: "Tight.bound_attained", vi: "Tight.bound_attained"}
+      - {en: "Triad/Tight.lean", vi: "Triad/Tight.lean"}
+    - - {en: "Lemma 4", vi: "Bổ đề 4"}
+      - {en: "branching", vi: "branching"}
+      - {en: "Triad/Exact.lean", vi: "Triad/Exact.lean"}
+    - - {en: "Theorem 7, decision and optimisation form", vi: "Định lý 7, dạng quyết định và tối ưu"}
+      - {en: "repairable_iff_enum, min_ecc_eq_enum", vi: "repairable_iff_enum, min_ecc_eq_enum"}
+      - {en: "Triad/Exact.lean", vi: "Triad/Exact.lean"}
+    - - {en: "Theorem 6, completeness of the search", vi: "Định lý 6, tính đầy đủ của tìm kiếm"}
+      - {en: "exists_leaf, Leaf.card_le", vi: "exists_leaf, Leaf.card_le"}
+      - {en: "Triad/Search.lean", vi: "Triad/Search.lean"}
+    - - {en: "Lemma 5, what a completion removes", vi: "Bổ đề 5, phần mà bước hoàn tất loại bỏ"}
+      - {en: "eccWords_extend", vi: "eccWords_extend"}
+      - {en: "Triad/Search.lean", vi: "Triad/Search.lean"}
+    - - {en: "Proposition 8, with a column limit per part", vi: "Mệnh đề 8, với giới hạn cột theo từng phần"}
+      - {en: "prepairable_iff", vi: "prepairable_iff"}
+      - {en: "Triad/Partition.lean", vi: "Triad/Partition.lean"}
+    - - {en: "Theorem 1 (a), (b), (c): the reductions are correct", vi: "Định lý 1 (a), (b), (c): các phép quy dẫn đúng đắn"}
+      - {en: "pad_reduction, pend_reduction, vc_reduction", vi: "pad_reduction, pend_reduction, vc_reduction"}
+      - {en: "Triad/Hardness.lean", vi: "Triad/Hardness.lean"}
 
 commands:
   - cmd: "pytest -q model"

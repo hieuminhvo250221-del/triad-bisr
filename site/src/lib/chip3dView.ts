@@ -340,7 +340,7 @@ export async function start(
   function updateOverlays() {
     // macro label follows the projected macro-centre point
     const v = labelPos.clone().applyMatrix4(world.matrixWorld).project(camera);
-    if (v.z > 1) {
+    if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) {
       labelEl.hidden = true;
     } else {
       labelEl.hidden = false;

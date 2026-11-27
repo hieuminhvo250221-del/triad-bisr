@@ -13,4 +13,18 @@ large next to the macro; most of it does not grow with memory size.
 
 More partitions make the logic smaller, not larger. The fault bitmap covers one partition, so halving the
 partition size halves the largest block, while the steering table grows by only 12 flip-flops per
-partition. The price of more partitions is test time: every partition is marched separately.
+partition. The next table shows what the pipeline and the test time cost.
+
+<DataTable id="bist-time" />
+
+The test time is the number of clock periods from the one in which `bist_start` is sampled until
+`bist_done` is high. A fault-free memory skips the second pass, which programs the steering table and the
+spare words, and goes from the analysis to the verification march; a memory that the budget cannot repair
+stops after the analysis. This is why the three columns differ.
+
+<DataTable id="pipeline" />
+
+The same RTL with 4096 words of 32 bits, 256 partitions and 8 spare words synthesises as follows; the memory
+itself is not included and there is no layout at this size. Its RTL matched the model on <Num k="mass.big_maps" /> random fault maps of the regression.
+
+<DataTable id="ppa-large" />

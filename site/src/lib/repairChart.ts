@@ -22,14 +22,15 @@ export const RS = [2, 4] as const;
 export const KS = [0, 2, 8] as const;
 export const S_FIXED = 2;
 
+// colour-blind-safe palette (Okabe-Ito); colour and dash pattern both differ for every series
 export const SERIES: SeriesSpec[] = [
-  { algo: "triad_p16",   label: "TRIAD-P, 16 partitions",        color: "#0f5c5a", width: 2.4 },
-  { algo: "triad_p4",    label: "TRIAD-P, 4 partitions",         color: "#0f5c5a", width: 2.0, dash: "7 3" },
-  { algo: "triad_rel",   label: "TRIAD, no partitions (exact)",  color: "#18181a", width: 2.0 },
-  { algo: "greedy_joint",label: "Greedy joint",                  color: "#5c5b57", width: 1.7 },
-  { algo: "ef_exact_bb", label: "ECC-first + buy-back",          color: "#8a897f", width: 1.7, dash: "2 3" },
-  { algo: "ef_esp",      label: "ECC-first ESP (EBISR-like)",    color: "#8a897f", width: 1.7, dash: "8 2 2 2" },
-  { algo: "exact_2d",    label: "2-D exact, no ECC",             color: "#b9b6aa", width: 1.7 },
+  { algo: "triad_p16",   label: "TRIAD-P, 16 partitions",        color: "#0072B2", width: 2.8 },
+  { algo: "triad_p4",    label: "TRIAD-P, 4 partitions",         color: "#56B4E9", width: 2.6, dash: "10 4" },
+  { algo: "triad_rel",   label: "TRIAD, no partitions (exact)",  color: "#009E73", width: 2.4, dash: "3 3" },
+  { algo: "greedy_joint",label: "Greedy joint",                  color: "#D55E00", width: 2.2, dash: "6 3 1.5 3" },
+  { algo: "ef_exact_bb", label: "ECC-first + buy-back",          color: "#CC79A7", width: 2.6, dash: "1 4" },
+  { algo: "ef_esp",      label: "ECC-first ESP (EBISR-like)",    color: "#B07A00", width: 2.2, dash: "14 3 3 3" },
+  { algo: "exact_2d",    label: "2-D exact, no ECC",             color: "#000000", width: 1.8, dash: "22 5" },
 ];
 
 export const DEFAULT_SEL: Sel = { mix: HEADLINE_MIX, r: 2, k: 8 };
@@ -37,7 +38,7 @@ export const DEFAULT_SEL: Sel = { mix: HEADLINE_MIX, r: 2, k: 8 };
 const W = 740;
 const H = 400;
 const ML = 52; // left margin
-const MR = 196; // right margin for end labels
+const MR = 16; // right margin
 const MT = 18;
 const MB = 42;
 const X0 = 1;
@@ -90,10 +91,9 @@ export function chartSvg(p: ProtocolData, sel: Sel, strings: { title: string; x:
   // 90 % guide
   out.push(
     `<line x1="${ML}" y1="${sy(90)}" x2="${W - MR}" y2="${sy(90)}" stroke="#9a5b00" stroke-width="1" stroke-dasharray="6 4"/>`,
-    `<text x="${W - MR + 6}" y="${sy(90) - 4}" class="chart-axis">${strings.guide}</text>`,
+    `<text x="${W - MR - 4}" y="${sy(90) - 5}" text-anchor="end" class="chart-axis">${strings.guide}</text>`,
   );
   // series
-  const ends: { y: number; ey: number; label: string; color: string }[] = [];
   for (const s of SERIES) {
     const pts: string[] = [];
     for (const d of p.defect_range) {
@@ -105,39 +105,6 @@ export function chartSvg(p: ProtocolData, sel: Sel, strings: { title: string; x:
     out.push(
       `<polyline points="${pts.join(" ")}" fill="none" stroke="${s.color}" stroke-width="${s.width}"` +
         (s.dash ? ` stroke-dasharray="${s.dash}"` : "") + ` stroke-linejoin="round" stroke-linecap="round"/>`,
-    );
-    const last = pts[pts.length - 1]!;
-    const ly = parseFloat(last.split(",")[1]!);
-    ends.push({ y: ly, ey: ly, label: s.label, color: s.color });
-  }
-  // end labels: sort by y, push apart with a minimum gap, then clamp inside the plot
-  ends.sort((a, b) => a.y - b.y);
-  const GAP = 13;
-  for (let i = 1; i < ends.length; i++) {
-    const cur = ends[i]!;
-    const prev = ends[i - 1]!;
-    if (cur.y - prev.y < GAP) cur.y = prev.y + GAP;
-  }
-  const yTop = MT + 4;
-  const yBot = H - MB - 4;
-  if (ends.length && ends[ends.length - 1]!.y > yBot) {
-    const shift = ends[ends.length - 1]!.y - yBot;
-    for (const e of ends) e.y -= shift;
-    for (let i = ends.length - 2; i >= 0; i--) {
-      const nxt = ends[i + 1]!;
-      if (nxt.y - ends[i]!.y < GAP) ends[i]!.y = nxt.y - GAP;
-    }
-    if (ends[0]!.y < yTop) {
-      const lift = yTop - ends[0]!.y;
-      for (const e of ends) e.y += lift;
-    }
-  }
-  for (const e of ends) {
-    // leader line from the series end point to its (possibly displaced) label
-    out.push(
-      `<polyline points="${(W - MR).toFixed(1)},${e.ey.toFixed(1)} ${(W - MR + 3).toFixed(1)},${e.y.toFixed(1)}" ` +
-        `fill="none" stroke="${e.color}" stroke-width="0.75" opacity="0.6"/>`,
-      `<text x="${W - MR + 6}" y="${e.y + 4}" class="chart-label">${e.label}</text>`,
     );
   }
   return out.join("\n    ");

@@ -15,8 +15,10 @@ const a = data.asic;
 for (const k of ["DIEAREA_mm^2", "CoreArea_um^2", "synth_cell_count",
   "tritonRoute_violations", "Magic_violations", "lvs_total_errors",
   "pin_antenna_violations", "wire_length", "vias", "suggested_clock_period",
-  "suggested_clock_frequency", "OpenDP_Util", "critical_path_ns",
-  "drc_gds_total", "power_total_w", "sta_checks", "timing_corners"]) {
+  "suggested_clock_frequency", "OpenDP_Util",
+  "drc_gds_total", "power_total_w", "sta_checks", "timing_corners", "flow", "sta_corners",
+  "macro_paths", "min_period_ns", "slew_typ", "slew_slow", "cap_typ", "cap_slow", "diode_pins",
+  "diode_att_pins", "diode_share_pct", "slow_corner"]) {
   get(`asic.${k}`);
 }
 
@@ -24,11 +26,20 @@ type Level = "ok" | "warn" | "pend";
 const ok0 = (n: number): Level => (n === 0 ? "ok" : "warn");
 const fd = (v: number | null | undefined, d = 1) => (v == null ? "—" : fmt(v, d));
 const pick = (c: { en: string; vi: string }) => (lang === "vi" ? c.vi : c.en);
+const fw = (v: number | null | undefined) => (v == null ? "—" : Number.isInteger(v) ? fmt(v, 0) : fmt(v, 2));
+const corners = <T extends { corner: string }>(rows: T[]): T[] => {
+  const pv = (n: string) => ["ss", "tt", "ff"].indexOf(n.split("_")[1]!);
+  const rc = (n: string) => ["max", "nom", "min"].indexOf(n.split("_")[0]!);
+  return [...rows].sort((x, y) => pv(x.corner) - pv(y.corner) || rc(x.corner) - rc(y.corner));
+};
 
 /* ---------- table data ---------- */
 interface Cell { v: string | number | null; cls?: string; note?: string | undefined; status?: Level; mono?: boolean; sub?: string }
-interface Row { cells: Cell[]; head?: boolean }
-interface Tbl { caption: string; cols: string[]; rows: Row[]; kv?: boolean; note?: string; head2?: { label: string; span: number }[]; fixed?: boolean }
+interface Row { cells: Cell[]; head?: boolean; total?: boolean }
+interface Tbl { caption: string; cols: string[]; rows: Row[]; kv?: boolean; note?: string; compact?: boolean; head2?: { label: string; span: number }[]; fixed?: boolean }
+
+interface BtRow { rtl: string; config: string; aw: number; dw: number; pbits: number; R: number; nbg: number;
+  clean_cycles: number; rep_min_cycles: number; rep_max_cycles: number; unrep_min_cycles: number; unrep_max_cycles: number }
 
 const mixName = (m: string) => (L.mixNames as Record<string, string>)[m] ?? m;
 
@@ -47,7 +58,7 @@ function tbl(): Tbl {
           r(t("specsTest"), V[4]!),
           r(t("specsMacro"), V[5]!),
           r(t("specsPdk"), V[6]!),
-          r(t("specsFlow"), V[7]!),
+          r(t("specsFlow"), a.flow),
           r(t("specsClock"), `${fmt(a.suggested_clock_period)} ns (${fmt(a.suggested_clock_frequency)} MHz)`),
           r(t("specsDie"), `${fmt(a["DIEAREA_mm^2"], 3)} mm²`),
           r(t("specsCells"), fmt(a.synth_cell_count)),
@@ -56,17 +67,18 @@ function tbl(): Tbl {
     }
     case "prior-art":
     case "modules":
+    case "lean-map":
     case "theorems": {
       const st = data.static;
       if (!st.available) throw new Error("static tables missing");
       const tab = (st.tables as any)[id];
-      const mono0 = id === "modules" || id === "theorems";
+      const mono0 = id === "modules" || id === "theorems" || id === "lean-map";
       return {
         caption: pick(tab.caption),
         cols: tab.columns.map(pick),
         rows: tab.rows.map((row: any) => ({
           cells: row.map((c: any, i: number) => ({
-            v: pick(c), mono: i === 0 && mono0,
+            v: pick(c), mono: (i === 0 && mono0 && id !== "lean-map") || (id === "lean-map" && i > 0),
           })),
         })),
       };
@@ -90,23 +102,28 @@ function tbl(): Tbl {
       const allSlack = a.timing_corners.every((c) => c.setup_slack_ns >= 0 && c.hold_slack_ns >= 0);
       const row = (label: string, value: string | number, level: Level,
                    limit?: string | number, worst?: string | number, note?: string): Row => ({
-        cells: [{ v: label, note }, { v: value, cls: "numcol" },
-                { v: limit ?? "—", cls: "numcol" }, { v: worst ?? "—", cls: "numcol" },
-                { v: "", status: level }],
+        cells: [{ v: label, note }, { v: "", status: level },
+                { v: typeof value === "number" ? fmt(value, 0) : value, cls: "numcol" },
+                { v: limit ?? "—", cls: "numcol" }, { v: worst ?? "—", cls: "numcol" }],
       });
+      const chk = (name: string, label: string): Row => {
+        const c = slews[name]!;
+        return row(label, c.violations, ok0(c.violations), c.limit ?? "—", fw(c.worst));
+      };
       return {
+        compact: true,
         caption: t("signoffCaption"),
-        cols: [t("signoffCheck"), t("signoffValue"), t("signoffLimit"), t("signoffWorst"), t("signoffStatus")],
+        cols: [t("signoffCheck"), t("signoffStatus"), t("signoffValue"), t("signoffLimit"), t("signoffWorst")],
         rows: [
           row(t("signoffRowRoute"), a.tritonRoute_violations, ok0(a.tritonRoute_violations)),
           row(t("signoffRowLvs"), a.lvs_total_errors, ok0(a.lvs_total_errors)),
-          row(t("signoffRowTiming"), `${worstSetup.toFixed(2)} ns`, allSlack ? "ok" : "warn"),
+          row(t("signoffRowTiming"), `${fmt(worstSetup, 2)} ns`, allSlack ? "ok" : "warn"),
           row(t("signoffRowDrc"), a.drc_gds_total, ok0(a.drc_gds_total)),
           row(t("signoffRowMagic"), a.Magic_violations, "warn", "—", "—", t("magicNote")),
           row(t("signoffRowAntenna"), a.pin_antenna_violations, ok0(a.pin_antenna_violations)),
-          row(t("signoffRowSlew"), slews.max_slew!.violations, ok0(slews.max_slew!.violations), slews.max_slew!.limit ?? "—", slews.max_slew!.worst ?? "—"),
-          row(t("signoffRowFanout"), slews.max_fanout!.violations, ok0(slews.max_fanout!.violations), slews.max_fanout!.limit ?? "—", slews.max_fanout!.worst ?? "—"),
-          row(t("signoffRowCap"), slews.max_cap!.violations, ok0(slews.max_cap!.violations)),
+          chk("max_slew", t("signoffRowSlew")),
+          chk("max_fanout", t("signoffRowFanout")),
+          chk("max_cap", t("signoffRowCap")),
         ],
       };
     }
@@ -114,12 +131,42 @@ function tbl(): Tbl {
       return {
         caption: t("timingCaption").replace("{period}", String(a.suggested_clock_period)),
         cols: [t("timingCorner"), t("timingSetup"), t("timingHold"), t("signoffStatus")],
-        rows: a.timing_corners.map((c) => ({
+        rows: corners(a.timing_corners).map((c) => ({
           cells: [
             { v: c.corner, mono: true },
-            { v: c.setup_slack_ns.toFixed(2), cls: "numcol" },
-            { v: c.hold_slack_ns.toFixed(2), cls: "numcol" },
+            { v: fmt(c.setup_slack_ns, 2), cls: "numcol" },
+            { v: fmt(c.hold_slack_ns, 2), cls: "numcol" },
             { v: "", status: c.setup_slack_ns >= 0 && c.hold_slack_ns >= 0 ? "ok" : "warn" },
+          ],
+        })),
+      };
+    case "corner-checks":
+      return {
+        caption: t("cornerChecksCaption"),
+        cols: [t("timingCorner"), t("ccSlew"), t("ccFanout"), t("ccCap"), t("ccDiode"), t("ccAtt")],
+        rows: corners(a.sta_corners).map((c) => ({
+          cells: [
+            { v: c.corner, mono: true },
+            { v: fmt(c.max_slew, 0), cls: "numcol" },
+            { v: fmt(c.max_fanout, 0), cls: "numcol" },
+            { v: fmt(c.max_cap, 0), cls: "numcol" },
+            { v: fmt(c.max_slew_diode_pins, 0), cls: "numcol" },
+            { v: fmt(c.max_slew_pins_with_diode, 0), cls: "numcol" },
+          ],
+        })),
+      };
+    case "macro-paths":
+      return {
+        caption: t("macroPathsCaption"),
+        cols: [t("timingCorner"), t("mpWriteSetup"), t("mpReadSetup"), t("mpWriteHold"), t("mpReadHold"), t("signoffStatus")],
+        rows: corners(a.macro_paths).map((c) => ({
+          cells: [
+            { v: c.corner, mono: true },
+            { v: fmt(c.write_setup_ns, 2), cls: "numcol" },
+            { v: fmt(c.read_setup_ns, 2), cls: "numcol" },
+            { v: fmt(c.write_hold_ns, 2), cls: "numcol" },
+            { v: fmt(c.read_hold_ns, 2), cls: "numcol" },
+            { v: "", status: Math.min(c.write_setup_ns, c.read_setup_ns, c.write_hold_ns, c.read_hold_ns) >= 0 ? "ok" : "warn" },
           ],
         })),
       };
@@ -252,27 +299,33 @@ function tbl(): Tbl {
     case "ppa-breakdown": {
       const mods = data.ppa.rows.filter((r) => r.pbits === 4 && r.r === 2 && r.module !== "TOTAL");
       const tot = data.ppa.rows.find((r) => r.pbits === 4 && r.r === 2 && r.module === "TOTAL");
-      if (!tot) throw new Error("ppa: no TOTAL row for pbits=4 r=2");
+      const wc = mods.find((r) => r.module === "word_class");
+      if (!tot || !wc) throw new Error("ppa: no TOTAL or word_class row for pbits=4 r=2");
       return {
-        caption: t("ppaBreakCaption"), note: t("ppaBreakNote"),
-        cols: [t("ppaBreakModule"), t("ppaBreakArea"), t("ppaBreakCells"), t("ppaBreakFfs")],
+        caption: t("ppaBreakCaption"), note: t("ppaBreakNote").replace("{n}", String(wc.instances)),
+        cols: [t("ppaBreakModule"), t("ppaBreakInst"), t("ppaBreakEach"), t("ppaBreakArea"), t("ppaBreakCells"), t("ppaBreakFfs")],
         rows: [
-          ...mods.map((r): Row => ({
-            cells: [{ v: r.module, mono: true }, { v: fmt(r.area_um2), cls: "numcol" },
-                    { v: fmt(r.cells), cls: "numcol" }, { v: fmt(r.ffs), cls: "numcol" }],
+          ...mods.map((r): Row => r.module === "triad_mem" ? ({
+            cells: [{ v: r.module, mono: true, note: t("ppaBreakMacro") }, { v: fmt(r.instances), cls: "numcol" },
+                    { v: "—", cls: "numcol" }, { v: "—", cls: "numcol" }, { v: "—", cls: "numcol" }, { v: "—", cls: "numcol" }],
+          }) : ({
+            cells: [{ v: r.module, mono: true }, { v: fmt(r.instances), cls: "numcol" },
+                    { v: fmt(r.area_um2), cls: "numcol" }, { v: fmt(r.area_um2 * r.instances), cls: "numcol" },
+                    { v: fmt(r.cells * r.instances), cls: "numcol" }, { v: fmt(r.ffs * r.instances), cls: "numcol" }],
           })),
-          { head: true, cells: [{ v: "TOTAL", mono: true }, { v: fmt(tot.area_um2), cls: "numcol" },
+          { total: true, cells: [{ v: "TOTAL", mono: true }, { v: "", cls: "numcol" }, { v: "", cls: "numcol" },
+                                { v: fmt(tot.area_um2), cls: "numcol" },
                                 { v: fmt(tot.cells), cls: "numcol" }, { v: fmt(tot.ffs), cls: "numcol" }] },
         ],
       };
     }
     case "ppa-sweep": {
       const rows: Row[] = [];
-      for (const pb of [1, 2, 3, 4]) {
+      for (const pb of [2, 3, 4]) {
         rows.push({ head: true, cells: [{ v: `${t("ppaSweepParts")} ${1 << pb} (${256 >> pb} words)`, mono: true }] });
         for (const r of [1, 2, 4]) {
           const tot = data.ppa.rows.find((x) => x.pbits === pb && x.r === r && x.module === "TOTAL");
-          if (!tot) continue;
+          if (!tot) throw new Error(`ppa-sweep: no TOTAL row for pbits=${pb} r=${r}`);
           rows.push({
             cells: [
               { v: `${1 << pb} ${t("ppaSweepParts")}`, cls: "numcol" },
@@ -289,6 +342,101 @@ function tbl(): Tbl {
         rows,
       };
     }
+    case "ppa-large": {
+      const L = data.ppa.large;
+      const first = L[0]!;
+      const mods = L.filter((r) => r.module !== "TOTAL" && r.module !== "triad_mem")
+        .sort((x, y) => y.area_um2 * y.instances - x.area_um2 * x.instances);
+      const tot = L.find((r) => r.module === "TOTAL")!;
+      return {
+        caption: t("ppaLargeCaption").replace("{words}", fmt(2 ** first.aw)).replace("{dw}", String(first.dw))
+          .replace("{parts}", String(2 ** first.pbits)).replace("{r}", String(first.r)),
+        note: t("ppaLargeNote").replace("{m1}", mods[0]!.module).replace("{m2}", mods[1]!.module),
+        cols: [t("ppaBreakModule"), t("ppaBreakInst"), t("ppaBreakEach"), t("ppaBreakArea"), t("ppaBreakCells"), t("ppaBreakFfs")],
+        rows: [
+          ...mods.map((r): Row => ({
+            cells: [{ v: r.module, mono: true }, { v: fmt(r.instances), cls: "numcol" },
+                    { v: fmt(r.area_um2), cls: "numcol" }, { v: fmt(r.area_um2 * r.instances), cls: "numcol" },
+                    { v: fmt(r.cells * r.instances), cls: "numcol" }, { v: fmt(r.ffs * r.instances), cls: "numcol" }],
+          })),
+          { total: true, cells: [{ v: "TOTAL", mono: true }, { v: "", cls: "numcol" }, { v: "", cls: "numcol" },
+                                { v: fmt(tot.area_um2), cls: "numcol" },
+                                { v: fmt(tot.cells), cls: "numcol" }, { v: fmt(tot.ffs), cls: "numcol" }] },
+        ],
+      };
+    }
+    case "bist-time": {
+      const bt = data.bist_time as { available: boolean; rows?: BtRow[] };
+      if (!bt.available || !bt.rows) {
+        return { caption: t("btCaption").replace("{period}", fmt(a.suggested_clock_period, 0)), cols: [], rows: [{ cells: [{ v: t("pending") }] }] };
+      }
+      const period = a.suggested_clock_period;
+      const rg = (lo: number, hi: number) => (lo === hi ? fmt(lo, 0) : `${fmt(lo, 0)}–${fmt(hi, 0)}`);
+      const rgms = (lo: number, hi: number) => {
+        const f = (c: number) => fmt((c * period) / 1e6, 2);
+        return f(lo) === f(hi) ? f(lo) : `${f(lo)}–${f(hi)}`;
+      };
+      const order = ["a8d24p2r2n6", "a8d24p3r2n6", "a8d24p4r2n6", "a8d24p4r2n1", "a8d32p4r2n6", "a12d32p8r8n1"];
+      const cur = bt.rows.filter((r) => r.rtl === "current")
+        .sort((x, y) => order.indexOf(x.config) - order.indexOf(y.config));
+      for (const r of cur) if (!order.includes(r.config)) throw new Error(`bist-time: unexpected config ${r.config}`);
+      return {
+        caption: t("btCaption").replace("{period}", fmt(period, 0)),
+        cols: [t("btConfig"), t("btClean"), t("btRep"), t("btUnrep"), t("btRepMs")],
+        rows: cur.map((r) => ({
+          cells: [
+            { v: `${fmt(2 ** r.aw)} × ${r.dw}, P = ${2 ** r.pbits}, R = ${r.R}, ${r.nbg} ${r.nbg === 1 ? t("btBg1") : t("btBg")}`, mono: false },
+            { v: fmt(r.clean_cycles, 0), cls: "numcol" },
+            { v: rg(r.rep_min_cycles, r.rep_max_cycles), cls: "numcol" },
+            { v: rg(r.unrep_min_cycles, r.unrep_max_cycles), cls: "numcol" },
+            { v: rgms(r.rep_min_cycles, r.rep_max_cycles), cls: "numcol" },
+          ],
+        })),
+      };
+    }
+    case "pipeline": {
+      const bt = data.bist_time as { available: boolean; rows?: BtRow[]; pipeline?: { old_rep: number[]; new_rep: number[]; pct: number[] } };
+      const P = data.ppa;
+      const cur = P.rows.find((r) => r.pbits === 4 && r.r === 2 && r.module === "TOTAL")!;
+      const p1 = P.phase1_total;
+      const rg = (v: number[], d = 0) => (v[0] === v[1] ? fmt(v[0]!, d) : `${fmt(v[0]!, d)}–${fmt(v[1]!, d)}`);
+      const msOf = (v: number[], per: number) => {
+        const f = (c: number) => fmt((c * per) / 1e6, 2);
+        return f(v[0]!) === f(v[1]!) ? f(v[0]!) : `${f(v[0]!)}–${f(v[1]!)}`;
+      };
+      const period = a.suggested_clock_period;
+      const R = (label: string, x: string, y: string): Row => ({ cells: [{ v: label }, { v: x, cls: "numcol" }, { v: y, cls: "numcol" }] });
+      const pend = t("pending");
+      const pip = bt.available ? bt.pipeline : undefined;
+      return {
+        caption: t("pipeCaption"),
+        cols: ["", t("pipeOld"), t("pipeNew")],
+        rows: [
+          R(t("pipeClock"), `${fmt(P.phase1_clock_ns, 0)} ns — ${t("pipeMacroNo")}`, `${fmt(period, 0)} ns — ${t("pipeMacroYes")}`),
+          R(t("pipeSetup"), fmt(P.phase1_ws_min, 2), fmt(Math.min(...a.timing_corners.map((c) => c.setup_slack_ns)), 2)),
+          R(t("pipeArea"), fmt(p1.area_um2), `${fmt(cur.area_um2)} (+${fmt(P.area_pct, 1)} %)`),
+          R(t("pipeFfs"), fmt(p1.ffs), `${fmt(cur.ffs)} (+${fmt(P.ffs_pct, 1)} %)`),
+          R(t("pipeLatency"), "2", "3"),
+          R(t("pipeRepair"), pip ? rg(pip.old_rep) : pend,
+            pip ? `${rg(pip.new_rep)} (+${rg(pip.pct, 1)} %)` : pend),
+          R(t("pipeRepairMs"), pip ? msOf(pip.old_rep, P.phase1_clock_ns) : pend, pip ? msOf(pip.new_rep, period) : pend),
+        ],
+      };
+    }
+    case "rtl-configs": {
+      const M = data.mass;
+      return {
+        caption: t("rtlConfigsCaption"),
+        cols: [t("btConfig"), t("rcMaps"), t("rcMismatch")],
+        rows: M.configs.map((c) => ({
+          cells: [
+            { v: `${fmt(2 ** c.aw)} × ${c.dw}, P = ${2 ** c.pbits}, R = ${c.R}, ${c.nbg} ${t("btBg")}` },
+            { v: fmt(c.maps), cls: "numcol" },
+            { v: fmt(c.mismatches), cls: "numcol" },
+          ],
+        })),
+      };
+    }
     case "physical": {
       const r = (label: string, v: string, note?: string): Row => ({
         cells: [{ v: label, note }, { v, cls: "numcol", mono: true }],
@@ -303,7 +451,7 @@ function tbl(): Tbl {
           r(t("physWire"), `${fmt(a.wire_length / 1000, 1)} mm`),
           r(t("physVias"), fmt(a.vias)),
           r(t("physPower"), `${fmt(a.power_total_w * 1000, 1)} mW`, t("physPowerNote")),
-          r(t("physCrit"), `${fmt(a.critical_path_ns, 2)} ns`),
+          r(t("physCrit"), `${fmt(a.min_period_ns, 2)} ns`),
         ],
       };
     }
@@ -315,7 +463,7 @@ function tbl(): Tbl {
 const T = tbl();
 ---
 <div class="tablewrap" tabindex="0" role="region" aria-label={T.caption}>
-  <table class={`${T.kv ? "kv " : ""}${T.fixed ? "fixed" : ""}`.trim() || undefined}>
+  <table class={`${T.kv ? "kv " : ""}${T.fixed ? "fixed " : ""}${T.compact ? "compact" : ""}`.trim() || undefined}>
     {T.fixed && T.cols.length ? (
       <colgroup>
         <col style="width:56px" />
@@ -338,7 +486,7 @@ const T = tbl();
         r.head ? (
           <tr class="grouphead"><td colspan={Math.max(T.cols.length, 9)}>{r.cells[0]!.v}{r.cells[0]!.sub ? <> <span class="mixid mono muted">{r.cells[0]!.sub}</span></> : null}</td></tr>
         ) : (
-          <tr>
+          <tr class={r.total ? "totalrow" : undefined}>
             {r.cells.map((c, i) =>
               T.kv && i === 0 ? (
                 <th scope="row">{c.v}{c.note ? <span class="muted"> — {c.note}</span> : null}</th>

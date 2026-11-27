@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 r"""Generate the numbers and table bodies of the paper from results/ (nothing is typed by hand).
 
-    python paper/gen_tables.py        # writes paper/gen/numbers.tex, n90_rows.tex, automb_rows.tex
+    python paper/gen_tables.py        # writes paper/gen/numbers.tex and the *_rows.tex table bodies
+
+results/verification/bist_time.csv is required; --allow-missing-bist-time builds without it (the
+tables that depend on it then print a "missing input" notice instead of numbers).
 
 In the paper a number is used as \num{key}; an unknown key is a LaTeX error.
 """
 from __future__ import annotations
 
 import csv
+import re
 import sys
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -40,6 +44,289 @@ def n90_interp(rate: dict[int, float]) -> float | None:
             return prev_n + (0.9 - prev_r) / (rate[n] - prev_r) * (n - prev_n)
         prev_n, prev_r = n, rate[n]
     return None
+
+
+bs = chr(92)
+
+
+def thin(v) -> str:
+    return f"{int(v):,}".replace(",", r"\,")
+
+
+def rng(lo: int, hi: int) -> str:
+    return thin(lo) if lo == hi else f"{thin(lo)}--{thin(hi)}"
+
+
+def corner_parts(name: str) -> tuple[str, str, str, str]:
+    m = re.fullmatch(r"(min|nom|max)_(ss|tt|ff)_(n?)(\d+)C_(\d)v(\d+)", name)
+    if not m:
+        sys.exit(f"gen_tables: cannot parse corner name {name!r}")
+    rc, pv, neg, t, v1, v2 = m.groups()
+    return rc, pv, ("-" if neg else "") + str(int(t)), f"{v1}.{v2}"
+
+
+def tex_name(n: str) -> str:
+    return r"\texttt{" + n.replace("_", r"\_\allowbreak ").replace(".", r".\allowbreak ") + "}"
+
+
+LEAN_ROWS = [
+    ("Theorem 1, the three reductions", ["pad_reduction", "pend_reduction", "vc_reduction"]),
+    ("Lemma 1", ["col_must_repair", "word_must_repair", "word_must_repair_zero"]),
+    ("Theorem 2, reduction steps are sound",
+     ["IsRepair.delCol", "IsRepair.of_delCol", "IsRepair.delWord", "IsRepair.of_delWord"]),
+    ("Theorem 2, bound and tightness", ["kernel_bound", "Tight.bound_attained"]),
+    ("Theorem 3, every repair contains a leaf", ["branching", "exists_leaf"]),
+    ("Theorem 4", ["repairable_iff_enum", "min_ecc_eq_enum"]),
+    ("Proposition 1", ["prepairable_iff"]),
+]
+
+
+def sweep_row(rows: list[dict], module: str, **where) -> dict:
+    hit = [r for r in rows if r["module"] == module and all(r[k] == str(v) for k, v in where.items())]
+    if len(hit) != 1:
+        sys.exit(f"gen_tables: expected one row for {module} {where}, found {len(hit)}")
+    return hit[0]
+
+
+def module_sum(rows: list[dict], **where) -> tuple[int, float]:
+    sel = [r for r in rows if r["module"] not in ("TOTAL", "triad_mem") and all(r[k] == str(v) for k, v in where.items())]
+    return (sum(int(r["area_um2"]) * int(r["instances"]) for r in sel),
+            sum(0.5 * int(r["instances"]) for r in sel))   # areas are rounded to um2 per instance
+
+
+def check_total(rows: list[dict], total: int, name: str, **where) -> None:
+    s, tol = module_sum(rows, **where)
+    if abs(s - total) > tol:
+        sys.exit(f"gen_tables: {name} TOTAL {total} differs from the sum of area x instances {s} by more than rounding")
+
+
+def extra(nums: dict[str, str], allow_missing_bist: bool) -> dict:
+    import json
+    # ---- Lean
+    ax = RES / "lean" / "axioms.txt"
+    if not ax.is_file():
+        sys.exit("gen_tables: missing results/lean/axioms.txt")
+    names = set(re.findall(r"^'Triad\.([^']+)' depends", ax.read_text(encoding="utf-8"), re.M))
+    nums["lean.theorems"] = str(len(names))
+    body = []
+    for stmt, ths in LEAN_ROWS:
+        for t in ths:
+            if t not in names:
+                sys.exit(f"gen_tables: theorem {t} is not in results/lean/axioms.txt")
+        body.append(f"{stmt} & " + ", ".join(tex_name(t) for t in ths) + r" \\" + r"\addlinespace[3pt]")
+    (OUT / "lean_rows.tex").write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
+
+    # ---- synthesis area, layout configuration
+    sweep = read(RES / "ppa" / "synth_sweep.csv")
+    where = dict(pbits=4, r=2)
+    tot = sweep_row(sweep, "TOTAL", **where)
+    check_total(sweep, int(tot["area_um2"]), "synth_sweep.csv", **where)
+    nums["area.total"], nums["area.cells"], nums["area.ffs"] = thin(tot["area_um2"]), thin(tot["cells"]), thin(tot["ffs"])
+    for key, mod in (("enum", "alloc_enum"), ("dpath", "triad_datapath"), ("march", "mbist_march"),
+                     ("dp", "alloc_dp"), ("ctrl", "bisr_ctrl"), ("top", "triad_bisr_top")):
+        nums[f"area.{key}"] = thin(sweep_row(sweep, mod, **where)["area_um2"])
+    wc = sweep_row(sweep, "word_class", **where)
+    nums["area.wc.n"], nums["area.wc.each"] = wc["instances"], thin(wc["area_um2"])
+    nums["area.wc.ext"] = thin(int(wc["area_um2"]) * int(wc["instances"]))
+    nums["area.codec"] = thin(int(sweep_row(sweep, "ecc30_24_dec", **where)["area_um2"])
+                              + int(sweep_row(sweep, "ecc30_24_enc", **where)["area_um2"]))
+    for pb in (1, 2, 3, 4):
+        nums[f"area.sweep.p{pb}"] = thin(sweep_row(sweep, "TOTAL", pbits=pb, r=2)["area_um2"])
+    ph1 = read(RES / "ppa" / "synth_sweep_phase1.csv")
+    p1 = sweep_row(ph1, "TOTAL", **where)
+    nums["p1.area"], nums["p1.ffs"], nums["p1.cells"] = thin(p1["area_um2"]), thin(p1["ffs"]), thin(p1["cells"])
+    nums["area.pct"] = rd(100 * (int(tot["area_um2"]) / int(p1["area_um2"]) - 1))
+    nums["ffs.pct"] = rd(100 * (int(tot["ffs"]) / int(p1["ffs"]) - 1))
+
+    import yaml
+    gates = {g["id"]: g["result"] for g in yaml.safe_load((RES / "verification" / "summary.yaml").read_text(encoding="utf-8"))["gates"]}
+
+    def gate_int(gid: str, pattern: str) -> str:
+        if gid not in gates:
+            sys.exit(f"gen_tables: summary.yaml has no gate {gid}")
+        m = re.search(pattern, gates[gid])
+        if not m:
+            sys.exit(f"gen_tables: gate {gid} result {gates[gid]!r} does not match {pattern!r}")
+        return m.group(1).replace(",", r"\,")
+    nums["ver.pytest"] = gate_int("model_tests", r"^(\d+) passed")
+    nums["ver.datapath"] = gate_int("datapath", r"^(\d+) of \1")
+    nums["ver.system"] = gate_int("system", r"^(\d+) of \1 in each of (\d+)")
+    nums["ver.system.cfgs"] = re.search(r"each of (\d+)", gates["system"]).group(1)
+    nums["ver.lint"] = gate_int("lint", r"^(\d+) warnings")
+    nums["ver.gls"] = gate_int("gls", r"^(\d+) of \1 cases")
+    fc = (RES / "reliability" / "fit_constants.txt").read_text(encoding="utf-8")
+    m = re.search(r"without ECC: SDC ([0-9.eE+-]+) FIT", fc)
+    if not m:
+        sys.exit("gen_tables: no 'without ECC: SDC' line in fit_constants.txt")
+    nums["fit.noecc"] = rd(m.group(1), 1)
+
+    tag = (RES / "asic" / "CURRENT").read_text().strip()
+    adir = RES / "asic" / tag
+    for f in ("metrics.json", "config.json", "drc_blackbox.rpt", "timing_corners.csv", "macro_paths.csv",
+              "sta_checks_summary.csv", "sta_checks_corners.csv"):
+        if not (adir / f).is_file():
+            sys.exit(f"gen_tables: missing results/asic/{tag}/{f}")
+    metrics = json.loads((adir / "metrics.json").read_text())
+    cfg = json.loads((adir / "config.json").read_text())
+
+    def met(k):
+        if k not in metrics:
+            sys.exit(f"gen_tables: metrics.json has no {k!r}")
+        return metrics[k]
+
+    nums["macro.mm2"] = rd(met("design__instance__area__macros") / 1e6, 2)
+
+    large = read(RES / "ppa" / "synth_large.csv")
+    keys = {(r["aw"], r["dw"], r["pbits"], r["r"]) for r in large}
+    if len(keys) != 1:
+        sys.exit("gen_tables: synth_large.csv holds more than one configuration")
+    aw, dw, pb, rr = (int(x) for x in keys.pop())
+    nums["large.words"], nums["large.parts"], nums["large.r"], nums["large.dw"] = thin(2 ** aw), str(2 ** pb), str(rr), str(dw)
+    lt = sweep_row(large, "TOTAL")
+    nums["large.area"], nums["large.cells"], nums["large.ffs"] = thin(lt["area_um2"]), thin(lt["cells"]), thin(lt["ffs"])
+    check_total(large, int(lt["area_um2"]), "synth_large.csv")
+    parts = sorted(((int(r["area_um2"]) * int(r["instances"]), r["module"]) for r in large
+                    if r["module"] not in ("TOTAL", "triad_mem")), reverse=True)
+    for i in (0, 1):
+        nums[f"large.m{i + 1}.name"] = tex_name(parts[i][1])
+        nums[f"large.m{i + 1}.area"] = thin(parts[i][0])
+
+    # ---- layout and sign-off
+    period = float(cfg["CLOCK_PERIOD"])
+    nums["clk.ns"] = rd(period, 0)
+    nums["clk.mhz"] = rd(1000 / period, 0)
+    env = (ROOT / "tools" / "env.sh").read_text()
+    m = re.search(r"LIBRELANE_IMAGE:-[^:}]+:([0-9][0-9.]*)\}", env)
+    if not m:
+        sys.exit("gen_tables: no LibreLane version in tools/env.sh")
+    nums["ll.version"] = m.group(1)
+    nums["die.mm2"] = rd(met("design__die__area") / 1e6, 3)
+    da = cfg["DIE_AREA"]
+    nums["die.w"], nums["die.h"] = rd((da[2] - da[0]) / 1000, 2), rd((da[3] - da[1]) / 1000, 2)
+    pw = sorted((adir).glob("sta_nom_tt_*/power.rpt"))
+    if not pw:
+        sys.exit("gen_tables: no nom_tt power report")
+    pm = re.search(r"^Total\s+(?:\S+\s+){3}(\S+)\s+\S+%\s*$", pw[0].read_text(), re.M)
+    if not pm:
+        sys.exit("gen_tables: no Total row in power report")
+    nums["power.mw"] = rd(float(pm.group(1)) * 1000)
+    dm = re.search(r"total:\s*(\d+)", (adir / "drc_blackbox.rpt").read_text())
+    if not dm:
+        sys.exit("gen_tables: no total line in drc_blackbox.rpt")
+    nums["sg.drc"] = dm.group(1)
+    nums["sg.route"], nums["sg.lvs"] = str(met("route__drc_errors")), str(met("design__lvs_error__count"))
+    nums["sg.ant.pins"], nums["sg.ant.nets"] = str(met("antenna__violating__pins")), str(met("antenna__violating__nets"))
+
+    summ = {r["check"]: r for r in read(adir / "sta_checks_summary.csv")}
+    for c in ("max_slew", "max_fanout", "max_cap"):
+        if c not in summ:
+            sys.exit(f"gen_tables: sta_checks_summary.csv has no {c}")
+    ccorn = {r["corner"]: r for r in read(adir / "sta_checks_corners.csv")}
+    slow = ccorn.get("max_ss_100C_1v60") or sys.exit("gen_tables: sta_checks_corners.csv has no max_ss_100C_1v60")
+    nums["slew.typ"], nums["slew.slow"] = thin(summ["max_slew"]["violations"]), thin(slow["max_slew"])
+    nums["fanout"], nums["fanout.limit"] = thin(summ["max_fanout"]["violations"]), summ["max_fanout"]["limit"]
+    nums["cap.typ"], nums["cap.slow"] = thin(summ["max_cap"]["violations"]), thin(slow["max_cap"])
+    nums["diode.n"], nums["diode.att"] = thin(slow["max_slew_diode_pins"]), thin(slow["max_slew_pins_with_diode"])
+    nums["diode.share"] = rd(100 * (int(slow["max_slew_diode_pins"]) + int(slow["max_slew_pins_with_diode"]))
+                             / int(slow["max_slew"]), 0)
+
+    tc = read(adir / "timing_corners.csv")
+    mp = {r["corner"]: r for r in read(adir / "macro_paths.csv")}
+    if {r["corner"] for r in tc} != set(mp):
+        sys.exit("gen_tables: timing_corners.csv and macro_paths.csv list different corners")
+    nums["ws.min"] = rd(min(float(r["setup_slack_ns"]) for r in tc), 2)
+    nums["wh.min"] = rd(min(float(r["hold_slack_ns"]) for r in tc), 2)
+    nums["period.min"] = rd(period - min(float(r["setup_slack_ns"]) for r in tc), 2)
+    nums["macro.read.min"] = rd(min(float(r["read_setup_ns"]) for r in mp.values()), 2)
+    nums["nviol.slow.slew"] = nums["slew.slow"]
+    rows = []
+    for pv in ("ss", "tt", "ff"):
+        grp = [r for r in tc if corner_parts(r["corner"])[1] == pv]
+        if len(grp) != 3:
+            sys.exit(f"gen_tables: expected three extractions for {pv}")
+        _, _, t, v = corner_parts(grp[0]["corner"])
+        label = f"{pv}, {t.replace('-', '$-$')}\\,$^\\circ$C, {v}\\,V"
+        mg = [mp[r["corner"]] for r in grp]
+        cells = [min(float(r["setup_slack_ns"]) for r in grp), min(float(r["hold_slack_ns"]) for r in grp),
+                 min(float(r["write_setup_ns"]) for r in mg), min(float(r["read_setup_ns"]) for r in mg),
+                 min(float(r["write_hold_ns"]) for r in mg)]
+        rows.append(f"{label} & " + " & ".join(rd(c, 2) for c in cells) + r" \\")
+        for ck, c in zip(("setup", "hold", "ws", "rs", "wh"), cells):
+            nums[f"corner.{pv}.{ck}"] = rd(c, 2)
+    (OUT / "corners_rows.tex").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+
+    # ---- phase-1 layout and test time
+    t15 = read(RES / "asic" / "try15" / "timing_corners.csv")
+    c15 = json.loads((RES / "asic" / "try15" / "config.json").read_text())
+    p1_period = float(c15["CLOCK_PERIOD"])
+    nums["p1.clk.ns"] = rd(p1_period, 0)
+    nums["p1.ws.min"] = rd(min(float(r["setup_slack_ns"]) for r in t15), 2)
+
+    bt = RES / "verification" / "bist_time.csv"
+    if not bt.is_file():
+        if not allow_missing_bist:
+            sys.exit("gen_tables: missing results/verification/bist_time.csv (use --allow-missing-bist-time to build without it)")
+        miss = r"%s{%d}{@{}l@{}}{%semph{missing input: results/verification/bist%s_time.csv}} %s%s" % (
+            bs + "multicolumn", 5, bs, bs, bs, bs)
+        (OUT / "testtime_rows.tex").write_text(miss + chr(10), encoding="utf-8", newline=chr(10))
+        miss2 = miss.replace("{5}{@{}l@{}}", "{2}{l}")
+        pipe_tail = [miss2, miss2]
+    else:
+        btrows = {(r["rtl"], r["config"]): r for r in read(bt)}
+
+        def btrow(rtl: str, config: str) -> dict:
+            r = btrows.get((rtl, config)) or sys.exit(f"gen_tables: bist_time.csv has no row {rtl}/{config}")
+            if int(r["mismatches"]) or int(r["maps"]) <= 0 or int(r["faulty_repairable"]) <= 0:
+                sys.exit(f"gen_tables: bist_time.csv row {rtl}/{config} has mismatches or no repairable maps")
+            return r
+
+        body = []
+        for pbv in (2, 3, 4):
+            r = btrow("current", f"a8d24p{pbv}r2n6")
+            rep = (int(r["rep_min_cycles"]), int(r["rep_max_cycles"]))
+            ms = [x * period / 1e6 for x in rep]
+            mstxt = rd(ms[0], 2) if rep[0] == rep[1] else f"{rd(ms[0], 2)}--{rd(ms[1], 2)}"
+            unrep = rng(int(r["unrep_min_cycles"]), int(r["unrep_max_cycles"]))
+            body.append(f"{2 ** pbv} & {thin(r['clean_cycles'])} & {rng(*rep)} & {unrep} & {mstxt} \\\\")
+            nums[f"tt.rep.p{2 ** pbv}"] = rng(*rep)
+            nums[f"tt.clean.p{2 ** pbv}"] = thin(r["clean_cycles"])
+            nums[f"tt.unrep.p{2 ** pbv}"] = unrep
+            nums[f"tt.ms.p{2 ** pbv}"] = mstxt
+        (OUT / "testtime_rows.tex").write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
+        old, new = btrow("bfc05d1", "a8d24p4r2n6"), btrow("current", "a8d24p4r2n6")
+        o = (int(old["rep_min_cycles"]), int(old["rep_max_cycles"]))
+        n = (int(new["rep_min_cycles"]), int(new["rep_max_cycles"]))
+        lo, hi = 100 * (n[0] / o[1] - 1), 100 * (n[1] / o[0] - 1)
+        pct = rd(lo) if rd(lo) == rd(hi) else f"{rd(lo)}--{rd(hi)}"
+        nums["pipe.old.rep"], nums["pipe.new.rep"], nums["pipe.rep.pct"] = rng(*o), rng(*n), pct
+
+        def msr(c: tuple[int, int], per: float) -> str:
+            a, b = (x * per / 1e6 for x in c)
+            return rd(a, 2) if rd(a, 2) == rd(b, 2) else f"{rd(a, 2)}--{rd(b, 2)}"
+        nums["pipe.old.ms"], nums["pipe.new.ms"] = msr(o, p1_period), msr(n, period)
+        nums["pipe.old.clean"], nums["pipe.new.clean"] = rng(int(old["clean_cycles"]), int(old["clean_cycles"])), \
+            rng(int(new["clean_cycles"]), int(new["clean_cycles"]))
+        pipe_tail = [f"{nums['pipe.old.rep']} & {nums['pipe.new.rep']} ($+${pct}\\,\\%) \\\\",
+                     f"{nums['pipe.old.ms']} & {nums['pipe.new.ms']} \\\\"]
+    wc_path = RES / "verification" / "window128_check.csv"
+    if wc_path.is_file():
+        wr = read(wc_path)
+        if len(wr) != 1 or wr[0]["config"] != "a8d24p1r2n6" or int(wr[0]["mismatches"]) <= 0:
+            sys.exit("gen_tables: window128_check.csv must hold one a8d24p1r2n6 row with mismatches > 0")
+        nums["w128.bad"], nums["w128.maps"] = str(int(wr[0]["mismatches"])), str(int(wr[0]["maps"]) + 1)
+    elif not allow_missing_bist:
+        sys.exit("gen_tables: missing results/verification/window128_check.csv (use --allow-missing-bist-time to build without it)")
+    pipe = [
+        f"Clock period of the layout & {nums['p1.clk.ns']}\\,ns, macro not timed & {nums['clk.ns']}\\,ns, macro timed \\\\",
+        f"Worst setup slack over its corners, ns & {nums['p1.ws.min']} & {nums['ws.min']} \\\\",
+        f"Cell area after synthesis, \\textmu m$^2$ & {nums['p1.area']} & {nums['area.total']} ($+${nums['area.pct']}\\,\\%) \\\\",
+        f"Flip-flops & {nums['p1.ffs']} & {nums['area.ffs']} \\\\",
+        "Read latency, clock edges & 2 & 3 \\\\",
+        "Self-repair of a faulty memory, cycles & " + pipe_tail[0],
+        "The same at the layout clock, ms & " + pipe_tail[1],
+    ]
+    (OUT / "pipeline_rows.tex").write_text("\n".join(pipe) + "\n", encoding="utf-8", newline="\n")
+    return {"bist": bt.is_file(), "window": wc_path.is_file()}
 
 
 def main() -> None:
@@ -89,6 +376,8 @@ def main() -> None:
             rows.append(f"{MIX_LABEL[mix]} & {n} & " + " & ".join(pct(c) for c in (
                 "amb_greedy_word", "amb_deferred_word", "amb_exact_word", "triad_k8", "triad_p16_k8")) + " \\\\")
             nums[f"amb.{MIX[mix]}.n{n}.physexact"] = pct("amb_exact_phys")
+            for ci, c in enumerate(("amb_greedy_word", "amb_deferred_word", "amb_exact_word", "triad_k8", "triad_p16_k8"), 1):
+                nums[f"amb.{MIX[mix]}.n{n}.c{ci}"] = pct(c)
     (OUT / "automb_rows.tex").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
     if trials != {"10000"}:
         sys.exit("gen_tables: automb trials differ")
@@ -111,6 +400,10 @@ def main() -> None:
     mass = read(RES / "verification" / "rtl_mass.csv")
     if any(int(r["mismatches"]) or r["sim_maps"] != r["maps"] for r in mass):
         sys.exit("gen_tables: rtl_mass.csv reports mismatches")
+    big = [r for r in mass if r["config"] == "a12d32p8r8n1"]
+    if len(big) != 1:
+        sys.exit("gen_tables: rtl_mass.csv needs exactly one a12d32p8r8n1 row")
+    nums["large.mass.maps"] = f"{int(big[0]['maps']):,}".replace(",", r"\,")
     nums["mass.maps"] = f"{sum(int(r['maps']) for r in mass):,}".replace(",", r"\,")
     lay = next(r for r in mass if r["config"] == "a8d24p4r2n6")
     for k in ("line_hit", "line_total", "toggle_hit", "toggle_total"):
@@ -122,15 +415,18 @@ def main() -> None:
     nums["oracle.instances"] = f"{sum(int(r['instances']) for r in sweep):,}".replace(",", r"\,")
     nums["oracle.random"] = f"{sum(int(r['instances']) for r in sweep if r['part'].startswith('random')):,}".replace(",", r"\,")
 
-    import re
     gates = (RES / "verification" / "summary.yaml").read_text(encoding="utf-8")
     m = re.search(r'id: mutation,.*?result: "(\d+) of (\d+)"', gates)
     if not m or m.group(1) != m.group(2):
         sys.exit("gen_tables: mutation gate is not 'N of N' in results/verification/summary.yaml")
     nums["ver.mutants"] = m.group(1)
 
+    flags = extra(nums, "--allow-missing-bist-time" in sys.argv)
+
     lines = ["% Generated by paper/gen_tables.py from results/ -- do not edit.",
              r"\makeatletter",
+             r"\newif\ifbisttime" + (r"\bisttimetrue" if flags["bist"] else r"\bisttimefalse"),
+             r"\newif\ifwindowcheck" + (r"\windowchecktrue" if flags["window"] else r"\windowcheckfalse"),
              r"\newcommand{\num}[1]{\ifcsname num@#1\endcsname\csname num@#1\endcsname\else"
              r"\PackageError{triad}{unknown number '#1'}{run paper/gen_tables.py}\fi}"]
     lines += [rf"\expandafter\def\csname num@{k}\endcsname{{{v}}}" for k, v in sorted(nums.items())]

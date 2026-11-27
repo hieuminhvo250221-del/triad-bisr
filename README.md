@@ -1,12 +1,93 @@
 # TRIAD-BISR
 
-Embedded SRAM with built-in self-test and self-repair (MBIST + BIRA + BISR) whose redundancy-allocation
-algorithm treats **spare rows, spare columns and ECC** as three jointly allocated resources.
-Target: SkyWater sky130 with a real OpenRAM hard macro, taken from RTL to GDS with open-source tools.
+On-chip exact allocation of spare words, partition-steered spare columns and an ECC budget for an embedded
+SRAM macro (MBIST + BIRA + BISR).
 
-- Plan, claimed contributions and decision gates: [`docs/00_plan.md`](docs/00_plan.md) (Vietnamese)
-- Progress log: [`docs/STATUS.md`](docs/STATUS.md)
-- Environment and tool versions: [`docs/env/ENVIRONMENT.md`](docs/env/ENVIRONMENT.md)
-- How to run things: [`AGENTS.md`](AGENTS.md)
+Embedded memories are repaired with spare rows and columns, and many also carry an error-correcting code
+(ECC) for soft errors. Letting the ECC absorb hard faults raises yield but removes the soft-error
+protection of every word that relies on it. This project studies the repair problem in which spare words,
+spare columns and ECC are allocated together and the number of ECC-reliant words is capped by a
+programmable budget K. It gives must-repair rules, a bound on the fault store and an exact search
+(statements mechanised in Lean 4), and builds the result into a self-test and self-repair wrapper around an
+unmodified OpenRAM macro (256 x 24 data bits) in SkyWater sky130, taken from RTL to GDS with open-source
+tools. Using ECC for hard faults, a limit on that use, spare columns steered per partition, shared analysers
+and in-field repair are all prior art and are not claimed; what we claim, to our knowledge and as far as our
+literature survey shows, is stated in [`docs/claims.yaml`](docs/claims.yaml) (level 1).
 
-Status: environment ready; algorithm study in progress.
+Author: Vo Minh Hieu, Vietnam-Korea University of Information and Communication Technology (VKU),
+The University of Danang. Supervisor: Dr. Duong Ngoc Phap. The work is the author's graduation project.
+
+## Links
+
+- Website: <https://hieuminhvo250221-del.github.io/triad-bisr/> (English and Vietnamese)
+- Paper: [`paper/triad.pdf`](paper/triad.pdf), sources in `paper/`
+- Slides: [`slides/triad_bisr.pptx`](slides/triad_bisr.pptx)
+- Claim register: [`docs/claims.yaml`](docs/claims.yaml); prior-art survey: [`docs/08_prior_art_survey.md`](docs/08_prior_art_survey.md)
+- Progress log: [`docs/STATUS.md`](docs/STATUS.md); plan: [`docs/00_plan.md`](docs/00_plan.md)
+- Environment and tool versions: [`docs/env/ENVIRONMENT.md`](docs/env/ENVIRONMENT.md); working rules: [`AGENTS.md`](AGENTS.md)
+
+## What exists and where the numbers live
+
+No measured number is copied into this file. Every number in the paper, slides and website is generated
+from files under `results/`.
+
+| Item | Where |
+|---|---|
+| Golden model and exact solvers (Python) | `model/`; results in `results/protocol`, `results/automb`, `results/reliability` |
+| RTL (parameterised wrapper, 16 partitions in the layout configuration) | `rtl/`; regression in `results/verification` |
+| Simulation, mutation and gate-level tests | `tb/` |
+| Formal proofs (SymbiYosys) | `formal/` |
+| Lean 4 mechanisation | `lean/`; audit in `results/lean/axioms.txt` |
+| Synthesis area and sweeps | `flow/yosys/`; results in `results/ppa` |
+| RTL to GDS (LibreLane, 20 ns target) | `flow/librelane/`; results in `results/asic` and `results/chip3d` |
+| Test time of the BIST | `tb/bist_time.sh`; results in `results/verification/bist_time.csv` |
+| Paper, slides, website | `paper/`, `slides/`, `site/` (sections 1 to 15 of the website) |
+
+## Limits
+
+- The layout is not sign-off clean: maximum-slew, fanout and capacitance violations remain open.
+- There is no silicon; every result is simulation, static analysis or layout.
+- The analyser counts the words of a partition in 7-bit counters, so a partition may hold at most 64 words.
+- The macro's timing model is typical-corner only and is used in every corner.
+- The Lean statements are tied to the Python model and the RTL by tests only, and the proofs have not been
+  reviewed by a second person.
+- Defect mixes and the soft-error rate are assumptions or taken from the literature; most related work was
+  available to us as abstracts only.
+
+## Repository layout
+
+```
+rtl/       synthesizable Verilog (wrapper, March engine, allocator, datapath, ECC)
+model/     golden model, solvers, Monte Carlo, analyses (Python)
+tb/        cocotb and Verilator testbenches, mutation check, gate-level simulation
+formal/    SymbiYosys harnesses
+lean/      Lean 4 development
+flow/      Yosys, LibreLane and OpenLane flows and export scripts
+results/   curated results; the only source of numbers for paper, slides and site
+paper/     IEEE conference paper (LaTeX) and its table generator
+slides/    slide deck and its builder
+site/      static website (Astro)
+docs/      plan, theory notes, survey, claim register, progress log
+tools/     setup scripts, environment, data generators
+```
+
+## Reproduce
+
+The tools run in WSL on a mirror of the repository; see "Project commands" in [`AGENTS.md`](AGENTS.md) for
+the environment and the full list. The main commands, from the mirror after `source tools/env.sh`:
+
+```bash
+python -m pytest -q                          # golden model against exhaustive search
+bash tb/regress.sh 24                        # cocotb unit and system tests
+bash tb/mutation_check.sh                    # seeded RTL bugs must all be caught
+bash tb/mass.sh 100000 20000                 # Verilator regression against the model
+bash formal/run.sh [ecc roundtrip dp steer]  # formal proofs
+bash lean/check.sh                           # Lean build and axiom audit
+bash flow/yosys/sweep.sh                     # synthesis area sweep
+bash flow/librelane/run.sh <tag>             # RTL to GDS
+bash tb/gls.sh <tag> librelane               # gate-level simulation of the routed netlist
+python tools/check_claims.py                 # claim register against its evidence
+python paper/gen_tables.py && cd paper && tectonic -X compile triad.tex
+python slides/build_slides.py
+cd site && npm ci && npm run build
+```

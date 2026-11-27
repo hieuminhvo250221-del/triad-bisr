@@ -53,10 +53,10 @@ claims:
     level: 2
     statement: "The RTL allocator reproduces the hardware-faithful golden model (verdict, ECC words, steering table, spare words) for six parameter sets (256x24, 256x32 and 4096x32 data bits); seeded RTL bugs are detected."
     nearest_prior: [automb]
-    evidence: [results/verification/summary.yaml, results/verification/rtl_mass.csv, tb/mass.sh, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
+    evidence: [results/verification/summary.yaml, results/verification/rtl_mass.csv, results/verification/window128_check.csv, tb/mass.sh, tb/test_top.py, tb/mutation_check.sh, model/tests/test_hwmodel.py]
     reproduce: "bash tb/regress.sh 24 && bash tb/mutation_check.sh && bash tb/mass.sh 100000 20000"
     status: measured
-    caveats: "Verilator regression on the pipelined, parameterised RTL: 182 000 random stuck-at maps (re-run after the phase-4 RTL changes) over six configurations (160 000 on 256x24, 20 000 on 256x32, 2 000 on 4096x32 with the (39,32) code), 0 mismatches; line coverage 160/164 of the RTL at the layout configuration. The 4096x32 configuration exists as RTL and synthesis only (memory is a behavioural model), no layout. The four uncovered line points are the signature import, the verification-failure and map-changed branches (covered by directed cocotb tests) and a saturation branch that cannot be reached with 16-word windows. Random maps alone caught 13 of the 16 seeded bugs before phase 3 (not re-measured for the 19 current mutants); the directed tests catch 21 of 21. Stuck-at faults only; RTL simulation, not gate level."
+    caveats: "Verilator regression on the pipelined, parameterised RTL: 182 000 random stuck-at maps (re-run after the phase-4 RTL changes) over six configurations (160 000 on 256x24, 20 000 on 256x32, 2 000 on 4096x32 with the (39,32) code), 0 mismatches; line coverage 160/164 of the RTL at the layout configuration. The 4096x32 configuration exists as RTL and synthesis only (memory is a behavioural model), no layout. The four uncovered line points are the signature import, the verification-failure and map-changed branches (covered by directed cocotb tests) and a saturation branch that cannot be reached with 16-word windows. Random maps alone caught 13 of the 16 seeded bugs before phase 3 (not re-measured for the 19 current mutants); the directed tests catch 21 of 21. Stuck-at faults only; RTL simulation, not gate level. Supported range: a partition holds at most 64 words (the analyser counts conflict and single-fault words in 7-bit counters); with 128-word partitions (PBITS = 1 at 256 words) the analyser accepted unrepairable maps and only the final verify pass rejected them (fail code 2 instead of 1), see results/verification/window128_check.csv. The mass regression covers only windows of up to 64 words."
 
   - id: L2-formal
     level: 2
@@ -71,10 +71,10 @@ claims:
     level: 2
     statement: "The wrapper with the unmodified OpenRAM macro is taken from RTL to GDS with open tools: routing, LVS, antenna, setup/hold in nine corners at a 20 ns clock (macro timing arcs included) and the GDS design-rule check (macro abstracted) pass."
     nearest_prior: [automb, cirimelli2023]
-    evidence: [results/asic/p4_ll8, results/asic/librelane_run_table.csv, flow/librelane/triad_bisr_top/config.json]
+    evidence: [results/asic/p4_ll8, results/asic/p4_ll8/sta_checks_summary.csv, results/asic/p4_ll8/sta_checks_corners.csv, results/asic/p4_ll8/macro_paths.csv, results/asic/librelane_run_table.csv, flow/librelane/triad_bisr_top/config.json]
     reproduce: "bash flow/librelane/run.sh p4_ll8 && bash flow/librelane/drc_blackbox.sh p4_ll8"
     status: partial
-    caveats: "LibreLane 3.0.17, run p4_ll8. Not sign-off clean: max-slew (9032 pins at the slow corner, 753 typical), max-fanout (about 2550) and max-cap (57 at the slow corner) violations remain, mostly on cells the flow inserted last. The macro liberty is OpenRAM's analytical model for the TT corner only and is used in all nine corners, so slow-corner slack through the macro is optimistic. Magic reports 568 nwell.4 errors inside the macro. Gate-level simulation is functional only; SDF annotation did not work in Icarus."
+    caveats: "LibreLane 3.0.17, run p4_ll8. Not sign-off clean: max-slew (9032 pins at the slow corner, 753 typical), max-fanout (2550) and max-cap (30 at the typical corner, 57 at the slow corner) violations remain. At the slow corner 4696 of the 9032 slew violations are pins of antenna diodes and 4075 more are the pins those diodes are attached to (97 % together); no cause is claimed. The macro liberty is OpenRAM's analytical model for the TT corner only and is used in all nine corners, so slow-corner slack through the macro is optimistic. Magic reports 568 nwell.4 errors inside the macro. Gate-level simulation is functional only; SDF annotation did not work in Icarus."
 
   - id: L2-protocol
     level: 2
@@ -89,10 +89,10 @@ claims:
     level: 2
     statement: "The same protocol on a 4096 x 39 array with R = 8."
     nearest_prior: [cho2016survey]
-    evidence: [results/protocol_large]
+    evidence: [results/protocol_large, results/ppa/synth_large.csv, results/verification/rtl_mass.csv]
     reproduce: "cd model && python -m triad.mc --preset protocol_large --mixes oehler_d2 mixed date06_logic --trials 10000 --out ../build/proto/protocol_large_mixed.csv"
     status: partial
-    caveats: "10 000 maps per point for oehler_d2, mixed and date06_logic, defect counts 2-32 (several date06_logic curves stay above 90 % over the whole range). Python model only, no RTL or layout at this size."
+    caveats: "10 000 maps per point for oehler_d2, mixed and date06_logic, defect counts 2-32 (several date06_logic curves stay above 90 % over the whole range). The Monte Carlo is Python only. An RTL configuration of 4096 x 32 data bits with the (39,32) code was simulated (maps of the a12d32p8r8n1 row of results/verification/rtl_mass.csv) and synthesised (results/ppa/synth_large.csv); there is no layout at this size."
 
   - id: L2-automb
     level: 2
@@ -116,10 +116,19 @@ claims:
     level: 2
     statement: "Synthesised area of the wrapper against the number of partitions and spare words."
     nearest_prior: [tseng2010rebisr]
-    evidence: [results/ppa/synth_sweep.csv, flow/yosys/sweep.sh]
+    evidence: [results/ppa/synth_sweep.csv, results/ppa/synth_large.csv, results/ppa/synth_sweep_phase1.csv, flow/yosys/sweep.sh]
     reproduce: "bash flow/yosys/sweep.sh"
     status: measured
-    caveats: "Repair logic is about half the macro area for this 1-kbyte memory."
+    caveats: "Repair logic is about half the macro area for this 1-kbyte memory. The analyser counts the words of a partition in 7-bit counters, so a partition may hold at most 64 words: the 2-partition point of the sweep (128-word partitions) is not a supported design point and is not presented as one; see results/verification/window128_check.csv."
+
+  - id: L2-testtime
+    level: 2
+    statement: "BIST time in clock cycles of the RTL per configuration (fault-free, faulty repairable and unrepairable memories), and against the phase-1 RTL."
+    nearest_prior: [automb]
+    evidence: [results/verification/bist_time.csv, tb/bist_time.sh, model/analysis/bist_time.py]
+    reproduce: "bash tb/bist_time.sh"
+    status: measured
+    caveats: "Simulation of the RTL; cycles from the clock period in which bist_start is sampled until bist_done is high. Configurations: 256x24 at 4, 8 and 16 partitions, 256x32, 4096x32, and the phase-1 RTL (commit bfc05d1) for the pipeline-cost comparison. Time is not a layout figure: the clock of the layout is 20 ns."
 
   - id: L2-multimem
     level: 2

@@ -69,7 +69,17 @@ bổ chính xác chung với từ dự phòng và ngân sách ECC bằng quy ho�
 | Bahl, DFT 2007 | A | BISR dùng chung, kể cả trường hợp dự phòng được chia sẻ giữa các bộ nhớ |
 | Wang, Chang, AUTOTESTCON 2016 | A | BISR dùng chung bằng CAM trong vi xử lý công nghiệp |
 | autoMBIST (2026) | W | `topology: shared-bus`: một bộ điều khiển March cho N bộ nhớ, kèm tự sửa; mỗi bộ nhớ một bộ phân tích riêng; hệ ba macro sky130 qua LibreLane, sạch route và LVS |
+| Boynapalli, Zafar, US 9,230,691 B1 (Qualcomm, 2016) | P | **Một phần tử lưu dự phòng dùng chung cho một dãy bộ nhớ**: so địa chỉ ghi với địa chỉ lỗi rồi chuyển từ dữ liệu sang phần tử dùng chung qua bộ chuyển mạch chéo. Đây đúng là cơ chế "từ dự phòng gộp chung" |
+| Amirkhanyan, Shoukourian, Vardanian, CSIT 2017 (DOI 10.1109/CSITechnol.2017.8312140) | A | "Redundancy sharing": lỗi ở một bộ nhớ được sửa bằng phần tử dự phòng còn rảnh của bộ nhớ khác trong cùng nhóm (hàng trăm bộ nhớ), giảm thanh ghi dự phòng và cầu chì |
+| TVLSI 2017, "Hardware-Efficient BIRA for Memory With Various Spares" (DOI 10.1109/TVLSI.2016.2606499; chưa xác nhận tên tác giả) | A | BIRA vét cạn, tỉ lệ sửa tối ưu với dự phòng cục bộ và toàn cục cho nhiều khối nhớ, lưu lỗi bằng CAM |
+| ITC India 2023 (DOI 10.1109/ITCIndia59034.2023.10235393) | A | Chia sẻ dự phòng giữa các bộ nhớ logic dùng chung một bộ nhớ vật lý trên kiến trúc shared-bus |
+| Jiang và cộng sự, ICCAD 2010; bài 3DIC 2012 "Global Built-In Self-Repair for 3D Memories with Redundancy Sharing and Parallel Testing" (chưa xác nhận tên tác giả) | A | Chia sẻ dự phòng giữa các die/lớp của bộ nhớ 3D |
 | Kim, US 2025/0166720 A1 (Samsung, đang chờ cấp) | P | Nhiều gói bộ nhớ: xác định thứ tự sửa theo thông tin lỗi và số địa chỉ dự phòng, có xét phần ECC che được |
+
+**Bổ sung ngày 2026-11-27 (cổng tính mới trước pha 5).** Cơ chế gộp phần tử dự phòng giữa các bộ nhớ cũng
+đã có (bằng sáng chế Qualcomm 2016, nhóm Synopsys Armenia 2017), nên TRIAD-M **không được nhận** "từ dự phòng
+dùng chung giữa các bộ nhớ" là mới. Không tìm thấy công trình nào tối thiểu hoá chính xác số từ dựa vào ECC
+dưới một ngân sách chung cho nhiều bộ nhớ.
 
 **Kết luận.** Dùng chung bộ phân tích, spare toàn cục và sửa nhiều bộ nhớ có xét ECC **đều đã có**. Phần
 chưa thấy: **gộp từ dự phòng và ngân sách ECC giữa các bộ nhớ không đồng nhất và giải chính xác** (mở rộng
@@ -174,6 +184,7 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 | Ngày | Phạm vi | Kết quả |
 |---|---|---|
 | 2026-11-23 | Toàn bộ (tài liệu này) | A, B, C và ý tưởng K đều có công trình trước; ba điểm mức 1 chưa thấy trùng |
+| 2026-11-27 | Pha 5, nhiều bộ nhớ (8 truy vấn, chỉ đọc tóm tắt và phần đầu bằng sáng chế) | Thêm 5 công trình về chia sẻ dự phòng giữa các bộ nhớ (mục 2.3), trong đó cơ chế gộp từ dự phòng đã có. Chưa thấy: phân bổ chính xác chung từ dự phòng gộp và ngân sách ECC toàn chip. TRIAD-M giữ mức 2 (kỹ thuật); phần mức 1 chỉ là Mệnh đề 8 áp cho nhiều bộ nhớ |
 
 ## 6. Truy vấn đã dùng (rút gọn)
 
@@ -201,5 +212,13 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 - ECC-aware built-in redundancy analysis 2025 OR 2026 SRAM BIRA on-chip exact optimal reliability
 - partial vertex cover bipartite graphs NP-hard; bounded-degree vertex deletion bipartite
 - Tseng Li "ReBISR"; Arm patent memory repair "error correction" "redundancy analysis"
+- (2026-11-27) shared spare pool across multiple embedded memories ECC-aware redundancy analysis global ECC budget exact allocation
+- (2026-11-27) built-in self-repair multiple memories shared redundancy "spare words" OR "global spares" error correction code hard faults optimal allocation dynamic programming
+- (2026-11-27) inter-memory redundancy sharing SoC BISR "content addressable" global spare ECC correctable defects budget per chip
+- (2026-11-27) chip-level allocation of ECC correction capability among memories hard defect repair yield reliability constraint FIT budget redundancy
+- (2026-11-27) "redundancy sharing" memory instances SoC shared redundant elements between memories ECC single-bit hard error tolerated repair analysis
+- (2026-11-27) patent shared repair register pool multiple memory instances error correction hard error threshold total number of ECC-corrected words across memories
+- (2026-11-27) Tessent MemoryBIST shared BISR controller multiple memories ECC-aware repair "hard error" budget across memory instances
+- (2026-11-27) multiple-choice knapsack spare allocation among memory blocks global spares optimal dynamic programming redundancy analysis multi-block
 
 Hai bằng sáng chế Arm (US 11,315,654; US 11,862,271) mà lượt khảo sát trước nhắc tới vẫn **chưa kiểm**.

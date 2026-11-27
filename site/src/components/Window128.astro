@@ -1,0 +1,10 @@
+---
+import { data } from "../lib/data";
+import { t, fmt } from "../i18n";
+
+const w = data.window128 as { available: boolean; bad?: number; maps?: number };
+const text = w.available
+  ? t("window128Text").replace("{bad}", fmt(w.bad!)).replace("{maps}", fmt(w.maps!))
+  : t("pending");
+---
+<Fragment>{text}</Fragment>

@@ -112,6 +112,9 @@ PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
 cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/x.csv
 bash lean/check.sh                          # Lean: build, no sorry, axiom audit of the 19 main theorems (results/lean/)
+bash tb/bist_time.sh                        # BIST time in clock cycles per configuration and for the phase-1 RTL (git archive of bfc05d1)
+python tools/sta_summaries.py results/asic/p4_ll8   # check counts per corner and macro-path slacks from the stored STA reports (cross-checked with metrics.json)
+REPARSE=1 bash flow/yosys/sweep.sh build/tmp/s.csv  # re-read the synthesis reports in build/yosys/ without synthesising
 python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)
 ```
 

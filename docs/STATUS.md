@@ -2,6 +2,69 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-27 — Pha 4b: rà soát trực tiếp paper/web/slide, sửa lỗi và bổ sung bằng chứng
+
+Lý do: trước khi sang pha 5, dựng lại paper và web rồi xem bản dàn trang; phát hiện lỗi hiển thị, số liệu cũ và
+ba chỗ thiếu bằng chứng. Mọi con số mới đều đi qua script và file trong `results/`.
+
+**Số liệu đã sửa (sai ở bản pha 4)**
+- `sta_checks_summary.csv` của `p4_ll8`: script xuất cũ tìm tiêu đề `max cap` trong khi báo cáo ghi `max capacitance`,
+  nên đếm max cap = 0 và cộng nhầm 30 dòng đó vào fanout (2 580). Đúng là **fanout 2 550, max cap 30** ở góc điển
+  hình (57 ở góc chậm). `tools/sta_summaries.py` thay đoạn awk, sinh thêm `sta_checks_corners.csv` (cả 9 góc) và
+  `macro_paths.csv`, và dừng nếu số đếm khác `metrics.json` của LibreLane.
+- Câu "khoảng 95 % chân vi phạm slew nằm trên cell do luồng chèn" không có số liệu đỡ; thay bằng số đếm được: 4 696
+  chân diode + 4 075 chân có gắn diode trong 9 032 (97 %), không nêu nguyên nhân.
+- "Critical path 20,00 ns" trên web thực ra là chu kỳ clock; nay là "chu kỳ nhỏ nhất đạt setup ở mọi góc" = 19,37 ns.
+- Bảng diện tích theo module: `word_class` bị ghi −1 và tên thô của Yosys do regex vướng dấu nháy trong tên; nay
+  `flow/yosys/area_csv.py` đọc đúng (1 724 µm² × 17), thêm cột `instances`, và kiểm tổng diện tích × số lần = TOTAL.
+  Các dòng khác của `results/ppa/synth_sweep.csv` không đổi.
+
+**Phát hiện mới: RTL sai ở PBITS = 1 (2 phân vùng × 128 từ)**
+- `rtl/alloc_enum.v` đếm số từ xung đột và số từ một lỗi của một phân vùng bằng bộ đếm 7 bit. Khi cả 128 từ của
+  phân vùng đều là từ xung đột, bộ đếm quay về 0 và bộ phân tích coi bộ nhớ là sửa được.
+- Đo: 7 trong 201 bản đồ (`results/verification/window128_check.csv`) bị bộ phân tích nhận dù không sửa được; cả 7
+  đều bị lượt verify cuối loại (`bist_pass` = 0, mã lỗi 2 thay vì 1). Tức là kết luận cuối vẫn an toàn nhưng
+  bộ phân bổ không còn chính xác ở cấu hình này.
+- Phạm vi hỗ trợ: **mỗi phân vùng tối đa 64 từ** (PBITS ≥ 2 với 256 từ; `docs/05_architecture.md` vốn ghi PBITS
+  2..4). Layout, mọi hồi quy và cấu hình 4096 từ (phân vùng 16 từ) không bị ảnh hưởng. Điểm 2 phân vùng đã bỏ khỏi
+  bảng quét diện tích trên paper/web/slide. **Chưa sửa RTL** (RTL của layout giữ nguyên); việc sửa bề rộng bộ đếm
+  để vào lượt sửa RTL của pha 5, khi đằng nào cũng phải chạy lại toàn bộ hồi quy.
+
+**Bằng chứng bổ sung**
+| Nội dung | Kết quả | Nguồn |
+|---|---|---|
+| Thời gian BIST (chu kỳ, từ `bist_start` tới `bist_done`), 256×24, 6 nền dữ liệu, R = 2 | bộ nhớ sạch / có lỗi sửa được / không sửa được: 4 phân vùng 80 680 / 123 980 / 42 278; 8 phân vùng 84 556 / 131 732 / 46 154; 16 phân vùng 92 308 / 147 236 / 53 906 | `results/verification/bist_time.csv`, `tb/bist_time.sh` |
+| Thời gian không phụ thuộc bản đồ lỗi | trong mỗi lớp min = max trên 1 000 bản đồ (20 bản đồ với 4096×32) | như trên |
+| 4096×32, 1 nền dữ liệu | 616 452 / 1 146 884 / 514 050 chu kỳ | như trên |
+| Cái giá của pipeline (RTL pha 1 `bfc05d1` so với hiện tại, 16 phân vùng) | sửa một bộ nhớ có lỗi: 123 588 → 147 236 chu kỳ (+19,1 %); ở clock của layout 4,94 ms (40 ns) → 2,94 ms (20 ns); diện tích 94 427 → 104 645 µm² (+10,8 %); FF 1 070 → 1 246; độ trễ đọc 2 → 3 sườn clock | `bist_time.csv`, `results/ppa/synth_sweep_phase1.csv`, `results/ppa/synth_sweep.csv` |
+| Timing từng góc và đường qua macro | bảng 9 góc; ghi setup xấu nhất 3,45 ns, đọc setup xấu nhất 9,43 ns, ghi hold xấu nhất 0,65 ns | `results/asic/p4_ll8/macro_paths.csv`; tái lập bằng `flow/librelane/macro_paths.sh` (cho ra file giống hệt) |
+| Diện tích 4096×32 theo module | tổng 620 837 µm²; lớn nhất là `triad_datapath` 270 775 và `alloc_dp` 249 613 | `results/ppa/synth_large.csv` |
+
+**Paper, web, slide**
+- Paper (7 trang): sửa ba chỗ "imes"; tên tác giả, đơn vị, lời cảm ơn; mục II nêu Lean kèm bảng định lý ↔ tên định lý
+  Lean; bảng so với công trình trước; bảng thời gian test, bảng cái giá của pipeline, bảng timing theo góc; mọi số
+  ở mục Area và Physical design nay lấy qua `\num` (136 khoá mới trong `paper/gen_tables.py`).
+- Web: tên luồng lấy từ dữ liệu (LibreLane 3.0.17); bảng sign-off có max cap mở; thêm bảng vi phạm theo góc, bảng
+  đường qua macro, bảng thời gian BIST, bảng pipeline, bảng 4096×32, bảng Lean, mục tài liệu tham khảo sinh từ
+  `refs.bib`, chú giải cho biểu đồ, liên kết tới kho mã và PDF, tên tác giả ở chân trang; sửa bảng 4096×39 và hai
+  lỗi trên điện thoại. Kiểm bằng ảnh chụp từng mục ở hai ngôn ngữ, desktop và 390 px (`site/scripts/screens_sections.mjs`).
+- Slide: viết lại 21 slide, mọi số đọc từ `paper/gen/numbers.tex`; đã xem bản dựng qua LibreOffice.
+- `README.md` viết lại làm trang đầu của kho.
+- Sổ tuyên bố: thêm `L2-testtime`; sửa caveat của `L2-gds`, `L2-large`, `L2-area`, `L2-rtl-model`.
+
+**Cổng tính mới trước pha 5** (ghi ở mục 2.3 và 5 của `docs/08_prior_art_survey.md`): cơ chế gộp phần tử dự phòng
+giữa các bộ nhớ đã có (bằng sáng chế Qualcomm US 9,230,691; nhóm Synopsys Armenia 2017). Chưa thấy công trình nào
+phân bổ chính xác chung từ dự phòng gộp và ngân sách ECC toàn chip. TRIAD-M vì vậy là đóng góp kỹ thuật (mức 2);
+phần mức 1 chỉ là Mệnh đề 8 áp cho nhiều bộ nhớ.
+
+**Giới hạn còn lại:** tên có dấu của tác giả và giảng viên hướng dẫn trên bản tiếng Việt của web là do tôi suy ra
+từ bản không dấu, cần người dùng xác nhận; RTL chưa có chốt chặn tham số cho giới hạn 64 từ; các giới hạn của pha 4
+(chưa sạch sign-off, macro chỉ có mô hình góc điển hình, GLS không SDF) giữ nguyên.
+
+### Việc tiếp theo
+Pha 5 (TRIAD-M): đặc tả ba bộ nhớ khác cỡ dùng chung một bộ phân tích, từ dự phòng gộp và K toàn chip; mô hình
+vàng + oracle; RTL (kèm sửa bề rộng bộ đếm của `alloc_enum`); hồi quy đầy đủ; tổng hợp và P&R.
+
 ## 2026-11-27 — Pha 4 (LibreLane, clock 20 ns): timing đạt ở cả 9 góc, DRC/LVS/antenna bằng 0; slew và fanout còn khác 0
 
 **Công cụ.** LibreLane 3.0.17 (PyPI 2026-10-26), venv riêng `~/work/eda-tools/venv-librelane`, chạy qua Docker
@@ -25,8 +88,8 @@ và chốt địa chỉ của bộ March. Kết quả sửa lỗi không đổi,
 | Đường ghi vào macro | setup xấu nhất +3,45 ns, hold xấu nhất +0,65 ns | `macro_path_groups.rpt` |
 | Đường đọc từ macro (nửa chu kỳ) | setup xấu nhất +9,43 ns, hold xấu nhất +8,75 ns | `macro_path_groups.rpt` |
 | Max slew | **9 032** ở góc chậm RC max, 753 ở góc điển hình | `sta_*/checks.rpt`, `sta_checks_summary.csv` |
-| Max fanout (giới hạn 10) | **khoảng 2 550** ở mọi góc | như trên |
-| Max cap | **57** ở góc chậm, 0 ở góc điển hình | như trên |
+| Max fanout (giới hạn 10) | **2 550** ở mọi góc | `sta_checks_corners.csv` |
+| Max cap | **57** ở góc chậm, **30** ở góc điển hình (bản đầu ghi 0 do lỗi parser, sửa ở pha 4b) | `sta_checks_corners.csv` |
 | Sụt áp IR | trung bình 20 µV, xấu nhất 0,48 mV | `irdrop.rpt` |
 | Công suất (ước lượng không vector) | 10,9 mW góc điển hình; 12,7 mW cao nhất trong 9 góc; có tính macro | `sta_*/power.rpt` |
 | Die / mật độ | 0,936 mm², 45,5 % | `metrics.json` |
@@ -35,12 +98,14 @@ Kiểm chứng trên RTL cuối: 182 000 bản đồ, 0 sai khác (bốn cấu h
 coverage); cocotb 6/6 và 10/10 × 3; 21/21 lỗi chèn bị bắt; lint 0 cảnh báo; formal roundtrip và dp 4 phân vùng đạt
 và dp 8 phân vùng, steer (chặn độ sâu 11) cũng đạt;
 GLS không trễ trên netlist `p4_ll8`: 8/8. Diện tích cell (Yosys): 104 645 µm², 1 246 FF; 4096×32: 620 837 µm²,
-10 598 FF. Thời gian BIST: bộ nhớ sạch 93 337 chu kỳ, bản đồ sửa được 148 265.
+10 598 FF. Thời gian BIST (đo lại ở pha 4b, chỉ tính từ `bist_start` tới `bist_done`): bộ nhớ sạch 92 308 chu kỳ, bộ nhớ có
+lỗi sửa được 147 236; hai con số ghi ở bản đầu (93 337 và 148 265) gồm cả phần ghi/đọc 256 từ của testbench.
 
 **Giới hạn phải nói rõ**
-- **Chưa sạch sign-off:** max slew, max fanout và max cap còn khác 0. Khoảng 95 % chân vi phạm slew ở góc chậm nằm
-  trên cell do chính luồng chèn sau cùng (diode antenna, buffer sửa lỗi), không còn lượt sửa nào sau đó. Chưa thử
-  thêm cách khắc phục (còn 2 lần chạy trong ngân sách).
+- **Chưa sạch sign-off:** max slew, max fanout và max cap còn khác 0. Ở góc chậm, 4 696 trong 9 032 chân vi phạm
+  slew là chân của diode antenna và 4 075 chân nữa là chân có gắn diode (cộng lại 97 %); không khẳng định nguyên
+  nhân. (Bản đầu ghi "khoảng 95 % nằm trên cell do luồng chèn sau cùng", câu đó không có số liệu đỡ, đã sửa ở pha
+  4b.) Chưa thử thêm cách khắc phục (còn 2 lần chạy trong ngân sách).
 - **Thư viện định thời của macro chỉ có góc TT và là mô hình giải tích của OpenRAM** (clk → dout 0,34–0,48 ns);
   nó được dùng cho cả chín góc. Vì vậy slack của các đường qua macro ở góc chậm là lạc quan. Con số dùng được: đường
   đọc còn dư khoảng 9,4 ns trong nửa chu kỳ 10 ns, tức chịu được thời gian truy cập thật của macro tới cỡ đó.

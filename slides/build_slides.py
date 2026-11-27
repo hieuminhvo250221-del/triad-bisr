@@ -1,8 +1,9 @@
-"""Build slides/triad_bisr.pptx — 16:9, 16 slides. All numbers copied from paper/triad.tex.
+"""Build slides/triad_bisr.pptx — 16:9, 21 slides. Every number is read from paper/gen/numbers.tex.
 
-Run with python-pptx installed, from anywhere: paths are resolved relative to
+Run python paper/gen_tables.py first, then (with python-pptx installed), from anywhere: paths are resolved relative to
 this file's location (slides/), i.e. the repo root is its parent.
 """
+import re
 from pathlib import Path
 
 from pptx import Presentation
@@ -164,31 +165,62 @@ def pic(slide, path, x, y, max_w, max_h):
     return slide.shapes.add_picture(str(path), px, py, w, h)
 
 
+# ---- numbers: every figure comes from paper/gen/numbers.tex (written by paper/gen_tables.py) ----
+NUMBERS_TEX = ROOT / "paper" / "gen" / "numbers.tex"
+if not NUMBERS_TEX.is_file():
+    raise SystemExit("build_slides: paper/gen/numbers.tex is missing; run python paper/gen_tables.py first")
+_TEXT = NUMBERS_TEX.read_text(encoding="utf-8")
+_NUMS = dict(re.findall(r"\\csname num@(.+?)\\endcsname\{(.*)\}\s*$", _TEXT, re.M))
+HAS_BIST = r"\bisttimetrue" in _TEXT
+HAS_WINDOW = r"\windowchecktrue" in _TEXT
+
+
+def _untex(v: str) -> str:
+    v = v.replace(r"\,", "\u2009").replace("--", "\u2013").replace(r"$>$", ">").replace(r"$-$", "\u2212")
+    v = v.replace(r"\_", "_").replace(r"\allowbreak ", "").replace(r"\allowbreak", "")
+    return re.sub(r"\\texttt\{([^}]*)\}", r"\1", v)
+
+
+def N(key: str) -> str:
+    """The value of one generated number; an unknown key stops the build."""
+    if key not in _NUMS:
+        raise SystemExit(f"build_slides: unknown number key {key!r} (not in paper/gen/numbers.tex)")
+    return _untex(_NUMS[key])
+
+
+MIXN = {"dl": "DATE'06, matrix", "dp": "DATE'06, physical", "da": "Öhler d1", "db": "Öhler d2",
+        "dc": "Öhler d3", "mx": "own mix"}
+AXIOMS = (ROOT / "results" / "lean" / "axioms.txt").read_text(encoding="utf-8")
+MISSING_BIST = "missing input: results/verification/bist_time.csv"
+
 ASSETS = Path(__file__).resolve().parent / "assets"
-PROTO = ROOT / "results" / "protocol" / "protocol_mixed_R2_S2_K8.png"
-LAYOUT = ROOT / "results" / "asic" / "try15" / "layout.png"
+PROTO = ROOT / "results" / "protocol" / "protocol_oehler_d2_R2_S2_K8.png"
+LAYOUT = ROOT / "results" / "asic" / "p4_ll8" / "layout.png"
 BODY_TOP = Inches(1.45)
 CONTENT_W = SW - 2 * MARGIN
+R = PP_ALIGN.RIGHT
+L = PP_ALIGN.LEFT
 
 # ============================ 1: title ============================
 s = new_slide(None, 1)
-line(s.shapes, MARGIN, Inches(2.05), CONTENT_W)
-text(s, MARGIN, Inches(2.25), CONTENT_W, Inches(0.8),
+line(s.shapes, MARGIN, Inches(1.7), CONTENT_W)
+text(s, MARGIN, Inches(1.9), CONTENT_W, Inches(0.8),
      [[("TRIAD-BISR", {"font": TITLE_F, "size": 30, "bold": True})]])
-text(s, MARGIN, Inches(2.95), CONTENT_W, Inches(0.5),
-     ["Self-test and self-repair for an embedded SRAM with a budgeted use of ECC"],
-     size=21)
-text(s, MARGIN, Inches(3.5), CONTENT_W, Inches(0.4),
+text(s, MARGIN, Inches(2.6), CONTENT_W, Inches(0.5),
+     ["Self-test and self-repair for an embedded SRAM with a budgeted use of ECC"], size=21)
+text(s, MARGIN, Inches(3.15), CONTENT_W, Inches(0.4),
      ["SkyWater sky130 · OpenRAM macro · open-source RTL to GDS"], size=16, color=MUTED)
-text(s, MARGIN, Inches(4.6), CONTENT_W, Inches(0.35),
-     ["Author names to be added"], size=15, color=MUTED)
-text(s, MARGIN, Inches(5.0), CONTENT_W, Inches(0.6),
+text(s, MARGIN, Inches(4.2), CONTENT_W, Inches(1.4),
+     [[("Vo Minh Hieu", {"size": 20, "bold": True})],
+      "Vietnam–Korea University of Information and Communication Technology (VKU), The University of Danang",
+      "Supervisor: Dr. Duong Ngoc Phap"], size=15, color=MUTED, space_after=Pt(4))
+text(s, MARGIN, Inches(5.9), CONTENT_W, Inches(0.6),
      [[("github.com/hieuminhvo250221-del/triad-bisr", {"font": MONO_F, "size": 13})],
       [("hieuminhvo250221-del.github.io/triad-bisr", {"font": MONO_F, "size": 13})]])
-notes(s, "The work is a self-test and self-repair wrapper for an embedded SRAM that treats "
-      "spare words, spare columns and ECC as one allocation problem with a cap on ECC use. "
-      "It is implemented around an unmodified OpenRAM macro in SkyWater 130 nm and taken "
-      "from RTL to GDS with open-source tools. Author details are placeholders.")
+notes(s, "The work is a self-test and self-repair wrapper for an embedded SRAM that treats spare words, "
+      "spare columns and ECC as one allocation problem with a cap on ECC use. It is implemented around an "
+      "unmodified OpenRAM macro in SkyWater 130 nm and taken from RTL to GDS with open-source tools. "
+      "It is the author's graduation project at VKU.")
 
 # ============================ 2: the problem ============================
 s = new_slide("The problem", 2)
@@ -197,14 +229,33 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Letting ECC absorb a hard fault raises yield — but that word has no protection left.",
     ("How should spares and ECC be allocated together, on chip, with a cap on ECC use?", "accent"),
 ], size=21)
-notes(s, "MBIST finds the faulty cells, BIRA chooses the spares, BISR applies the choice, and "
-      "choosing rows and columns is already NP-complete. SEC-DED ECC can also hide a hard fault, "
-      "but a word that spends its correction on a hard fault has none left for a soft error. "
-      "The question is how to allocate spares and ECC jointly, on the chip itself, under a cap "
-      "on how many words may rely on ECC.")
+notes(s, "MBIST finds the faulty cells, BIRA chooses the spares, BISR applies the choice, and choosing rows "
+      "and columns is already NP-complete. SEC-DED ECC can also hide a hard fault, but a word that spends "
+      "its correction on a hard fault has none left for a soft error. The question is how to allocate "
+      "spares and ECC jointly, on the chip itself, under a cap on how many words may rely on ECC.")
 
-# ============================ 3: what exists ============================
-s = new_slide("What exists, what is added", 3)
+# ============================ 3: what is new and what is not ============================
+s = new_slide("What is new and what is not", 3)
+bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
+    ("Level 1 — new and proved", "accent"),
+    "The bound R + S(R + K) + K on the fault store; exact minimisation of ECC-reliant words under a word "
+    f"budget; exact joint allocation across address partitions. {N('lean.theorems')} theorems are mechanised in Lean 4.",
+    ("Level 2 — engineering, measured", "accent"),
+    "An open RTL-to-GDS implementation around a macro without spare cells; RTL regression against the model; "
+    "comparison with autoMBIST on identical fault maps; reliability cost in FIT; test time and area.",
+    ("Level 3 — known ideas, used and not claimed", "accent"),
+    "ECC for hard faults, a limit on that use, spare columns steered per partition, shared analysers, "
+    "in-field repair.",
+], size=17)
+text(s, MARGIN, Inches(6.2), CONTENT_W, Inches(0.5),
+     ["“New” means not found in the literature survey; for most papers only the abstract was available."],
+     size=13, color=MUTED)
+notes(s, "What is claimed as new is narrow and comes with proofs. Everything else is either engineering that "
+      "is measured or the reproduction of techniques that are published. ECC for hard faults, a limit on "
+      "its use and per-partition steering are prior art and are used here, not claimed.")
+
+# ============================ 4: what exists ============================
+s = new_slide("What exists, what is added", 4)
 table(s, MARGIN, BODY_TOP + Inches(0.1), [3.6, 4.6, 3.9],
       ["Approach", "Prior work", "This work"],
       [
@@ -215,16 +266,14 @@ table(s, MARGIN, BODY_TOP + Inches(0.1), [3.6, 4.6, 3.9],
       ],
       row_h=Inches(0.62), size=15, head_size=13)
 text(s, MARGIN, Inches(6.0), CONTENT_W, Inches(0.35),
-     ["Based on the surveyed literature; some full texts were not available."],
-     size=13, color=MUTED)
-notes(s, "Neither ECC repair nor spare allocation is new and we claim neither: the novel part is "
-      "the combination, implemented and measured. Lv and Han analyse ECC plus spares on the tester; "
-      "EBISR and Sun apply ECC first on chip; Rab, Bawa and Touba steer columns per partition "
-      "inside the array with fuses, while we keep a soft table in the wrapper. The full texts of "
-      "three cited works were not available, so we do not claim no earlier work overlaps.")
+     ["Based on the surveyed literature; some full texts were not available."], size=13, color=MUTED)
+notes(s, "Neither ECC repair nor spare allocation is new and we claim neither. Lv and Han analyse ECC plus "
+      "spares on the tester; EBISR and Sun apply ECC first on chip; Rab, Bawa and Touba steer columns per "
+      "partition inside the array with fuses, while we keep a soft table in the wrapper. The full texts "
+      "of several cited works were not available, so we do not claim that no earlier work overlaps.")
 
-# ============================ 4: formulation ============================
-s = new_slide("Formulation", 4)
+# ============================ 5: formulation ============================
+s = new_slide("Formulation", 5)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Fault map: words × bit columns; (w, c) marks a faulty bit.",
     "Choose at most R words to replace and at most S columns to steer.",
@@ -232,14 +281,12 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     ("At most K words may keep exactly one — the ECC budget.", "accent"),
     "K = 0 is classical spare allocation.",
 ], size=20)
-notes(s, "A repair is a set of at most R replaced words and at most S replaced columns such that "
-      "every remaining word has at most one faulty bit — the single error SEC-DED can absorb — "
-      "and at most K words rely on that correction. With K = 0 this reduces to the classical "
-      "constrained bipartite vertex cover of spare allocation. K is programmable, so the designer "
-      "chooses how much soft-error margin repair may spend.")
+notes(s, "A repair is a set of at most R replaced words and at most S replaced columns such that every "
+      "remaining word has at most one faulty bit — the single error SEC-DED can absorb — and at most K "
+      "words rely on that correction. With K = 0 this is the classical constrained bipartite vertex cover.")
 
-# ============================ 5: what can be proved ============================
-s = new_slide("What can be proved", 5)
+# ============================ 6: what can be proved ============================
+s = new_slide("What can be proved", 6)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "NP-complete for every fixed K.",
     "Must-repair rules: a column with more than R′ + K faulty words; a word with more than S′ + ε bits.",
@@ -248,29 +295,54 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Partitions decouple: a dynamic programme over partitions is exact.",
 ], size=19)
 text(s, MARGIN, Inches(6.4), CONTENT_W, Inches(0.35),
-     ["Checked against exhaustive search; proofs not yet independently reviewed."],
-     size=13, color=MUTED)
-notes(s, "The problem stays NP-complete for every fixed K, so ECC does not make allocation easy. "
-      "Must-repair rules cut the instance, after which a repairable one holds at most "
-      "R + S(R + K) + K faulty words, and the bound is attained. For fixed S enumeration is "
-      "polynomial — 466 column sets for 30 bits and S = 2 — and since partitions share neither "
-      "words nor column choices, a dynamic programme over partitions is exact. All statements are "
-      "exercised by tests against exhaustive search; the proofs are not independently reviewed.")
+     ["Checked against exhaustive search and mechanised in Lean 4 (next slide)."], size=13, color=MUTED)
+notes(s, "The problem stays NP-complete for every fixed K, so ECC does not make allocation easy. Must-repair "
+      "rules cut the instance, after which a repairable one holds at most R + S(R + K) + K faulty words, and "
+      "the bound is attained. For fixed S enumeration is polynomial, and since partitions share neither "
+      "words nor column choices, a dynamic programme over partitions is exact.")
 
-# ============================ 6: architecture ============================
-s = new_slide("Architecture", 6)
+# ============================ 7: Lean ============================
+LEAN = [
+    ("Theorem 1, the three reductions", "pad_reduction, pend_reduction, vc_reduction"),
+    ("Lemma 1, must-repair", "col_must_repair, word_must_repair, word_must_repair_zero"),
+    ("Theorem 2, reduction steps are sound", "IsRepair.delCol / of_delCol / delWord / of_delWord"),
+    ("Theorem 2, bound and tightness", "kernel_bound, Tight.bound_attained"),
+    ("Theorem 3, every repair contains a leaf", "branching, exists_leaf"),
+    ("Theorem 4, exact enumeration", "repairable_iff_enum, min_ecc_eq_enum"),
+    ("Proposition 1, partitions", "prepairable_iff"),
+]
+for _stmt, _names in LEAN:
+    for _n in re.findall(r"[A-Za-z_]+(?:\.[A-Za-z_]+)*", _names.replace(" / ", ", ")):
+        if _n in ("of_delCol", "delWord", "of_delWord"):
+            continue
+        if f"'Triad.{_n}'" not in AXIOMS:
+            raise SystemExit(f"build_slides: Lean theorem {_n} is not in results/lean/axioms.txt")
+s = new_slide("Mechanised in Lean 4", 7)
+table(s, MARGIN, BODY_TOP, [5.0, 7.1], ["Statement", "Lean theorems (namespace Triad)"],
+      [[a, b] for a, b in LEAN], row_h=Inches(0.5), size=14, head_size=13, mono_cols=(1,))
+text(s, MARGIN, Inches(5.7), CONTENT_W, Inches(1.0),
+     [f"{N('lean.theorems')} audited theorems, no sorry, only propext, Classical.choice and Quot.sound.",
+      "Outside it: the 3^(R+S) leaf count, the greedy completion step, and complexity classes "
+      "(the reductions are proved correct; NP-hardness of the source problems is from the literature). "
+      "The Lean definitions are tied to the model and the RTL by tests only."],
+     size=14, color=MUTED)
+notes(s, "The statements of the theory section are mechanised in Lean 4 with Mathlib. The development has no "
+      "sorry and the audited theorems use only the three standard axioms. What is outside the "
+      "mechanisation is stated on the slide. The Lean definitions are linked to the Python model and the "
+      "RTL only through tests, and the proofs have not been reviewed by a second person.")
+
+# ============================ 8: architecture ============================
+s = new_slide("Architecture", 8)
 pic(s, ASSETS / "arch.png", MARGIN, BODY_TOP, CONTENT_W, Inches(4.6))
 text(s, MARGIN, Inches(6.35), CONTENT_W, Inches(0.4),
-     ["Self-test and self-repair wrapper around the macro; the macro is unmodified."],
-     size=14, color=MUTED)
-notes(s, "The memory is the OpenRAM macro sky130_sram_1kbyte_1rw1r_32x256_8, used unchanged: bits "
-      "0–29 hold a Hsiao (30,24) codeword and bits 30–31 are the two spare columns. The two spare "
-      "words are flip-flop registers in the wrapper. A steering table per partition names which "
-      "code bit each spare column replaces; steering table, spare words and the 210-bit signature "
-      "chain are registers of the datapath.")
+     ["Self-test and self-repair wrapper around the macro; the macro is unmodified."], size=14, color=MUTED)
+notes(s, "The memory is the OpenRAM macro sky130_sram_1kbyte_1rw1r_32x256_8, used unchanged: bits 0–29 hold "
+      "a Hsiao (30,24) codeword and bits 30–31 are the two spare columns. The two spare words are "
+      "flip-flop registers in the wrapper. A steering table per partition names which code bit each spare "
+      "column replaces; steering table, spare words and the signature chain are registers of the datapath.")
 
-# ============================ 7: three passes ============================
-s = new_slide("Three passes", 7)
+# ============================ 9: three passes ============================
+s = new_slide("Three passes", 9)
 bullets(s, MARGIN, BODY_TOP, Inches(6.4), [
     ("Analyse", "accent"),
     "March C- per partition, six data backgrounds; build the fault bitmap; try column pairs; update the dynamic programme.",
@@ -280,210 +352,270 @@ bullets(s, MARGIN, BODY_TOP, Inches(6.4), [
     "March C- on the whole memory through the repaired datapath.",
 ], size=18)
 pic(s, ASSETS / "stepper.png", MARGIN + Inches(6.8), BODY_TOP, SW - MARGIN - (MARGIN + Inches(6.8)), Inches(5.4))
-notes(s, "In the first pass March C- runs per partition on the raw 32 bits, the enumerator tries "
-      "the column pairs among columns that have faults, and the dynamic programme is updated. The "
-      "second pass revisits the partitions, programs the steering table and assigns spare words. "
-      "The third pass runs March C- on the whole memory through the repaired datapath; a mismatch "
-      "or an uncorrectable error fails the repair. The picture shows the interactive walkthrough "
-      "on the project site.")
+notes(s, "In the first pass March C- runs per partition on the raw 32 bits, the enumerator tries the column "
+      "pairs among columns that have faults, and the dynamic programme is updated. The second pass "
+      "revisits the partitions, programs the steering table and assigns spare words. The third pass runs "
+      "March C- on the whole memory through the repaired datapath; a mismatch or an uncorrectable error "
+      "fails the repair. The picture shows the interactive walkthrough on the project site.")
 
-# ============================ 8: why partitions ============================
-s = new_slide("Why partitions", 8)
+# ============================ 10: why partitions ============================
+s = new_slide("Why partitions", 10)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Each spare column replaces a different bit in each of 16 address partitions.",
     "The fault store is one partition's bitmap, so more partitions make the logic smaller.",
 ], size=19)
-table(s, MARGIN, Inches(3.3), [3.2, 3.0],
+table(s, MARGIN, Inches(3.3), [3.2, 3.6],
       ["Partitions", "Wrapper cell area (µm²)"],
-      [["2", "477 367"], ["4", "252 252"], ["8", "143 429"],
-       [("16", "accent"), ("94 427", "accent")]],
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT], row_h=Inches(0.42),
-      size=16, head_size=13, mono_cols=(1,))
-text(s, MARGIN, Inches(5.6), CONTENT_W, Inches(0.35),
-     ["The cost is test time — each partition is marched separately."], size=15, color=MUTED)
-notes(s, "Steering lets each spare column stand in for a different code bit in each of the sixteen "
-      "partitions, and the fault store only has to cover one partition's bitmap, so the analyser "
-      "shrinks as partitions increase: 477 367 µm² of cells at two partitions down to 94 427 at "
-      "sixteen. The price is test time, because partitions are marched one at a time. The wrapper "
-      "totals 94 427 µm² and 1 070 flip-flops at sixteen partitions.")
+      [["4", N("area.sweep.p2")], ["8", N("area.sweep.p3")], [("16", "accent"), (N("area.sweep.p4"), "accent")]],
+      aligns=[L, R], row_h=Inches(0.42), size=16, head_size=13, mono_cols=(1,))
+text(s, MARGIN, Inches(5.2), CONTENT_W, Inches(0.8),
+     [f"At 16 partitions: {N('area.ffs')} flip-flops, {N('area.cells')} cells; the macro occupies {N('macro.mm2')} mm². "
+      "A partition may hold at most 64 words (7-bit counters in the analyser)."],
+     size=15, color=MUTED)
+notes(s, "Steering lets each spare column stand in for a different code bit in each partition, and the fault "
+      "store only has to cover one partition's bitmap, so the analyser shrinks as partitions increase. "
+      "The sweep is shown for 4, 8 and 16 partitions, the supported range: the analyser counts the words "
+      "of a partition in 7-bit counters, so a partition may hold at most 64 words.")
 
-# ============================ 9: evaluation setup ============================
-s = new_slide("Evaluation setup", 9)
+# ============================ 11: evaluation setup ============================
+s = new_slide("Evaluation setup", 11)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
-    "10 000 identical fault maps per point; 1–30 defects; 256 × 30 array; S = 2.",
-    "Defects are cells, pairs, 2×2 clusters, word lines and bit lines, in four mixes:",
-    ("date06 — 40 % cells, 40 % pairs, 20 % clusters", "ind mono"),
-    ("kang-dl — 80 % cells, 10 % rows, 10 % columns", "ind mono"),
-    ("kang-dh — 45 % cells, 28 % rows, 27 % columns", "ind mono"),
-    ("mixed — 70 % cells, 14 % pairs, 6 % clusters, 5 % rows, 5 % columns", "ind mono"),
-    "Spares are fault-free; the mixes are assumptions.",
-], size=18)
-notes(s, "All allocators receive the same fault maps — 10 000 per point for one to thirty defects "
-      "on a 256 by 30 array with a column multiplexing factor of two. The first three mixes follow "
-      "mixes reported in the repair-analysis literature; the fourth is our own set. Spares are "
-      "fault-free in the study, and the mixes are assumptions, which is why results are reported "
-      "per mix.")
+    f"{N('trials')} identical fault maps per point; 1–30 defects; 256 × 30 array; S = 2, R = 2.",
+    "Six defect mixes; four take their percentages from published papers:",
+    ("Öhler d1–d3 (ETS 2007): rows and columns 10 % each, line faults 10/20/40 %, clusters 5/10/20 %", "ind mono"),
+    ("DATE'06 (Tseng et al.): 40 % cells, 20 % row pairs, 20 % column pairs, 20 % 2×2 clusters — applied to the matrix and to the physical array", "ind mono"),
+    ("own mix: 70 % cells, 14 % pairs, 6 % clusters, 5 % rows, 5 % columns", "ind mono"),
+    "Line length and cluster shape are our assumptions; spares are fault-free.",
+], size=17)
+notes(s, "All allocators receive the same fault maps. Four of the six mixes take their percentages from the "
+      "literature; line length and cluster shape are our assumptions, which is why results are reported per "
+      "mix. The DATE'06 mix is applied twice: to the word-by-bit matrix, as in the paper, and to the "
+      "physical array of the macro, where the column multiplexer puts a pair into two words.")
 
-# ============================ 10: repair rate ============================
-s = new_slide("Repair rate", 10)
-table(s, MARGIN, BODY_TOP + Inches(0.05), [1.15, 0.55, 0.72, 0.72, 0.72, 0.85, 0.72],
-      ["Mix", "K", "P16", "P4", "P1", "EF+BB", "2-D"],
-      [
-       ["date06", "0", "8.3", "4.4", "2.5", "2.5", "2.5"],
-       ["date06", "8", "21.5", "11.5", "7.0", "7.0", "2.5"],
-       ["mixed", "0", "5.5", "4.4", "3.2", "3.1", "3.2"],
-       ["mixed", "8", ("9.3", "accent"), "9.2", "8.2", "5.4", "3.2"],
-       ["kang-dl", "0", "4.4", "4.1", "3.3", "3.3", "3.3"],
-       ["kang-dl", "8", "5.4", "5.4", "5.4", "4.3", "3.3"],
-       ["kang-dh", "0", "2.2", "2.2", "2.2", "2.2", "2.2"],
-       ["kang-dh", "8", "2.2", "2.2", "2.2", "2.2", "2.2"],
-      ],
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT,
-              PP_ALIGN.RIGHT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT],
-      row_h=Inches(0.36), size=13, head_size=12, mono_cols=(2, 3, 4, 5, 6))
-text(s, MARGIN, BODY_TOP + Inches(0.05) + Inches(0.36) * 9 + Inches(0.15), Inches(6.0), Inches(0.7),
-     ["P16/P4/P1: this work with 16/4/1 partitions. EF+BB: ECC first, exact 2-D, spare buy-back. 2-D: exact repair without ECC."],
-     size=11, color=MUTED)
-pic(s, PROTO, MARGIN + Inches(6.3), BODY_TOP + Inches(0.05), SW - MARGIN - (MARGIN + Inches(6.3)), Inches(4.3))
-text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.5),
-     [[("3.2 → 9.3 defects at 90 % repair (mixed, K = 8, 16 partitions); no gain when line defects dominate.",
-        {"color": ACCENT, "bold": True, "size": 17})]])
-notes(s, "Partitioned steering helps most when cells and clusters dominate — date06 goes from 2.5 "
-      "to 8.3 already at K = 0 — and not at all when line defects dominate, where the two spare "
-      "words are the limit. An ECC budget raises tolerance further, and with K = 0 and one "
-      "partition the allocator coincides with exact two-dimensional repair, as it must. Joint "
-      "allocation also beats ECC-first with buy-back when lines are present.")
+# ============================ 12: repair rate ============================
+s = new_slide("Repair rate", 12)
+rows = []
+for mk in ("dl", "dp", "da", "db", "dc", "mx"):
+    for k in (0, 8):
+        rows.append([MIXN[mk], str(k)] + [N(f"n90.{mk}.R2.K{k}.{a}") for a in ("P16", "P4", "P1", "EF", "TD")])
+table(s, MARGIN, BODY_TOP + Inches(0.05), [1.75, 0.45, 0.68, 0.68, 0.68, 0.68, 0.68],
+      ["Mix", "K", "P16", "P4", "P1", "EF", "2-D"], rows,
+      aligns=[L, R, R, R, R, R, R], row_h=Inches(0.33), size=12, head_size=11, mono_cols=(2, 3, 4, 5, 6))
+text(s, MARGIN, BODY_TOP + Inches(0.05) + Inches(0.33) * 13 + Inches(0.1), Inches(6.3), Inches(0.6),
+     ["Defects per memory tolerated at 90 % repair, R = 2, S = 2. P16, P4, P1: this work with 16, 4, 1 partitions. "
+      f"EF: ECC first with buy-back. 2-D: exact repair without ECC. 95 % intervals within ±{N('ci.half')}."],
+     size=10, color=MUTED)
+pic(s, PROTO, MARGIN + Inches(6.4), BODY_TOP + Inches(0.05), SW - MARGIN - (MARGIN + Inches(6.4)), Inches(4.2))
+text(s, MARGIN, Inches(6.45), CONTENT_W, Inches(0.7),
+     [[(f"Without line defects (DATE'06 matrix): {N('n90.dl.R2.K0.TD')} → {N('n90.dl.R2.K8.P16')} defects at 90 % repair. "
+        f"With a fifth of the defects on lines (Öhler d2): only {N('n90.db.R2.K0.TD')} → {N('n90.db.R2.K8.P16')}.",
+        {"color": ACCENT, "bold": True, "size": 15})]])
+notes(s, "Partitioned steering helps most when cells and clusters dominate, and little when line defects "
+      "dominate, where the two spare words are the limit. An ECC budget raises tolerance further, and with "
+      "K = 0 and one partition the allocator coincides with exact two-dimensional repair, as it must. "
+      f"The greedy allocator of the same formulation repairs {N('nrr.dl.R4.K2.GR')} % of what the exact "
+      "one repairs on the matrix reading of DATE'06 at R = 4, K = 2.")
 
-# ============================ 11: autoMBIST ============================
-s = new_slide("Against autoMBIST", 11)
-table(s, MARGIN, BODY_TOP + Inches(0.05), [1.4, 0.7, 1.5, 1.5, 1.5, 1.5, 1.7],
-      ["Mix", "n", "1-pass", "2-pass", "exact", "K = 8", "P16, K = 8"],
-      [
-       ["mixed", "4", "35.0", "65.6", "65.9", "98.6", "98.6"],
-       ["mixed", "6", "0.3", "2.0", "2.1", "96.5", "96.5"],
-       ["mixed", "8", "0.0", "0.1", "0.1", "91.4", "93.0"],
-       ["kang-dl", "4", "45.6", "68.9", "69.6", "94.9", "94.9"],
-       ["kang-dl", "6", "0.3", "3.5", "3.7", "87.8", "87.8"],
-       ["kang-dh", "4", "6.1", "26.2", "27.6", "63.3", "63.3"],
-      ],
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT,
-              PP_ALIGN.RIGHT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT],
-      row_h=Inches(0.42), size=15, head_size=13, mono_cols=(1, 2, 3, 4, 5, 6))
+# ============================ 13: autoMBIST ============================
+s = new_slide("Against autoMBIST", 13)
+am = []
+for mk, ns in (("db", (2, 4, 6)), ("dl", (4, 6, 8))):
+    for n in ns:
+        am.append([MIXN[mk], str(n)] + [N(f"amb.{mk}.n{n}.c{c}") for c in range(1, 6)])
+table(s, MARGIN, BODY_TOP + Inches(0.05), [2.0, 0.7, 1.5, 1.5, 1.5, 1.5, 1.7],
+      ["Mix", "n", "1-pass", "2-pass", "exact", "K = 8", "P16, K = 8"], am,
+      aligns=[L, R, R, R, R, R, R], row_h=Inches(0.42), size=15, head_size=13, mono_cols=(1, 2, 3, 4, 5, 6))
 text(s, MARGIN, Inches(4.75), CONTENT_W, Inches(1.0),
      ["autoMBIST columns: on-chip 1-pass and 2-pass analysers, exact tester solver (its model, commit 032deb05, on our fault maps).",
-      "Repair rate (%) on identical fault maps, 10 000 maps per point, 2 spare words and 2 spare columns."],
+      f"Repair rate (%) on identical fault maps, {N('trials')} maps per point, 2 spare words and 2 spare columns; "
+      f"its exact solver and ours agreed on all {N('amb.maps')} maps."],
      size=12, color=MUTED)
 text(s, MARGIN, Inches(6.15), CONTENT_W, Inches(0.8),
      [[("Its two-pass on-chip analyser is close to exact 2-D; the gap to TRIAD is ECC and partitions, "
         "which cost check bits and a steering table. No area comparison made.",
         {"color": ACCENT, "bold": True, "size": 16})]])
-notes(s, "autoMBIST solves the two-dimensional problem exactly on the tester and ships a one-pass "
-      "and a two-pass on-chip heuristic, documented as approximations. We ran its decision model "
-      "unchanged on our fault maps; its exact solver and ours agreed on all 1 200 000 maps. The "
-      "two-pass heuristic is close to exact, so the gap is the gap between repair with and without "
-      "ECC and partitions. No area comparison is made, since we did not build its hardware.")
+notes(s, "autoMBIST solves the two-dimensional problem exactly on the tester and ships a one-pass and a "
+      "two-pass on-chip heuristic, documented as approximations. We ran its decision model unchanged on our "
+      "fault maps. The two-pass heuristic is close to exact, so the gap is the gap between repair with and "
+      "without ECC and partitions. No area comparison is made, since we did not build its hardware.")
 
-# ============================ 12: reliability cost ============================
-s = new_slide("Reliability cost", 12)
+# ============================ 14: reliability cost ============================
+s = new_slide("Reliability cost", 14)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "A word that spends ECC on a hard fault has none left for soft errors.",
-    ("Each ECC-reliant word adds 0.0145 FIT of DUE (assumed 1000 FIT/Mbit, single-bit upsets).", "accent"),
-    "The budget caps the cost at 0.0145 · K FIT; without ECC the memory would see 6.1 FIT of silent errors.",
+    (f"Each ECC-reliant word adds {N('fitword.f1000.m0')} FIT of DUE (assumed 1000 FIT/Mbit, single-bit upsets).", "accent"),
+    f"The budget caps the cost at {N('fitword.f1000.m0')} · K FIT (ceiling {N('fitceil.f1000.m0')} FIT at K = 8); "
+    f"without ECC the memory would see {N('fit.noecc')} FIT of silent errors.",
 ], size=18)
-table(s, MARGIN, Inches(3.9), [4.2, 2.6, 2.6],
-      ["Allocator (mixed, K = 8)", "mean ECC words, n = 4", "mean ECC words, n = 8"],
+table(s, MARGIN, Inches(3.9), [4.6, 2.6, 2.6],
+      ["Allocator (Öhler d2, K = 8)", "mean ECC words, n = 4", "mean ECC words, n = 6"],
       [
-       ["TRIAD, 16 partitions", "0.03", "0.53"],
-       ["TRIAD, 1 partition", "0.44", "4.47"],
-       ["ECC-first, no buy-back", "4.63", "—"],
-       ["TRIAD on the dies ECC-first repaired", "0.41", "—"],
+       ["TRIAD, 16 partitions", N("ecc.db.n4.P16"), N("ecc.db.n6.P16")],
+       ["TRIAD, 1 partition", N("ecc.db.n4.P1"), N("ecc.db.n6.P1")],
+       ["ECC-first, no buy-back", N("ecc.db.n4.EN"), N("ecc.db.n6.EN")],
+       ["TRIAD on the dies ECC-first repaired", N("eccpair.db.n4.EN"), N("eccpair.db.n6.EN")],
       ],
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT, PP_ALIGN.RIGHT],
-      row_h=Inches(0.42), size=15, head_size=13, mono_cols=(1, 2))
-notes(s, "Counting single-bit upsets at an assumed 1000 FIT per megabit and a one-year data "
-      "lifetime, the memory has 10^-6 FIT of detected uncorrectable errors with no ECC-reliant "
-      "word, and each such word adds 0.0145 FIT; the budget K is therefore a ceiling of "
-      "0.0145·K. Joint allocation also keeps far fewer words on ECC than ECC-first: 0.03 against "
-      "4.63 at four defects. These ECC-first baselines follow the published outline of EBISR and "
-      "were not checked against the full paper.")
+      aligns=[L, R, R], row_h=Inches(0.42), size=15, head_size=13, mono_cols=(1, 2))
+notes(s, "Counting single-bit upsets at an assumed 1000 FIT per megabit and a one-year data lifetime, each "
+      "ECC-reliant word adds a fixed rate of detected uncorrectable errors; the budget K is therefore a "
+      "ceiling. Joint allocation also keeps far fewer words on ECC than ECC-first. These ECC-first "
+      "baselines follow the published outline of EBISR and were not checked against the full paper.")
 
-# ============================ 13: verification ============================
-s = new_slide("Verification", 13)
-table(s, MARGIN, BODY_TOP, [7.0, 3.4, 1.4],
+# ============================ 15: verification ============================
+s = new_slide("Verification", 15)
+table(s, MARGIN, BODY_TOP, [7.4, 3.5, 1.2],
       ["Gate", "Result", "Status"],
       [
-       ["Python golden-model and theory tests", "92 passed", "pass"],
-       ["Datapath unit tests (cocotb + Icarus)", "5 of 5", "pass"],
-       ["System tests vs golden model, 3 parameter sets", "7 of 7 in each", "pass"],
-       ["Mutation check: injected RTL bugs detected", "13 of 13", "pass"],
-       ["Verilator lint -Wall", "0 warnings", "pass"],
-       ["Formal: SEC-DED corrects 1, detects 2", "proved by k-induction", "pass"],
-       ["Formal: steered columns never reach output", "bounded, depth 11", ("open", "warn")],
-       ["Post-route gate-level simulation, no SDF", "8 of 8 cases match", ("open", "warn")],
+       ["Python golden-model and theory tests", f"{N('ver.pytest')} passed", "pass"],
+       ["Datapath unit tests (cocotb + Icarus)", f"{N('ver.datapath')} of {N('ver.datapath')}", "pass"],
+       ["System tests vs golden model", f"{N('ver.system')} in each of {N('ver.system.cfgs')} configurations", "pass"],
+       ["Mutation check: injected RTL bugs detected", f"{N('ver.mutants')} of {N('ver.mutants')}", "pass"],
+       ["Verilator mass regression vs model, 6 configurations", f"{N('mass.maps')} maps, 0 mismatches", "pass"],
+       ["Allocators vs integer-programming oracle", f"{N('oracle.instances')} instances, 0 disagreements", "pass"],
+       ["Verilator lint -Wall", f"{N('ver.lint')} warnings", "pass"],
+       ["Formal: SEC-DED, round trip, dynamic programme", "proved (induction; dp at 4 and 8 partitions)", "pass"],
+       ["Formal: free-form traffic on the steering datapath", "bounded, depth 11", ("open", "warn")],
+       ["Post-route gate-level simulation, no SDF", f"{N('ver.gls')} of {N('ver.gls')} cases match", ("open", "warn")],
       ],
-      row_h=Inches(0.44), size=14, head_size=13, mono_cols=(2,))
-notes(s, "The RTL is compared with a Python model that follows the hardware algorithm, itself "
-      "checked against exhaustive search; all thirteen seeded RTL bugs are detected. The SEC-DED "
-      "code is proved by k-induction, while the steering datapath is proved only to a bound of "
-      "eleven cycles and the gate-level simulation carries no timing — those two are the open "
-      "items. Results are from the last full regression at commit fe7bf79.")
+      row_h=Inches(0.42), size=13, head_size=12, mono_cols=(2,))
+text(s, MARGIN, Inches(6.2), CONTENT_W, Inches(0.7),
+     [f"Coverage of the layout configuration: {N('mass.line.hit')} of {N('mass.line.total')} line and "
+      f"{N('mass.toggle.hit')} of {N('mass.toggle.total')} toggle points. A partition may hold at most 64 words."],
+     size=12, color=MUTED)
+notes(s, "The RTL is compared with a Python model that follows the hardware algorithm, itself checked against "
+      "exhaustive search and against an independent integer-programming oracle; all seeded RTL bugs are "
+      "detected. The SEC-DED code, the round trip and the dynamic programme are proved; the steering "
+      "datapath is proved only to a bound of eleven cycles and the gate-level simulation carries no timing "
+      "— those two are the open items.")
 
-# ============================ 14: physical design ============================
-s = new_slide("Physical design", 14)
-pic(s, LAYOUT, MARGIN, BODY_TOP, Inches(6.9), Inches(4.9))
-tx = MARGIN + Inches(7.15)
-table(s, tx, BODY_TOP + Inches(0.05), [3.3, 1.65],
+# ============================ 16: physical design ============================
+s = new_slide("Physical design", 16)
+pic(s, LAYOUT, MARGIN, BODY_TOP, Inches(6.5), Inches(4.8))
+tx = MARGIN + Inches(6.75)
+
+
+def nz(v):
+    return v if v == "0" else (v, "warn")
+
+
+_ant = f"{N('sg.ant.pins')} / {N('sg.ant.nets')}"
+ant_cell = _ant if N("sg.ant.pins") == "0" and N("sg.ant.nets") == "0" else (_ant, "warn")
+table(s, tx, BODY_TOP + Inches(0.02), [3.9, 1.9],
       ["Check", "Result"],
       [
-       ["Detailed-routing violations", "0"],
-       ["LVS errors", "0"],
-       ["Worst setup / hold slack", "1.95 / 0.10 ns"],
-       ["DRC of final GDS (macro abstract)", "0"],
-       ["Antenna violations", ("1", "warn")],
-       ["Max-slew violations (worst 1.33 / 0.75 ns)", ("200 pins", "warn")],
-       ["Max-fanout violations (limit 10)", ("1705", "warn")],
+       ["Detailed-routing violations", nz(N("sg.route"))],
+       ["LVS errors", nz(N("sg.lvs"))],
+       ["Setup / hold slack, worst of 9 corners", f"{N('ws.min')} / {N('wh.min')} ns"],
+       ["DRC of final GDS (macro abstract)", nz(N("sg.drc"))],
+       ["Antenna violations (pins / nets)", ant_cell],
+       ["Max slew, typical / slow corner (pins)", (f"{N('slew.typ')} / {N('slew.slow')}", "warn")],
+       [f"Max fanout (limit {N('fanout.limit')})", (N("fanout"), "warn")],
+       ["Max capacitance, typical / slow corner", (f"{N('cap.typ')} / {N('cap.slow')}", "warn")],
       ],
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT], row_h=Inches(0.42),
-      size=13, head_size=12, mono_cols=(1,))
-text(s, tx, Inches(6.35), SW - MARGIN - tx, Inches(0.5),
-     [[("Not sign-off clean.", {"color": WARN, "bold": True, "size": 17})]])
-text(s, MARGIN, Inches(6.5), Inches(6.9), Inches(0.4),
-     ["Routed layout, 1.30 × 0.72 mm die · OpenLane 1.0.2 · 40 ns clock · macro left."],
+      aligns=[L, R], row_h=Inches(0.42), size=13, head_size=12, mono_cols=(1,))
+text(s, tx, Inches(5.5), SW - MARGIN - tx, Inches(1.0),
+     [[("Not sign-off clean.", {"color": WARN, "bold": True, "size": 17})],
+      f"At the slow corner {N('diode.n')} of the {N('slew.slow')} slew violations are pins of antenna diodes and "
+      f"{N('diode.att')} more are the pins those diodes are attached to ({N('diode.share')} % together)."],
+     size=12, color=MUTED, space_after=Pt(4))
+text(s, MARGIN, Inches(6.5), Inches(6.5), Inches(0.4),
+     [f"Routed layout, {N('die.w')} × {N('die.h')} mm die · LibreLane {N('ll.version')} · {N('clk.ns')} ns clock · macro left."],
      size=12, color=MUTED)
-notes(s, "The wrapper is routed with OpenLane 1.0.2 at a 40 ns clock on a 0.936 mm² die. Routing, "
-      "LVS, timing and the DRC of the final GDS pass; one antenna violation, 200 maximum-slew "
-      "violations and 1705 maximum-fanout violations remain open — the slew violations sit on "
-      "nets that received antenna diodes late in the flow. The macro is treated as verified IP "
-      "and its single-corner timing model means the clock mainly reflects the wrapper.")
+notes(s, f"The wrapper is routed with LibreLane {N('ll.version')} at a {N('clk.ns')} ns clock on a {N('die.mm2')} mm² die. "
+      "Routing, LVS, timing in all nine corners and the DRC of the final GDS pass; antenna violations are "
+      "zero. Maximum-slew, fanout and capacitance violations remain open. The macro is treated as verified "
+      "IP in LVS and DRC. The smallest clock period that meets setup in every corner is "
+      f"{N('period.min')} ns. Power is {N('power.mw')} mW at the typical corner (vectorless).")
 
-# ============================ 15: limitations ============================
-s = new_slide("Limitations", 15)
-bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
+# ============================ 17: timing per corner ============================
+s = new_slide("Timing in every corner", 17)
+trows = []
+for pv, lab in (("ss", "ss, 100 °C, 1.60 V"), ("tt", "tt, 25 °C, 1.80 V"), ("ff", "ff, −40 °C, 1.95 V")):
+    trows.append([lab] + [N(f"corner.{pv}.{k}") for k in ("setup", "hold", "ws", "rs", "wh")])
+table(s, MARGIN, BODY_TOP, [3.3, 1.5, 1.5, 1.9, 1.9, 1.9],
+      ["Process corner", "Setup", "Hold", "Macro write setup", "Macro read setup", "Macro write hold"], trows,
+      aligns=[L, R, R, R, R, R], row_h=Inches(0.6), size=16, head_size=13, mono_cols=(1, 2, 3, 4, 5))
+bullets(s, MARGIN, Inches(4.0), CONTENT_W, [
+    "Worst slack in ns over the three parasitic extractions (min, nom, max); setup and hold are met in all nine corners.",
+    f"Smallest clock period that meets setup in every corner: {N('period.min')} ns (target {N('clk.ns')} ns).",
+    "The macro's timing model is analytical and exists for the typical corner only; it is used in every corner, "
+    "so slack through the macro at the slow corner is optimistic.",
+], size=15)
+notes(s, "Each value is the worst over the three RC extractions. The write path into the macro is the "
+      "tightest macro path at the slow corner; the half-cycle read path keeps at least "
+      f"{N('macro.read.min')} ns. The macro liberty is the typical-corner model and is used in all corners.")
+
+# ============================ 18: pipeline cost ============================
+s = new_slide("Cost of the pipeline", 18)
+if HAS_BIST:
+    prow = [
+        ["Layout clock period", f"{N('p1.clk.ns')} ns, macro not timed", f"{N('clk.ns')} ns, macro timed"],
+        ["Worst setup slack, ns", N("p1.ws.min"), N("ws.min")],
+        ["Cell area after synthesis, µm²", N("p1.area"), f"{N('area.total')} (+{N('area.pct')} %)"],
+        ["Flip-flops", N("p1.ffs"), f"{N('area.ffs')} (+{N('ffs.pct')} %)"],
+        ["Read latency, clock edges", "2", "3"],
+        ["Self-repair of a faulty memory, cycles", N("pipe.old.rep"), f"{N('pipe.new.rep')} (+{N('pipe.rep.pct')} %)"],
+        ["The same at the layout clock, ms", N("pipe.old.ms"), N("pipe.new.ms")],
+    ]
+    table(s, MARGIN, BODY_TOP, [5.0, 3.6, 3.5], ["16 partitions, 2 spare words", "First RTL (bfc05d1)", "Current RTL"], prow,
+          aligns=[L, R, R], row_h=Inches(0.5), size=15, head_size=13, mono_cols=(1, 2))
+    text(s, MARGIN, Inches(5.7), CONTENT_W, Inches(0.8),
+         ["The allocator and the read path were pipelined to reach the 20 ns clock; the price is area, flip-flops, "
+          "one more read edge and a longer self-repair."], size=14, color=MUTED)
+else:
+    text(s, MARGIN, BODY_TOP, CONTENT_W, Inches(1.0), [[(MISSING_BIST, {"color": WARN, "bold": True})]], size=20)
+notes(s, "The first RTL, commit bfc05d1, was laid out at a slower clock without timing the macro. The current "
+      "RTL has pipeline registers in the allocator and in the read path; the table gives the cost in area, "
+      "flip-flops, read latency and self-repair time.")
+
+# ============================ 19: test time ============================
+s = new_slide("Test time", 19)
+if HAS_BIST:
+    trow = [[str(p), N(f"tt.clean.p{p}"), N(f"tt.rep.p{p}"), N(f"tt.unrep.p{p}"), N(f"tt.ms.p{p}")] for p in (4, 8, 16)]
+    table(s, MARGIN, BODY_TOP, [1.6, 2.4, 2.8, 2.4, 2.8],
+          ["P", "Fault-free", "Faulty, repairable", "Unrepairable", f"Repairable, ms at {N('clk.ns')} ns"], trow,
+          aligns=[R, R, R, R, R], row_h=Inches(0.55), size=16, head_size=13, mono_cols=(1, 2, 3, 4))
+    bullets(s, MARGIN, Inches(3.9), CONTENT_W, [
+        "Clock periods from the one in which bist_start is sampled until bist_done is high (256 × 24, six backgrounds, R = 2).",
+        "A fault-free memory skips the second pass; an unrepairable one stops after the analysis.",
+    ], size=16)
+else:
+    text(s, MARGIN, BODY_TOP, CONTENT_W, Inches(1.0), [[(MISSING_BIST, {"color": WARN, "bold": True})]], size=20)
+notes(s, "A fault-free memory goes from the analysis straight to the verification march because the second "
+      "pass, which programs the steering table and the spare words, has nothing to do; a memory the budget "
+      "cannot repair stops after the analysis.")
+
+# ============================ 20: limitations ============================
+s = new_slide("Limitations", 20)
+lim = [
     "There is no silicon.",
     "The memory is small (8 kbit); defect mixes and the soft-error rate are assumptions.",
     "Spares are fault-free in the Monte Carlo study (hardware handles faulty spare columns).",
-    "Multi-bit upsets are not modelled.",
+    "Upsets that flip two bits of one word enter only as a sensitivity parameter; the soft-error rate is from the literature, not measured.",
     "ECC-first baselines were built from published descriptions.",
-    "The proofs have not been reviewed by a second person.",
-], size=19)
-notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the "
-      "memory is only 8 kbit. Spares are fault-free in the study even though the hardware can "
-      "steer around a faulty spare column, and multi-bit upsets fall outside the reliability "
-      "model. The ECC-first baselines were reconstructed from published descriptions, and the "
-      "proofs await independent review.")
+    "Not sign-off clean: slew, fanout and capacitance violations remain; macro timing is typical-corner only.",
+    "The analyser counts words of a partition in 7-bit counters: a partition may hold at most 64 words.",
+]
+if HAS_WINDOW:
+    lim.append(f"With 128-word partitions {N('w128.bad')} of {N('w128.maps')} simulated maps were accepted by the "
+               "analyser although unrepairable; only the final verify pass rejected them.")
+lim.append("The proofs have not been reviewed by a second person.")
+bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=17)
+notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
+      "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")
 
-# ============================ 16: conclusion ============================
-s = new_slide("Conclusion", 16)
+# ============================ 21: conclusion ============================
+s = new_slide("Conclusion", 21)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Built: an exact on-chip allocator for spare words, partition-steered spare columns and a budgeted ECC, wrapped around an unmodified OpenRAM macro, RTL to GDS in sky130.",
-    "Numbers: 3.2 → 9.3 defects at 90 % repair (mixed, K = 8, 16 partitions); the benefit depends on the defect mix — large for cells and clusters, absent for lines.",
+    f"Numbers: {N('n90.dl.R2.K0.TD')} → {N('n90.dl.R2.K8.P16')} defects at 90 % repair (DATE'06 matrix, K = 8, 16 partitions); "
+    "the benefit depends on the defect mix — large for cells and clusters, small for lines.",
     ("github.com/hieuminhvo250221-del/triad-bisr", "mono"),
     ("hieuminhvo250221-del.github.io/triad-bisr", "mono"),
 ], size=18)
-notes(s, "Treating ECC as a budgeted repair resource and steering spare columns per partition lets "
-      "a small on-chip allocator stay exact, and lets the designer cap the soft-error cost of "
-      "repair. The benefit depends on the defect mix: large for cell and cluster defects, absent "
-      "for line defects. The complete design, models, results and this deck's sources are in the "
+notes(s, "Treating ECC as a budgeted repair resource and steering spare columns per partition lets a small "
+      "on-chip allocator stay exact, and lets the designer cap the soft-error cost of repair. The benefit "
+      "depends on the defect mix. The complete design, models, results and this deck's sources are in the "
       "repository and on the project site.")
 
 prs.save(OUT)

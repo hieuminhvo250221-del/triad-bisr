@@ -1,0 +1,13 @@
+---
+import { data } from "../lib/data";
+
+const refs = data.refs.refs;
+---
+<ol class="refs">
+  {refs.map((r) => (
+    <li id={`ref-${r.n}`} value={r.n}>
+      {r.authors}, “{r.title},” <em>{r.venue}</em>{r.year ? `, ${r.year}` : ""}.{" "}
+      {r.link ? <a href={r.link} rel="noopener" class="reflink">{r.link}</a> : null}
+    </li>
+  ))}
+</ol>

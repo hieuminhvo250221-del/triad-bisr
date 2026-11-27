@@ -12,12 +12,24 @@ checks remain open.
 
 <DataTable id="timing" />
 
-The table shows the slew and fanout counts of the typical corner; at the slow corner 9,032 pins exceed
-the slew limit and 57 the capacitance limit. About 95 % of those pins belong to cells the flow inserted
-last (antenna diodes and repair buffers), after which no repair step runs. The timing analysis includes
-the macro's own timing arcs, but its model exists for the typical corner only and is used in every
-corner, so slack through the macro at the slow corner is optimistic. The half-cycle read path keeps
-more than 9 ns of slack, which is the margin left for the macro's real access time. The design-rule
-check treats the macro as verified IP; the errors of the flow's default check are all one n-well tap
-rule inside the macro. The layout was built with LibreLane in eight runs; the last one needed two small
-RTL changes that leave every repair decision unchanged.
+The first table gives the counts of the typical corner. At the slow corner (`max_ss_100C_1v60`)
+<Num k="asic.slew_slow" /> pins exceed the slew limit and <Num k="asic.cap_slow" /> the capacitance limit. Of
+the slow-corner slew violations, <Num k="asic.diode_pins" /> are pins of antenna diodes and
+<Num k="asic.diode_att_pins" /> more are the pins those diodes are attached to, together
+<Num k="asic.diode_share_pct" digits={1} />&nbsp;%; we do not claim a cause. The counts of every corner are in
+the next table.
+
+<DataTable id="corner-checks" />
+
+Setup and hold are met in all <Num k="asic.n_corners" /> corners. The smallest clock period that meets setup
+in every corner is <Num k="asic.min_period_ns" digits={2} />&nbsp;ns. The timing analysis includes the
+macro's own timing arcs, listed in the next table for the paths into and out of the macro. Its model exists
+for the typical corner only and is used in every corner, so slack through the macro at the slow corner is
+optimistic. The half-cycle read path keeps at least <Num k="asic.read_setup_min_ns" digits={2} />&nbsp;ns of
+slack, which is the margin left for the macro's real access time.
+
+<DataTable id="macro-paths" />
+
+The design-rule check treats the macro as verified IP; the errors of the flow's default check are all one
+n-well tap rule inside the macro. The layout was built with LibreLane in <Num k="asic.runs" /> runs, some of
+them stopped early; the last one needed two small RTL changes that leave every repair decision unchanged.

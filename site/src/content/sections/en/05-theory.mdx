@@ -11,8 +11,12 @@ exactly one. With K = 0 this is the classical spare-allocation problem.
 <DataTable id="theorems" />
 
 Each statement is exercised by tests against exhaustive search on small instances, and the statements
-are mechanised in Lean 4 (the `lean/` directory of the repository; no `sorry`, standard axioms only). Three
-things are outside the mechanisation: the count of leaves of the search, the last step of the buy-back
+are mechanised in Lean 4 (the `lean/` directory of the repository; no `sorry`, standard axioms only;
+<Num k="lean.count" /> theorems audited). The table gives, for each statement, the Lean theorems and the file.
+
+<DataTable id="lean-map" />
+
+Three things are outside the mechanisation: the count of leaves of the search, the last step of the buy-back
 argument, and complexity classes, for which only the correctness of the reductions is proved. The written
 proofs have not been reviewed by a second person, and the Lean definitions are tied to the Python model
 and the RTL by tests only.

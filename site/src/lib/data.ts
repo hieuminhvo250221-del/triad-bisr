@@ -8,10 +8,15 @@ import protocol_large from "../data/generated/protocol_large.json";
 import chip3d from "../data/generated/chip3d.json";
 import traces from "../data/generated/traces.json";
 import staticTables from "../data/generated/static.json";
+import bist_time from "../data/generated/bist_time.json";
+import lean from "../data/generated/lean.json";
+import refs from "../data/generated/refs.json";
+import mass from "../data/generated/mass.json";
+import window128 from "../data/generated/window128.json";
 
 export const data = {
   asic, verification, ppa, protocol, reliability, automb,
-  protocol_large, chip3d, traces, static: staticTables,
+  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128,
 };
 
 type Files = keyof typeof data;

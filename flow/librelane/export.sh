@@ -41,24 +41,6 @@ ir=$(ls "$run"/[0-9]*-openroad-irdropreport/irdrop.rpt "$run"/[0-9]*-openroad-ir
 [ -n "$ir" ] && cp "$ir" "$out/irdrop.rpt" || true
 cp "$TRIAD_ROOT/flow/librelane/triad_bisr_top/config.json" "$out/config.json"
 
-# sta_checks_summary.csv: from the typical-corner (nom_tt) checks.rpt — same format as the OL1 export.
-checks="$sta/nom_tt_025C_1v80/checks.rpt"
-[ -f "$checks" ] || checks="$sta/max_tt_025C_1v80/checks.rpt"
-echo "check,violations,limit,worst" > "$out/sta_checks_summary.csv"
-awk '
-    /^max slew$/    { sec="slew";   next }
-    /^max fanout$/  { sec="fanout"; next }
-    /^max cap$/     { sec="cap";    next }
-    sec != "" && /\(VIOLATED\)/ {
-        cnt[sec]++
-        if (!(sec in seen)) { seen[sec]=1; lim[sec]=$2; worst[sec]=$3 }
-    }
-    END {
-        printf "max_slew,%d,%s,%s\n",   cnt["slew"],   lim["slew"],   worst["slew"]
-        printf "max_fanout,%d,%s,%s\n", cnt["fanout"], lim["fanout"], worst["fanout"]
-        printf "max_cap,%d,%s,%s\n",    cnt["cap"],    lim["cap"],    worst["cap"]
-    }' "$checks" >> "$out/sta_checks_summary.csv"
-
 # timing_corners.csv: worst setup/hold slack per corner from the multi-corner STA (wns.*.rpt).
 echo "corner,setup_slack_ns,hold_slack_ns" > "$out/timing_corners.csv"
 for c in max_tt_025C_1v80 max_ss_100C_1v60 max_ff_n40C_1v95 \
@@ -90,4 +72,7 @@ PY
   GDS="$gds" PNG="$out/layout.png" QT_QPA_PLATFORM=offscreen klayout -zz -r "$TRIAD_BUILD/tmp/shot.py" </dev/null >/dev/null 2>&1 \
     || echo "layout image not rendered"
 fi
+# sta_checks_summary.csv (typical corner), sta_checks_corners.csv and, when macro_path_groups.rpt is there,
+# macro_paths.csv; the counts are checked against metrics.json.
+python3 "$TRIAD_ROOT/tools/sta_summaries.py" "$out"
 ls -la "$out" | awk 'NR>3{print $5, $9}'

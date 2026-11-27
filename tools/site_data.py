@@ -6,7 +6,7 @@ A missing *required* key or file fails with a clear message; a missing *optional
 {"available": false} so the section can render a "pending" note instead.
 
     python tools/site_data.py            # write site/src/data/generated/*.json
-    python tools/site_data.py --check    # print the try15 values for eyeballing, write nothing
+    python tools/site_data.py --check    # print the values of the run named in results/asic/CURRENT, write nothing
 """
 import csv
 import json
@@ -27,7 +27,6 @@ ASIC_KEYS = [
     "DIEAREA_mm^2", "CoreArea_um^2", "synth_cell_count", "tritonRoute_violations",
     "Magic_violations", "lvs_total_errors", "pin_antenna_violations", "wire_length",
     "vias", "suggested_clock_period", "suggested_clock_frequency", "OpenDP_Util",
-    "critical_path_ns",
 ]
 DEFECT_RANGE = range(1, 31)
 
@@ -92,8 +91,7 @@ def librelane_metrics(d: Path, tag: str) -> dict:
     if wns is None:
         die(f"metrics.json for {tag} has no timing__setup__wns")
     out = {"suggested_clock_period": float(period),
-           "suggested_clock_frequency": round(1000.0 / float(period), 3),
-           "critical_path_ns": round(float(period) - float(wns), 4)}
+           "suggested_clock_frequency": round(1000.0 / float(period), 3)}
     for k in ASIC_KEYS:
         if k in out:
             continue
@@ -163,7 +161,68 @@ def asic_json() -> dict:
         for r in read_csv(need(d / "timing_corners.csv", f"timing_corners.csv for {tag}"))
     ]
     out["gds_sha256"] = need(d / "gds.sha256", f"gds.sha256 for {tag}").read_text().split()[0]
+    out["flow"] = flow_name(d)
+    if (d / "metrics.json").is_file():
+        out.update(librelane_extras(d, tag, out))
     return out
+
+
+def flow_name(d: Path) -> str:
+    if (d / "metrics.json").is_file():
+        env = need(ROOT / "tools" / "env.sh", "tools/env.sh").read_text()
+        m = re.search(r"LIBRELANE_IMAGE:-[^:}]+:([0-9][0-9.]*)\}", env)
+        if not m:
+            die("tools/env.sh has no LIBRELANE_IMAGE default with a version tag")
+        return "LibreLane " + m.group(1)
+    return "OpenLane 1.0.2"
+
+
+def corner_split(name: str) -> tuple[str, str]:
+    m = re.fullmatch(r"(min|nom|max)_((?:ss|tt|ff)_n?\d+C_\dv\d+)", name)
+    if not m:
+        die(f"cannot parse corner name {name!r}")
+    return m.group(1), m.group(2)
+
+
+SLOW_CORNER = "max_ss_100C_1v60"
+
+
+def librelane_extras(d: Path, tag: str, out: dict) -> dict:
+    """Per-corner checks and macro-path slacks, derived values for the sign-off text."""
+    ex: dict = {}
+    corners = read_csv(need(d / "sta_checks_corners.csv", f"sta_checks_corners.csv for {tag}"))
+    paths = read_csv(need(d / "macro_paths.csv", f"macro_paths.csv for {tag}"))
+    cols = ("max_slew", "max_fanout", "max_cap", "max_slew_diode_pins", "max_slew_pins_with_diode")
+    ex["sta_corners"] = [{"corner": r["corner"], **{c: int(r[c]) for c in cols}} for r in corners]
+    pcols = ("write_setup_ns", "read_setup_ns", "write_hold_ns", "read_hold_ns")
+    ex["macro_paths"] = [{"corner": r["corner"], **{c: float(r[c]) for c in pcols}} for r in paths]
+    if {r["corner"] for r in corners} != {r["corner"] for r in paths} or \
+            {r["corner"] for r in corners} != {c["corner"] for c in out["timing_corners"]}:
+        die("sta_checks_corners.csv, macro_paths.csv and timing_corners.csv list different corners")
+    slow = next((r for r in ex["sta_corners"] if r["corner"] == SLOW_CORNER), None)
+    if slow is None:
+        die(f"no {SLOW_CORNER} row in sta_checks_corners.csv")
+    typ = {c["check"]: c for c in out["sta_checks"]}
+    ex["slow_corner"] = SLOW_CORNER
+    ex["slew_typ"] = typ["max_slew"]["violations"]
+    ex["slew_slow"] = slow["max_slew"]
+    ex["fanout_viol"] = typ["max_fanout"]["violations"]
+    ex["fanout_limit"] = typ["max_fanout"]["limit"]
+    ex["cap_typ"] = typ["max_cap"]["violations"]
+    ex["cap_slow"] = slow["max_cap"]
+    ex["diode_pins"] = slow["max_slew_diode_pins"]
+    ex["diode_att_pins"] = slow["max_slew_pins_with_diode"]
+    ex["diode_share_pct"] = round(100 * (slow["max_slew_diode_pins"] + slow["max_slew_pins_with_diode"])
+                                  / slow["max_slew"], 1)
+    setups = [c["setup_slack_ns"] for c in out["timing_corners"]]
+    ex["ws_min"] = min(setups)
+    ex["wh_min"] = min(c["hold_slack_ns"] for c in out["timing_corners"])
+    ex["min_period_ns"] = round(out["suggested_clock_period"] - min(setups), 2)
+    ex["read_setup_min_ns"] = min(p["read_setup_ns"] for p in ex["macro_paths"])
+    ex["n_corners"] = len(out["timing_corners"])
+    rt = RESULTS / "asic" / "librelane_run_table.csv"
+    ex["runs"] = len(read_csv(rt))
+    return ex
 
 
 def verification_json() -> dict:
@@ -174,14 +233,55 @@ def verification_json() -> dict:
     return data
 
 
-def ppa_json() -> dict:
-    rows = read_csv(RESULTS / "ppa" / "synth_sweep.csv")
-    for col in ("pbits", "r", "area_um2", "cells", "ffs"):
+def _int_cols(rows: list[dict], path: str, cols: tuple) -> None:
+    for col in cols:
         for r in rows:
             if r.get(col) in (None, ""):
-                die(f"results/ppa/synth_sweep.csv: missing {col}")
+                die(f"{path}: missing {col}")
             r[col] = int(r[col])
-    return {"rows": rows}
+
+
+def _ppa_checked(rows: list[dict], path: str, group: tuple, name: str) -> None:
+    """TOTAL must equal the sum of area x instances up to the per-instance rounding of the areas."""
+    from collections import defaultdict
+    sel = defaultdict(list)
+    for r in rows:
+        sel[tuple(r[g] for g in group)].append(r)
+    for key, rs in sel.items():
+        total = [r for r in rs if r["module"] == "TOTAL"]
+        if len(total) != 1:
+            die(f"{path}: {name} {key} has {len(total)} TOTAL rows")
+        parts = [r for r in rs if r["module"] not in ("TOTAL", "triad_mem")]
+        s = sum(r["area_um2"] * r["instances"] for r in parts)
+        if abs(s - total[0]["area_um2"]) > 0.5 * sum(r["instances"] for r in parts):
+            die(f"{path}: {name} {key} TOTAL differs from the sum of area x instances")
+
+
+def ppa_json() -> dict:
+    p = "results/ppa/synth_sweep.csv"
+    rows = read_csv(RESULTS / "ppa" / "synth_sweep.csv")
+    _int_cols(rows, p, ("pbits", "r", "area_um2", "cells", "ffs", "instances"))
+    _ppa_checked(rows, p, ("pbits", "r"), "sweep")
+    large = read_csv(RESULTS / "ppa" / "synth_large.csv")
+    _int_cols(large, "results/ppa/synth_large.csv", ("aw", "dw", "pbits", "r", "area_um2", "cells", "ffs", "instances"))
+    _ppa_checked(large, "results/ppa/synth_large.csv", ("aw", "dw", "pbits", "r"), "large")
+    ph1 = read_csv(RESULTS / "ppa" / "synth_sweep_phase1.csv")
+    _int_cols(ph1, "results/ppa/synth_sweep_phase1.csv", ("pbits", "r", "area_um2", "cells", "ffs"))
+    p4 = next((r for r in ph1 if (r["pbits"], r["r"], r["module"]) == (4, 2, "TOTAL")), None)
+    if p4 is None:
+        die("synth_sweep_phase1.csv has no TOTAL row for pbits 4, r 2")
+    cur = next((r for r in rows if (r["pbits"], r["r"], r["module"]) == (4, 2, "TOTAL")), None)
+    if cur is None:
+        die("synth_sweep.csv has no TOTAL row for pbits 4, r 2")
+    t15 = RESULTS / "asic" / "try15"
+    cfg15 = json.loads(need(t15 / "config.json", "results/asic/try15/config.json").read_text())
+    if "CLOCK_PERIOD" not in cfg15:
+        die("try15 config.json has no CLOCK_PERIOD")
+    ws15 = min(float(r["setup_slack_ns"]) for r in read_csv(t15 / "timing_corners.csv"))
+    return {"rows": rows, "large": large, "phase1_total": p4,
+            "area_pct": round(100 * (cur["area_um2"] / p4["area_um2"] - 1), 1),
+            "ffs_pct": round(100 * (cur["ffs"] / p4["ffs"] - 1), 1),
+            "phase1_clock_ns": float(cfg15["CLOCK_PERIOD"]), "phase1_ws_min": ws15}
 
 
 def protocol_json() -> dict:
@@ -349,6 +449,167 @@ def static_json() -> dict:
     return {"available": True, "tables": tables, "commands": cmds}
 
 
+def bist_time_json() -> dict:
+    p = RESULTS / "verification" / "bist_time.csv"
+    if not p.is_file():
+        if "--allow-missing-bist-time" in sys.argv:
+            return {"available": False}
+        die("missing results/verification/bist_time.csv (use --allow-missing-bist-time to build without it)")
+    cols = ("clean_cycles", "rep_min_cycles", "rep_max_cycles", "unrep_min_cycles", "unrep_max_cycles")
+    rows = []
+    for r in read_csv(p):
+        if int(r["mismatches"]):
+            die(f"bist_time.csv row {r['rtl']}/{r['config']} has mismatches")
+        row = {"rtl": r["rtl"], "config": r["config"], "aw": int(r["aw"]), "dw": int(r["dw"]),
+               "pbits": int(r["pbits"]), "R": int(r["R"]), "nbg": int(r["nbg"]),
+               "maps": int(r["maps"]), "faulty_repairable": int(r["faulty_repairable"]),
+               "unrepairable": int(r["unrepairable"])}
+        for c in cols:
+            row[c] = int(r[c])
+        rows.append(row)
+    want = {("current", f"a8d24p{p_}r2n6") for p_ in (2, 3, 4)} | {("current", "a8d24p4r2n1"), ("current", "a8d32p4r2n6"),
+            ("current", "a12d32p8r8n1"), ("bfc05d1", "a8d24p4r2n6"), ("bfc05d1", "a8d24p4r2n1")}
+    have = {(r["rtl"], r["config"]) for r in rows}
+    if want - have:
+        die(f"bist_time.csv lacks rows {sorted(want - have)}")
+    by = {(r["rtl"], r["config"]): r for r in rows}
+    old, new = by[("bfc05d1", "a8d24p4r2n6")], by[("current", "a8d24p4r2n6")]
+    pipe = {"old_rep": [old["rep_min_cycles"], old["rep_max_cycles"]],
+            "new_rep": [new["rep_min_cycles"], new["rep_max_cycles"]],
+            "pct": [round(100 * (new["rep_min_cycles"] / old["rep_max_cycles"] - 1), 1),
+                    round(100 * (new["rep_max_cycles"] / old["rep_min_cycles"] - 1), 1)]}
+    return {"available": True, "rows": rows, "pipeline": pipe}
+
+
+def lean_json() -> dict:
+    p = need(RESULTS / "lean" / "axioms.txt", "results/lean/axioms.txt")
+    names = sorted(set(re.findall(r"^'Triad\.([^']+)' depends", p.read_text(encoding="utf-8"), re.M)))
+    if not names:
+        die("results/lean/axioms.txt lists no theorem")
+    st = static_json()
+    tab = st.get("tables", {}).get("lean-map") if st.get("available") else None
+    if not tab:
+        die("static.yaml has no 'lean-map' table")
+    for row in tab["rows"]:
+        for name in re.findall(r"[A-Za-z_][A-Za-z_.0-9]*", row[1]["en"]):
+            if name not in names:
+                die(f"lean-map names {name!r}, which is not in results/lean/axioms.txt")
+    return {"theorems": names, "count": len(names)}
+
+
+_TEX = {r'\"O': "Ö", r'\"o': "ö", r'\"U': "Ü", r'\"u': "ü", r'\"a': "ä", r"\'e": "é", r"\'E": "É", r"\'a": "á",
+        r"\'i": "í", r"\'o": "ó", r"\`e": "è", r"\c{c}": "ç", r"\o": "ø", r"\ss": "ß", r"\&": "&", r"\_": "_",
+        r"\%": "%", "--": "–", "~": "\u00a0"}
+
+
+def _untex(s: str) -> str:
+    s = re.sub(r"\\url\{([^}]*)\}", r"\1", s)
+    for k, v in _TEX.items():
+        s = s.replace("{" + k + "}", v).replace(k, v)
+    s = re.sub(r"\\[A-Za-z]+\s*", "", s)
+    return re.sub(r"[{}]", "", s).strip()
+
+
+def _bib_entries(text: str) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    i = 0
+    while True:
+        i = text.find("@", i)
+        if i < 0:
+            return out
+        m = re.compile(r"@(\w+)\s*\{\s*([^,\s]+)\s*,").match(text, i)
+        if not m:
+            i += 1
+            continue
+        j, depth = m.end(), 1
+        fields: dict[str, str] = {}
+        while depth and j < len(text):
+            fm = re.compile(r"\s*([A-Za-z]+)\s*=\s*").match(text, j)
+            if not fm:
+                if text[j] == "{":
+                    depth += 1
+                elif text[j] == "}":
+                    depth -= 1
+                j += 1
+                continue
+            k, j = fm.group(1).lower(), fm.end()
+            if text[j] == "{":
+                d, s0 = 0, j
+                while True:
+                    d += text[j] == "{"
+                    d -= text[j] == "}"
+                    j += 1
+                    if d == 0:
+                        break
+                fields[k] = text[s0 + 1:j - 1]
+            else:
+                vm = re.compile(r"[^,}\s]+").match(text, j)
+                fields[k] = vm.group(0).strip('"')
+                j = vm.end()
+        out[m.group(2)] = {"type": m.group(1).lower(), **fields}
+        i = j
+
+
+def refs_json() -> dict:
+    bib = need(ROOT / "paper" / "refs.bib", "paper/refs.bib").read_text(encoding="utf-8")
+    entries = _bib_entries(bib)
+    tex = need(ROOT / "paper" / "triad.tex", "paper/triad.tex").read_text(encoding="utf-8")
+    order: list[str] = []
+    for grp in re.findall(r"\\cite\{([^}]*)\}", tex):
+        for k in (x.strip() for x in grp.split(",")):
+            if k not in entries:
+                die(f"paper/triad.tex cites {k!r}, which is not in refs.bib")
+            if k not in order:
+                order.append(k)
+    order += [k for k in entries if k not in order]
+    refs = []
+    for n, k in enumerate(order, 1):
+        e = entries[k]
+        for need_ in ("title", "author", "year"):
+            if need_ not in e:
+                die(f"refs.bib entry {k} has no {need_}")
+        authors = []
+        for a in re.split(r"\s+and\s+", e["author"]):
+            a = _untex(a)
+            authors.append(" ".join(reversed([x.strip() for x in a.split(",", 1)])) if "," in a else a)
+        venue = e.get("journal") or e.get("booktitle") or e.get("howpublished") or e.get("publisher") or e.get("note") or ""
+        link = e.get("url") or (f"https://doi.org/{e['doi']}" if "doi" in e else "")
+        if not link:
+            um = re.search(r"\\url\{([^}]*)\}", " ".join(e.get(f, "") for f in ("howpublished", "note")))
+            link = um.group(1) if um else ""
+        venue = _untex(venue).replace(link, "") if link else _untex(venue)
+        venue = re.sub(r"[\s,]+$", "", venue)
+        refs.append({"n": n, "key": k, "authors": ", ".join(authors), "title": _untex(e["title"]),
+                     "venue": re.sub(r"\s+", " ", venue), "year": e["year"], "link": link})
+    return {"refs": refs}
+
+
+def window128_json() -> dict:
+    p = RESULTS / "verification" / "window128_check.csv"
+    if not p.is_file():
+        if "--allow-missing-bist-time" in sys.argv:
+            return {"available": False}
+        die("missing results/verification/window128_check.csv (use --allow-missing-bist-time to build without it)")
+    rows = read_csv(p)
+    if len(rows) != 1 or rows[0]["config"] != "a8d24p1r2n6" or int(rows[0]["mismatches"]) <= 0:
+        die("window128_check.csv must hold one a8d24p1r2n6 row with mismatches > 0")
+    return {"available": True, "bad": int(rows[0]["mismatches"]), "maps": int(rows[0]["maps"]) + 1}
+
+
+def mass_json() -> dict:
+    rows = read_csv(RESULTS / "verification" / "rtl_mass.csv")
+    cols = ("aw", "dw", "pbits", "R", "nbg", "maps", "mismatches", "cycles")
+    out = []
+    for r in rows:
+        if int(r["mismatches"]) or r["sim_maps"] != r["maps"]:
+            die(f"rtl_mass.csv row {r['config']} has mismatches")
+        out.append({"config": r["config"], **{c: int(r[c]) for c in cols}})
+    big = [r for r in out if r["config"] == "a12d32p8r8n1"]
+    if len(big) != 1:
+        die("rtl_mass.csv needs exactly one a12d32p8r8n1 row")
+    return {"configs": out, "total_maps": sum(r["maps"] for r in out), "big_maps": big[0]["maps"]}
+
+
 def main() -> None:
     gen = {
         "asic": asic_json,
@@ -360,6 +621,11 @@ def main() -> None:
         "protocol_large": protocol_large_json,
         "chip3d": chip3d_json,
         "static": static_json,
+        "bist_time": bist_time_json,
+        "lean": lean_json,
+        "refs": refs_json,
+        "mass": mass_json,
+        "window128": window128_json,
     }
     if "--check" in sys.argv:
         a = gen["asic"]()

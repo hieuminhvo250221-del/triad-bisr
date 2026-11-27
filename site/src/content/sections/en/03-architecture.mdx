@@ -18,5 +18,13 @@ data is valid three clock edges after the request.
 
 <DataTable id="modules" />
 
+`triad_bisr_top` has five parameters: `AW`, the address width (256 words is `AW` = 8); `DW`, the user data
+width, 24 with the (30,24) code or 32 with the (39,32) code; `PBITS`, the base-2 logarithm of the number of
+address partitions; `R`, the number of spare words; and `NBG`, the number of March data backgrounds. The
+Verilator regression compared the RTL with the model on <Num k="mass.total_maps" /> random fault maps in
+the configurations below. The layout uses `PBITS` = 4, `R` = 2 and six backgrounds.
+
+<DataTable id="rtl-configs" />
+
 Because sky130 has no eFuse, the repair is soft. A serial port shifts the repair state out after a test
 and back in after reset, so the test need not run again at every power-up.

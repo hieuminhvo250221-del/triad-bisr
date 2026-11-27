@@ -17,5 +17,12 @@ phòng và giải mã ở chu kỳ kế tiếp, nên dữ liệu đọc hợp l�
 
 <DataTable id="modules" />
 
+`triad_bisr_top` có năm tham số: `AW`, độ rộng địa chỉ (256 từ ứng với `AW` = 8); `DW`, độ rộng dữ liệu người
+dùng, 24 với mã (30,24) hoặc 32 với mã (39,32); `PBITS`, logarit cơ số 2 của số phân vùng địa chỉ; `R`, số từ
+dự phòng; và `NBG`, số nền dữ liệu của March. Hồi quy Verilator đã so RTL với mô hình trên <Num k="mass.total_maps" />
+bản đồ lỗi ngẫu nhiên ở các cấu hình dưới đây. Layout dùng `PBITS` = 4, `R` = 2 và sáu nền dữ liệu.
+
+<DataTable id="rtl-configs" />
+
 Sky130 không có eFuse nên đây là sửa mềm. Một cổng nối tiếp dịch trạng thái sửa ra ngoài sau khi kiểm tra
 và nạp lại sau reset, nhờ đó không phải chạy lại phép kiểm tra mỗi lần cấp nguồn.
