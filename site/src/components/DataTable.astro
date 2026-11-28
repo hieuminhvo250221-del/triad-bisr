@@ -423,6 +423,48 @@ function tbl(): Tbl {
         ],
       };
     }
+    case "mm-runs": {
+      const Lr = data.multimem.layout;
+      const sl = (v: number): Cell => ({ v: `${v < 0 ? "−" : "+"}${fmt(Math.abs(v), 2)}`, cls: v < 0 ? "numcol open" : "numcol" });
+      return {
+        compact: true,
+        caption: t("mmRunsCaption"),
+        cols: [t("mmRunsRun"), t("mmRunsClock"), t("mmRunsSetup"), t("mmRunsHold"), t("mmRunsRoute"), t("mmRunsLvs"), t("mmRunsAnt")],
+        rows: Lr.runs.map((r): Row => ({
+          cells: [{ v: r.tag, mono: true }, { v: fmt(r.clock_ns, 0), cls: "numcol" }, sl(r.setup_max_ss), sl(r.hold),
+                  { v: fmt(r.route, 0), cls: "numcol" }, { v: fmt(r.lvs, 0), cls: "numcol" }, { v: fmt(r.antenna_pins, 0), cls: "numcol" }],
+        })),
+      };
+    }
+    case "mm-signoff": {
+      const Lr = data.multimem.layout;
+      const row = (label: string, value: string | number, level: Level, limit?: string | number, note?: string): Row => ({
+        cells: [{ v: label, note }, { v: "", status: level },
+                { v: typeof value === "number" ? fmt(value, 0) : value, cls: "numcol" },
+                { v: limit ?? "—", cls: "numcol" }],
+      });
+      const ns = (v: number) => `${v < 0 ? "−" : "+"}${fmt(Math.abs(v), 2)} ns`;
+      return {
+        compact: true,
+        caption: t("mmSoCaption").replace("{tag}", Lr.tag).replace("{clk}", fmt(Lr.clock_ns, 0)),
+        cols: [t("signoffCheck"), t("signoffStatus"), t("signoffValue"), t("signoffLimit")],
+        rows: [
+          row(t("signoffRowRoute"), Lr.route, ok0(Lr.route)),
+          row(t("signoffRowLvs"), Lr.lvs, ok0(Lr.lvs)),
+          row(t("mmSoSetup"), ns(Lr.setup_min), Lr.setup_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoHold"), ns(Lr.hold_min), Lr.hold_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoMacroW"), ns(Lr.macro_write_setup_min), Lr.macro_write_setup_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoMacroR"), ns(Lr.macro_read_setup_min), Lr.macro_read_setup_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoDrc"), Lr.drc_abstract, ok0(Lr.drc_abstract)),
+          row(t("mmSoMagic"), Lr.magic_full, "warn", "—", t("mmSoMagicNote")),
+          row(t("mmSoAntenna"), `${fmt(Lr.antenna_pins, 0)} / ${fmt(Lr.antenna_nets, 0)}`, ok0(Lr.antenna_pins + Lr.antenna_nets)),
+          row(t("mmSoSlew"), `${fmt(Lr.slew_typ, 0)} / ${fmt(Lr.slew_slow, 0)}`, "warn"),
+          row(t("mmSoFanout"), Lr.fanout, "warn", Lr.fanout_limit),
+          row(t("mmSoCap"), `${fmt(Lr.cap_typ, 0)} / ${fmt(Lr.cap_slow, 0)}`, "warn"),
+          row(t("mmSoGls"), `${fmt(Lr.gls_pass, 0)} / ${fmt(Lr.gls_total, 0)}`, Lr.gls_pass === Lr.gls_total ? "ok" : "warn"),
+        ],
+      };
+    }
     case "mm-mass": {
       const M = data.multimem;
       return {

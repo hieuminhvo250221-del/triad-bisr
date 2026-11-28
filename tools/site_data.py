@@ -614,6 +614,45 @@ def mass_json() -> dict:
     return {"configs": out, "total_maps": sum(r["maps"] for r in out), "big_maps": big[0]["maps"]}
 
 
+def multilayout_json() -> dict:
+    """Place-and-route runs of the three-memory system (results/asic/<CURRENT_MULTI> and the run table)."""
+    tag = need(RESULTS / "asic" / "CURRENT_MULTI", "tag of the multi-memory layout").read_text().strip()
+    d = RESULTS / "asic" / tag
+    metrics = json.loads(need(d / "metrics.json", "multi-memory layout metrics").read_text())
+    cfg = json.loads(need(d / "config.json", "multi-memory layout config").read_text())
+    tc = read_csv(need(d / "timing_corners.csv", "multi-memory timing"))
+    mp = read_csv(need(d / "macro_paths.csv", "multi-memory macro paths"))
+    summ = {r["check"]: r for r in read_csv(need(d / "sta_checks_summary.csv", "multi-memory checks"))}
+    slow = {r["corner"]: r for r in read_csv(need(d / "sta_checks_corners.csv", "multi-memory checks per corner"))}["max_ss_100C_1v60"]
+    drc = re.search(r"total:\s*(\d+)", need(d / "drc_blackbox.rpt", "macro-abstracted DRC").read_text())
+    gls = re.search(r"^total: (\d+) of (\d+) PASS", need(d / "gls_functional.txt", "gate-level simulation").read_text(), re.M)
+    if not drc or not gls:
+        die(f"{tag}: cannot read drc_blackbox.rpt or gls_functional.txt")
+    period = float(cfg["CLOCK_PERIOD"])
+    ws = min(float(r["setup_slack_ns"]) for r in tc)
+    runs = []
+    for r in read_csv(need(RESULTS / "asic" / "librelane_multi_run_table.csv", "multi-memory run table")):
+        runs.append({"tag": r["run_tag"], "clock_ns": float(r["clock_period_ns"]),
+                     "setup_max_ss": float(r["setup_wns_max_ss_ns"]), "setup_nom_ss": float(r["setup_wns_nom_ss_ns"]),
+                     "hold": float(r["hold_wns"]), "route": int(r["tritonroute_drc"]), "lvs": int(r["lvs"]),
+                     "antenna_pins": int(r["antenna_pins"])})
+    if not runs or runs[-1]["tag"] != tag:
+        die("the last row of librelane_multi_run_table.csv must be the CURRENT_MULTI run")
+    da = cfg["DIE_AREA"]
+    return {"tag": tag, "clock_ns": period, "clock_mhz": 1000 / period,
+            "die_w_mm": (da[2] - da[0]) / 1000, "die_h_mm": (da[3] - da[1]) / 1000,
+            "setup_min": ws, "hold_min": min(float(r["hold_slack_ns"]) for r in tc), "period_min": period - ws,
+            "macro_write_setup_min": min(float(r["write_setup_ns"]) for r in mp),
+            "macro_read_setup_min": min(float(r["read_setup_ns"]) for r in mp),
+            "route": metrics["route__drc_errors"], "lvs": metrics["design__lvs_error__count"],
+            "antenna_pins": metrics["antenna__violating__pins"], "antenna_nets": metrics["antenna__violating__nets"],
+            "drc_abstract": int(drc.group(1)), "magic_full": metrics["magic__drc_error__count"],
+            "slew_typ": int(summ["max_slew"]["violations"]), "slew_slow": int(slow["max_slew"]),
+            "fanout": int(summ["max_fanout"]["violations"]), "fanout_limit": int(summ["max_fanout"]["limit"]),
+            "cap_typ": int(summ["max_cap"]["violations"]), "cap_slow": int(slow["max_cap"]),
+            "gls_pass": int(gls.group(1)), "gls_total": int(gls.group(2)), "runs": runs}
+
+
 def multimem_json() -> dict:
     """TRIAD-M: pooled against independent repair, area and RTL regression of the multi-memory system."""
     rows = read_csv(need(RESULTS / "multimem" / "yield.csv", "multi-memory repair-rate run"))
@@ -653,7 +692,8 @@ def multimem_json() -> dict:
             die(f"rtl_mass_multi.csv row {r['config']} has mismatches")
         mass.append({"config": r["config"], "memories": r["memories"],
                      **{c: int(r[c]) for c in ("R", "nbg", "maps", "mismatches", "cycles")}})
-    return {"trials": trials.pop(), "words": "512+256+256", "n90": n90, "area": area_rows,
+    return {"layout": multilayout_json(),
+            "trials": trials.pop(), "words": "512+256+256", "n90": n90, "area": area_rows,
             "area_three": {"pooled_r2": area("multi_512_256_256_r2"), "pooled_r4": area("multi_512_256_256_r4"),
                            "pooled_r6": area("multi_512_256_256_r6"),
                            "independent_222": area(big + "2", one, one), "independent_422": area(big + "4", one, one),
@@ -705,6 +745,9 @@ def main() -> None:
     png = RESULTS / "asic" / gen["asic"]()["tag"] / "layout.png"
     if png.is_file():
         shutil.copy2(png, assets / "layout.png")
+    mpng = RESULTS / "asic" / (RESULTS / "asic" / "CURRENT_MULTI").read_text().strip() / "layout.png"
+    if mpng.is_file():
+        shutil.copy2(mpng, assets / "layout_multi.png")
         print(f"copied {png.relative_to(ROOT)} -> site/public/assets/layout.png")
 
 

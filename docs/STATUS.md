@@ -2,6 +2,46 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-28 — Pha 5b: P&R hệ ba bộ nhớ bằng LibreLane (3 lần chạy; đạt timing ở 21 ns, chưa sạch sign-off)
+
+Người dùng duyệt tối đa 3 lần chạy. Cấu hình: `flow/librelane/triad_multi_top/` (thiết lập của `p4_ll8`), die
+1280 × 1600 µm, macro 512 từ ở trên (N), hai macro 256 từ ở dưới (FS) để chân dữ liệu của cả ba hướng vào vùng
+logic ở giữa. Mỗi lần chạy mất 42–57 phút. Bảng từng lần: `results/asic/librelane_multi_run_table.csv`; lần được
+dùng trên paper/web: `results/asic/CURRENT_MULTI` = `p5_m3`.
+
+| Lần | Thay đổi | Clock | Setup max_ss / nom_ss / min_ss (ns) | Hold xấu nhất (ns) | Routing / LVS / antenna / DRC (macro trừu tượng) |
+|---|---|---|---|---|---|
+| `p5_m1` | thiết lập `p4_ll8`, floorplan mới | 20 ns | −0,344 / +0,275 / +0,942 | −0,728 (removal của `rst_n`) | 0 / 0 / 0 / 0 |
+| `p5_m2` | margin setup của resizer 0,6/0,9; `constraints.sdc`: nhả reset ở nửa chu kỳ | 20 ns | −0,435 / +0,197 / +0,865 | +0,105 | 0 / 0 / 0 / 0 |
+| `p5_m3` | chỉ đổi clock | 21 ns | +0,630 / +1,323 / +1,976 | +0,098 | 0 / 0 / 0 / 0 |
+
+**Điều đã tìm ra (tự đọc báo cáo STA và log resizer)**
+- Đường tới hạn ở 20 ns: flip-flop `bist_busy` → bộ chọn địa chỉ → mux bảng lái cột 32 mục của bộ nhớ 512 từ →
+  `din` của macro 512 từ. Cây clock lệch 1,45–1,66 ns giữa flip-flop (4,6 ns) và chân clock của macro (3,2 ns) ở
+  góc chậm, ăn vào đúng đường này. Lõi cũ không phải chỗ nghẽn (đường thanh ghi–thanh ghi xấu nhất +0,66 ns).
+- Margin của resizer không có tác dụng: cả hai lần `repair_timing -setup` đều báo "No setup violations found" dù
+  nạp đủ 9 góc, tức ước lượng trước định tuyến lạc quan hơn 1,3 ns so với trích xuất ở góc max_ss.
+- Vi phạm hold ở `p5_m1` toàn bộ là phép kiểm removal từ cổng `rst_n` (clock vào flip-flop trễ 4,5 ns ở góc chậm,
+  trong khi SDC mặc định giả định reset tới sau 4 ns). `p4_ll8` qua cùng phép kiểm với +0,35 ns vì cây clock
+  ngắn hơn 0,9 ns. Từ `p5_m2`, SDC ghi rõ giả định: reset được nhả ở nửa chu kỳ sau sườn lên (bộ đồng bộ reset
+  chạy sườn xuống); mọi dòng khác giống `base.sdc` của LibreLane 3.0.17. **Đây là khác biệt ràng buộc so với
+  layout một bộ nhớ và được ghi trong paper, web, sổ tuyên bố.**
+
+**Kết quả `p5_m3` (21 ns, 47,6 MHz)**: setup/hold đạt ở cả 9 góc (xấu nhất +0,63 / +0,10 ns; chu kỳ nhỏ nhất
+20,37 ns); đường ghi/đọc qua macro xấu nhất +0,63 / +9,46 ns; removal/recovery của `rst_n` ≥ +5,33 / +4,92 ns;
+routing 0, LVS 0, antenna 0/0, KLayout DRC 0, Magic DRC 0 khi trừu tượng macro (1 138 lỗi `nwell.4` bên trong ba
+macro); GLS chức năng không SDF trên netlist sau định tuyến: 4/4 (`results/asic/p5_m3/gls_functional.txt`).
+**Còn mở:** max slew 578 (điển hình) / 14 916 (góc chậm, 98 % là chân diode hoặc chân có gắn diode), fanout 4 678,
+max cap 86 / 106. Công suất không vector 25,3 mW ở góc điển hình. Die 2,05 mm², 94 131 cell chuẩn.
+
+**Giới hạn:** không đạt 20 ns ở góc chậm nhất (thiếu 0,34–0,44 ns); mô hình timing macro chỉ có góc điển hình;
+GLS không có trễ; chưa thử sửa cây clock hay pipeline đường ghi (cần đổi RTL và chạy lại toàn bộ hồi quy).
+Script xuất báo cáo (`export.sh`, `drc_blackbox.sh`, `macro_paths.sh`, `tools/sta_summaries.py`) nay nhận tham số
+thiết kế; với mặc định chúng cho lại đúng từng byte các CSV của `p4_ll8`.
+
+### Việc tiếp theo
+Pha 6 (TRIAD-L): chạy cổng tính mới trước (tìm kiếm có mục tiêu, ghi vào mục 5 của bản khảo sát), rồi mới viết mã.
+
 ## 2026-11-28 — Pha 5 (TRIAD-M): ba bộ nhớ dùng chung lõi tự sửa, từ dự phòng gộp, K toàn chip (chưa P&R)
 
 Đặc tả: `docs/09_multi_memory.md`. Mức tuyên bố: kỹ thuật (mức 2); dùng chung bộ phân tích và dùng chung phần tử

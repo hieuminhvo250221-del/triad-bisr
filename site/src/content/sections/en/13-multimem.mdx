@@ -35,5 +35,26 @@ A pool of six spare words costs <Num k="multimem.area_three.pooled_r6" /> µm²,
 three independent wrappers with 4 + 2 + 2 spare words.
 
 Limits: all memories have the same word width; their sizes must fill a power-of-two
-address space; the memories are tested one after another and every user port is blocked meanwhile;
-the multi-memory system is simulated and synthesised, not placed and routed.
+address space; the memories are tested one after another and every user port is blocked meanwhile.
+
+**Layout.** The three-memory system went through the same LibreLane flow and settings as the
+single-memory design, on a <Num k="multimem.layout.die_w_mm" digits={2} /> × <Num k="multimem.layout.die_h_mm" digits={2} /> mm die. The 512-word macro sits at the top and the
+two 256-word macros at the bottom, mirrored so that the data pins of all three face the logic between
+them. Three runs were made.
+
+<MultiLayout />
+
+<DataTable id="mm-runs" />
+
+At the 20 ns clock of the single-memory layout, setup fails at the slowest corner only, on
+the write path from the address multiplexer through the 32-entry steering table of the 512-word memory
+into its macro. In the first run the release check of the asynchronous reset also fails at the slow
+corners, because the clock tree is deeper than the default input delay assumes; from the second run on
+the reset release is constrained to half a period after the clock edge, as a synchroniser on the
+falling edge provides. The third run relaxes the clock to <Num k="multimem.layout.clock_ns" /> ns and meets setup and hold in all
+nine corners; the smallest period that meets setup everywhere is <Num k="multimem.layout.period_min" digits={2} /> ns.
+
+<DataTable id="mm-signoff" />
+
+As for the single-memory layout, this is not a sign-off clean result: maximum-slew,
+fanout and capacitance violations remain, and the macro timing model exists for the typical corner only.

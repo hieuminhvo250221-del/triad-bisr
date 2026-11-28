@@ -112,6 +112,9 @@ bash tb/regress_multi.sh [chips]            # TRIAD-M cocotb tests (4 parallel s
 bash tb/mass_multi.sh                       # TRIAD-M Verilator regression against multimem.allocate_multi
 bash tb/mutation_multi.sh                   # 13 mutants of the TRIAD-M files, run in private copies of rtl/
 bash flow/yosys/synth_multi.sh              # TRIAD-M area sweep -> build/export/ppa/synth_multi.csv
+bash flow/librelane/run_multi.sh <tag>      # LibreLane run of triad_multi_top (flow/librelane/triad_multi_top/config.json); export with DESIGN=triad_multi_top EXPORT_DIR=... flow/librelane/export.sh <tag>
+bash tb/gls_multi.sh <tag>                  # functional gate-level simulation of a triad_multi_top run (RUN_DIR selects the run directory)
+# results/asic/CURRENT_MULTI selects the multi-memory run shown in paper and site (p5_m3)
 PYTHONPATH=model python model/analysis/multimem_yield.py --trials 10000 --out build/export/multimem/yield.csv   # pooled vs independent spare words (~5 h on 6 cores)
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)

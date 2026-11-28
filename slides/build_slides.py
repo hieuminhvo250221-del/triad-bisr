@@ -243,7 +243,7 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     ("Level 2 — engineering, measured", "accent"),
     "An open RTL-to-GDS implementation around a macro without spare cells; RTL regression against the model; "
     "comparison with autoMBIST on identical fault maps; reliability cost in FIT; test time and area. "
-    "The same core serving three memories with pooled spare words and one ECC budget (simulation and synthesis).",
+    "The same core serving three memories with pooled spare words and one ECC budget (simulated, placed and routed).",
     ("Level 3 — known ideas, used and not claimed", "accent"),
     "ECC for hard faults, a limit on that use, spare columns steered per partition, shared analysers, "
     "in-field repair.",
@@ -417,6 +417,43 @@ text(s, MARGIN, Inches(6.3), CONTENT_W, Inches(0.5),
 notes(s, "Any repair by independent wrappers is also a repair by the pool, so pooling cannot be worse; the table shows by "
       "how much. A word-line defect takes out four words of the 512-word macro and two of a 256-word macro, which is "
       "why the gain is largest with line defects.")
+
+# ============================ three-memory layout ============================
+s = new_slide("Three-memory layout", 0)
+LAYOUT_M = ROOT / "results" / "asic" / "p5_m3" / "layout.png"
+pic(s, LAYOUT_M, MARGIN, BODY_TOP, Inches(5.2), Inches(4.8))
+tx = MARGIN + Inches(5.45)
+def nz(v):
+    return v if v == "0" else (v, "warn")
+
+
+_mant = f"{N('ml.sg.ant.pins')} / {N('ml.sg.ant.nets')}"
+table(s, tx, BODY_TOP + Inches(0.02), [4.2, 1.7],
+      ["Check", "Result"],
+      [
+       ["Detailed-routing violations", nz(N("ml.sg.route"))],
+       ["LVS errors", nz(N("ml.sg.lvs"))],
+       ["Setup / hold slack, worst of 9 corners", f"{N('ml.ws.min')} / {N('ml.wh.min')} ns"],
+       ["Macro write / read setup slack, worst", f"{N('ml.macro.ws.min')} / {N('ml.macro.rs.min')} ns"],
+       ["DRC of final GDS (macros abstract)", nz(N("ml.sg.drc"))],
+       ["Antenna violations (pins / nets)", _mant if _mant == "0 / 0" else (_mant, "warn")],
+       ["Max slew, typical / slow corner (pins)", (f"{N('ml.slew.typ')} / {N('ml.slew.slow')}", "warn")],
+       [f"Max fanout (limit {N('fanout.limit')})", (N("ml.fanout"), "warn")],
+       ["Max capacitance, typical / slow corner", (f"{N('ml.cap.typ')} / {N('ml.cap.slow')}", "warn")],
+      ],
+      aligns=[L, R], row_h=Inches(0.37), size=13, head_size=12, mono_cols=(1,))
+text(s, tx, Inches(5.45), SW - MARGIN - tx, Inches(1.2),
+     [[("Not sign-off clean.", {"color": WARN, "bold": True, "size": 17})],
+      f"Three runs: setup failed by {N('ml.run1.viol')} / {N('ml.run2.viol')} ns at one corner at {N('clk.ns')} ns; "
+      f"closed at {N('ml.clk.ns')} ns ({N('ml.clk.mhz')} MHz). {N('ml.gls')} of {N('ml.gls')} gate-level cases "
+      "(no delays) match the model."],
+     size=12, color=MUTED, space_after=Pt(4))
+text(s, MARGIN, Inches(6.5), Inches(5.2), Inches(0.4),
+     [f"Routed layout, {N('ml.die.w')} × {N('ml.die.h')} mm die · {N('ml.clk.ns')} ns clock · 512-word macro at the top."],
+     size=12, color=MUTED)
+notes(s, "The three-memory system went through the same LibreLane flow as the single-memory design. At the "
+      f"{N('clk.ns')} ns clock setup failed at the slowest corner only, on the write path into the 512-word macro; "
+      f"the third run at {N('ml.clk.ns')} ns meets setup and hold in all nine corners.")
 
 # ============================ 11: evaluation setup ============================
 s = new_slide("Evaluation setup", 11)
@@ -635,7 +672,7 @@ lim = [
     "Upsets that flip two bits of one word enter only as a sensitivity parameter; the soft-error rate is from the literature, not measured.",
     "ECC-first baselines were built from published descriptions.",
     "Not sign-off clean: slew, fanout and capacitance violations remain; macro timing is typical-corner only.",
-    "TRIAD-M: one word width, power-of-two address space, sequential BIST, no layout.",
+    f"TRIAD-M: one word width, power-of-two address space, sequential BIST; its layout closes at {N('ml.clk.ns')} ns, not {N('clk.ns')} ns.",
 ]
 if HAS_WINDOW:
     lim.append(f"7-bit counters wrapped for 128-word partitions in the layout RTL ({N('w128.bad')} of {N('w128.maps')} maps); "

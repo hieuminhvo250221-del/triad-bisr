@@ -95,7 +95,7 @@ bound and the exact minimisation of ECC-reliant words under a word budget have n
 exact for this model, with spare columns steered per address partition from a table in the wrapper of
 an unmodified macro, taken through an open RTL-to-GDS flow in SkyWater 130\,nm with its sign-off
 status reported as it is; the same core serving three memories with pooled spare words and one
-budget (Section~\ref{sec:multi}), in simulation and synthesis.
+budget (Section~\ref{sec:multi}), simulated and taken through the same flow.
 \item \emph{Measurement} (Section~\ref{sec:eval}). A comparison on identical fault maps with exact
 two-dimensional repair, ECC-first schemes and the on-chip analysers of autoMBIST, with the reliability
 cost in FIT.
@@ -605,8 +605,53 @@ Memories, words & Independent & Pool, $R=2$ & Pool, $R=4$ \\
 The implementation has limits. All memories have the same word width, and their sizes must fill a
 power-of-two address space with every memory aligned to its size, because the core is reused
 unchanged. The memories are tested one after another, so the test time is the sum of theirs, and all
-user ports are blocked while it runs. The multi-memory system has been simulated and synthesised but
-not placed and routed.
+user ports are blocked while it runs.
+
+\emph{Layout.} The three-memory system was placed and routed with the flow and the settings of
+Section~\ref{sec:impl} on a die of \num{ml.die.w}$\times$\num{ml.die.h}\,mm
+(Fig.~\ref{fig:multilayout}): the 512-word macro at the top and the two 256-word macros at the
+bottom, mirrored so that the data pins of all three face the logic between them. The flow was run
+\num{ml.runs} times. At the \num{clk.ns}\,ns clock of the single-memory layout, setup failed in one of the nine
+corners, by \num{ml.run1.viol}\,ns and \num{ml.run2.viol}\,ns in the first two runs, on the write
+path from the address multiplexer through the 32-entry steering table of the 512-word memory into
+its macro. In the first run the removal check of the asynchronous reset also failed at the slow
+corners, by \num{ml.run1.rst}\,ns, because the clock tree is deeper than the default input delay
+assumes; from the second run on, the reset release is constrained to half a period after the clock
+edge, as a synchroniser on the falling edge provides. The third run relaxes the clock to
+\num{ml.clk.ns}\,ns (\num{ml.clk.mhz}\,MHz) and meets setup and hold in all nine corners
+(Table~\ref{tab:multisignoff}); the minimum period over the corners is \num{ml.period.min}\,ns. As
+in the single-memory layout, routing, LVS and antenna checks pass, the design-rule check passes with
+the macros abstracted, and maximum-slew, fanout and capacitance violations remain. On the routed
+netlist, \num{ml.gls} of \num{ml.gls} functional gate-level cases agree with the model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\columnwidth]{../results/asic/p5_m3/layout.png}
+\caption{Routed layout of the three-memory system, \num{ml.die.w}$\times$\num{ml.die.h}\,mm,
+\num{ml.clk.ns}\,ns clock. The 512-word macro is at the top.}
+\label{fig:multilayout}
+\end{figure}
+
+\begin{table}[t]
+\caption{Sign-off status of the routed three-memory system at \num{ml.clk.ns}\,ns}
+\label{tab:multisignoff}
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+Check & Result \\
+\midrule
+Detailed-routing violations & \num{ml.sg.route} \\
+LVS errors & \num{ml.sg.lvs} \\
+Worst setup / hold slack over nine corners & \num{ml.ws.min} / \num{ml.wh.min}\,ns \\
+Worst write / read setup slack at a macro & \num{ml.macro.ws.min} / \num{ml.macro.rs.min}\,ns \\
+Design-rule check of the final GDS, macros abstract & \num{ml.sg.drc} \\
+Antenna violations, pins / nets & \num{ml.sg.ant.pins} / \num{ml.sg.ant.nets} \\
+Maximum-slew violations, typical / slow corner & \num{ml.slew.typ} / \num{ml.slew.slow} pins \\
+Maximum-fanout violations (limit \num{fanout.limit}) & \num{ml.fanout} \\
+Maximum-capacitance violations, typical / slow corner & \num{ml.cap.typ} / \num{ml.cap.slow} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Limitations}
 There is no silicon, and the memory is small. Four of the six defect mixes take their percentages from

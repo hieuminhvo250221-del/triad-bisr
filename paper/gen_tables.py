@@ -397,6 +397,72 @@ def multimem(nums: dict[str, str], gates: str) -> None:
         nums[key] = m.group(1)
 
 
+def multilayout(nums: dict[str, str]) -> None:
+    """Place-and-route runs of the three-memory system: results/asic/<CURRENT_MULTI> and the run table."""
+    import json
+    tag = (RES / "asic" / "CURRENT_MULTI").read_text().strip()
+    adir = RES / "asic" / tag
+    for f in ("metrics.json", "config.json", "drc_blackbox.rpt", "timing_corners.csv", "macro_paths.csv",
+              "sta_checks_summary.csv", "sta_checks_corners.csv", "gls_functional.txt", "constraints.sdc"):
+        if not (adir / f).is_file():
+            sys.exit(f"gen_tables: missing results/asic/{tag}/{f}")
+    metrics = json.loads((adir / "metrics.json").read_text())
+    cfg = json.loads((adir / "config.json").read_text())
+    period = float(cfg["CLOCK_PERIOD"])
+    nums["ml.clk.ns"], nums["ml.clk.mhz"] = rd(period, 0), rd(1000 / period, 1)
+    da = cfg["DIE_AREA"]
+    nums["ml.die.w"], nums["ml.die.h"] = rd((da[2] - da[0]) / 1000, 2), rd((da[3] - da[1]) / 1000, 2)
+    nums["ml.die.mm2"] = rd(metrics["design__die__area"] / 1e6, 2)
+    nums["ml.macro.mm2"] = rd(metrics["design__instance__area__macros"] / 1e6, 2)
+    nums["ml.cells"] = thin(metrics["design__instance__count__stdcell"])
+    nums["ml.sg.route"], nums["ml.sg.lvs"] = str(metrics["route__drc_errors"]), str(metrics["design__lvs_error__count"])
+    nums["ml.sg.ant.pins"], nums["ml.sg.ant.nets"] = str(metrics["antenna__violating__pins"]), str(metrics["antenna__violating__nets"])
+    nums["ml.magic"] = thin(metrics["magic__drc_error__count"])
+    dm = re.search(r"total:\s*(\d+)", (adir / "drc_blackbox.rpt").read_text())
+    if not dm:
+        sys.exit(f"gen_tables: no total line in {tag}/drc_blackbox.rpt")
+    nums["ml.sg.drc"] = dm.group(1)
+    pw = sorted(adir.glob("sta_nom_tt_*/power.rpt"))
+    pm = re.search(r"^Total\s+(?:\S+\s+){3}(\S+)\s+\S+%\s*$", pw[0].read_text(), re.M) if pw else None
+    if not pm:
+        sys.exit(f"gen_tables: no Total row in the nom_tt power report of {tag}")
+    nums["ml.power.mw"] = rd(float(pm.group(1)) * 1000)
+
+    tc = read(adir / "timing_corners.csv")
+    mp = read(adir / "macro_paths.csv")
+    if len(tc) != 9 or {r["corner"] for r in tc} != {r["corner"] for r in mp} or len({r["macro"] for r in mp}) != 3:
+        sys.exit(f"gen_tables: {tag} needs nine corners and three macros in its timing files")
+    ws, wh = (min(float(r[k]) for r in tc) for k in ("setup_slack_ns", "hold_slack_ns"))
+    if ws < 0 or wh < 0 or any(float(r[k]) < 0 for r in mp for k in ("write_setup_ns", "read_setup_ns", "write_hold_ns", "read_hold_ns")):
+        sys.exit(f"gen_tables: {tag} has a timing violation; the paper says it has none")
+    nums["ml.ws.min"], nums["ml.wh.min"], nums["ml.period.min"] = rd(ws, 2), rd(wh, 2), rd(period - ws, 2)
+    nums["ml.macro.ws.min"] = rd(min(float(r["write_setup_ns"]) for r in mp), 2)
+    nums["ml.macro.rs.min"] = rd(min(float(r["read_setup_ns"]) for r in mp), 2)
+    summ = {r["check"]: r for r in read(adir / "sta_checks_summary.csv")}
+    slow = {r["corner"]: r for r in read(adir / "sta_checks_corners.csv")}["max_ss_100C_1v60"]
+    nums["ml.slew.typ"], nums["ml.slew.slow"] = thin(summ["max_slew"]["violations"]), thin(slow["max_slew"])
+    nums["ml.fanout"] = thin(summ["max_fanout"]["violations"])
+    nums["ml.cap.typ"], nums["ml.cap.slow"] = thin(summ["max_cap"]["violations"]), thin(slow["max_cap"])
+    nums["ml.diode.share"] = rd(100 * (int(slow["max_slew_diode_pins"]) + int(slow["max_slew_pins_with_diode"]))
+                                / int(slow["max_slew"]), 0)
+    g = re.search(r"^total: (\d+) of (\d+) PASS", (adir / "gls_functional.txt").read_text(), re.M)
+    if not g or g.group(1) != g.group(2):
+        sys.exit(f"gen_tables: {tag}/gls_functional.txt is not 'N of N PASS'")
+    nums["ml.gls"] = g.group(1)
+
+    runs = read(RES / "asic" / "librelane_multi_run_table.csv")
+    if runs[-1]["run_tag"] != tag or len(runs) != 3:
+        sys.exit("gen_tables: the paper describes three runs of which the last is CURRENT_MULTI")
+    first, second = runs[0], runs[1]
+    if not (first["clock_period_ns"] == second["clock_period_ns"] == "20" and float(first["setup_wns_max_ss_ns"]) < 0
+            and float(second["setup_wns_max_ss_ns"]) < 0 and float(first["hold_wns"]) < 0 <= float(second["hold_wns"])
+            and all(float(r[k]) >= 0 for r in (first, second) for k in ("setup_wns_nom_ss_ns", "setup_wns_min_ss_ns"))):
+        sys.exit("gen_tables: the first two multi-memory runs are not what the paper describes")
+    nums["ml.runs"] = str(len(runs))
+    nums["ml.run1.viol"], nums["ml.run2.viol"] = rd(-float(first["setup_wns_max_ss_ns"]), 2), rd(-float(second["setup_wns_max_ss_ns"]), 2)
+    nums["ml.run1.rst"] = rd(-float(first["hold_wns"]), 2)
+
+
 def main() -> None:
     nums: dict[str, str] = {}
     summary = read(RES / "protocol" / "protocol_summary.csv")
@@ -490,6 +556,7 @@ def main() -> None:
     nums["ver.mutants"] = m.group(1)
 
     multimem(nums, gates)
+    multilayout(nums)
     flags = extra(nums, "--allow-missing-bist-time" in sys.argv)
 
     lines = ["% Generated by paper/gen_tables.py from results/ -- do not edit.",

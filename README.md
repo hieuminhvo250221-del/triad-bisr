@@ -35,7 +35,7 @@ from files under `results/`.
 |---|---|
 | Golden model and exact solvers (Python) | `model/`; results in `results/protocol`, `results/automb`, `results/reliability` |
 | RTL (parameterised wrapper, 16 partitions in the layout configuration) | `rtl/`; regression in `results/verification` |
-| TRIAD-M: the same core serving three memories (512 + 256 + 256 words) with pooled spare words and one ECC budget; simulation and synthesis only | `rtl/triad_multi_top.v`, `docs/09_multi_memory.md` |
+| TRIAD-M: the same core serving three memories (512 + 256 + 256 words) with pooled spare words and one ECC budget; simulated, and placed and routed at 21 ns (`results/asic/p5_m3/`) | `rtl/triad_multi_top.v`, `docs/09_multi_memory.md` |
 | Simulation, mutation and gate-level tests | `tb/` |
 | Formal proofs (SymbiYosys) | `formal/` |
 | Lean 4 mechanisation | `lean/`; audit in `results/lean/axioms.txt` |

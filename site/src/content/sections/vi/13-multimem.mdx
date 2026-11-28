@@ -35,4 +35,24 @@ ba wrapper độc lập với 4 + 2 + 2 từ dự phòng.
 
 Giới hạn: mọi bộ nhớ cùng bề rộng từ; kích thước các bộ nhớ phải lấp đầy một không gian
 địa chỉ là luỹ thừa của 2; các bộ nhớ được kiểm tra lần lượt và mọi cổng người dùng bị khoá trong
-lúc đó; hệ nhiều bộ nhớ mới được mô phỏng và tổng hợp, chưa place-and-route.
+lúc đó.
+
+**Layout.** Hệ ba bộ nhớ đi qua cùng luồng LibreLane và cùng thiết lập với thiết kế một bộ nhớ, trên die
+<Num k="multimem.layout.die_w_mm" digits={2} /> × <Num k="multimem.layout.die_h_mm" digits={2} /> mm. Macro 512 từ nằm trên, hai macro 256 từ nằm dưới và được lật để chân dữ
+liệu của cả ba hướng vào vùng logic ở giữa. Có ba lần chạy.
+
+<MultiLayout />
+
+<DataTable id="mm-runs" />
+
+Ở clock 20 ns của layout một bộ nhớ, setup chỉ trượt ở góc chậm nhất, trên đường
+ghi từ bộ chọn địa chỉ qua bảng lái cột 32 mục của bộ nhớ 512 từ vào macro của nó. Ở lần chạy đầu, phép
+kiểm thời điểm nhả reset bất đồng bộ cũng trượt ở các góc chậm, vì cây clock sâu hơn mức mà độ trễ đầu
+vào mặc định giả định; từ lần chạy thứ hai, thời điểm nhả reset được ràng buộc ở nửa chu kỳ sau sườn
+clock, như một bộ đồng bộ reset chạy ở sườn xuống tạo ra. Lần chạy thứ ba nới clock lên <Num k="multimem.layout.clock_ns" /> ns và
+đạt setup, hold ở cả chín góc; chu kỳ nhỏ nhất đạt setup ở mọi góc là <Num k="multimem.layout.period_min" digits={2} /> ns.
+
+<DataTable id="mm-signoff" />
+
+Như layout một bộ nhớ, đây chưa phải kết quả sạch sign-off: vẫn còn vi phạm slew,
+fanout và điện dung tối đa, và mô hình timing của macro chỉ có ở góc điển hình.

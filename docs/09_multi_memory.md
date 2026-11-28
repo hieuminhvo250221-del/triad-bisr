@@ -60,4 +60,5 @@ Các cấu hình để đo diện tích theo số bộ nhớ: 256; 256+256; 512+
 2. **Gộp so với chia** (`model/analysis/multimem_yield.py`): tỉ lệ sửa theo số khuyết tật của cả chip, cùng bản đồ
    cho mọi phương án; khuyết tật rơi vào bộ nhớ theo xác suất tỉ lệ với kích thước.
 3. **Diện tích**: tổng hợp TRIAD-M với 1..4 bộ nhớ so với tổng các wrapper TRIAD-P độc lập.
-4. **P&R** với ba macro (sau khi các mục trên xong; số lần chạy có giới hạn).
+4. **P&R** với ba macro: 3 lần chạy LibreLane; ở 20 ns setup thiếu 0,34–0,44 ns tại một góc, ở 21 ns đạt cả 9
+   góc (`results/asic/p5_m3/`, bảng `results/asic/librelane_multi_run_table.csv`). Chưa sạch sign-off (slew, fanout, cap).

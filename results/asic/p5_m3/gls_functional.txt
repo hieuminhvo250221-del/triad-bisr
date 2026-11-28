@@ -1,0 +1,10 @@
+Functional gate-level simulation (no SDF) of the routed netlist of run p5_m3 (triad_multi_top, 512 + 256 + 256 words, R = 2, NBG = 6)
+Command: RUN_DIR=../flow/librelane/triad_multi_top/runs/p5_m3 bash tb/gls_multi.sh p5_m3   (Icarus 11, cocotb 1.9.2, sky130_fd_sc_hd models, fault-injectable macro models of tb/sram_fault_model.v)
+Each case injects stuck-at faults, runs BIST, compares pass/fail code, ECC-word count, spare-word count and the exported repair signature with multimem.allocate_multi / hwmodel.signature, then writes and reads every word of every memory through its own user port (same_local_address_in_two_memories: reads back one word per memory instead of the full sweep).
+
+case                                   result  simulated time (ns)  clock cycles (40 ns)  wall time (s)
+clean_chip                             PASS    14852960             371324                212.9
+both_pooled_spares_go_to_memory_1      PASS    23673080             591827                329.9
+one_fault_class_per_memory             PASS    23673080             591827                336.8
+same_local_address_in_two_memories     PASS    23591720             589793                327.7
+total: 4 of 4 PASS, wall time 1207 s (20 min 19 s)

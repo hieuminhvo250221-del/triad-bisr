@@ -84,10 +84,15 @@ def main() -> None:
         groups = ("WRITE_GROUP_MAX", "READ_GROUP_MAX", "WRITE_GROUP_MIN", "READ_GROUP_MIN")
         table: dict = {}
         corner = group = None
+        macro = ""
         for ln in mp.read_text(errors="replace").splitlines():
             m = re.match(r"CORNER=(\S+)", ln)
             if m:
                 corner = m.group(1)
+                continue
+            m = re.match(r"MACRO=(\S+)", ln)
+            if m:
+                macro = m.group(1)
                 continue
             m = re.match(r"=== (\S+) ===", ln)
             if m:
@@ -95,17 +100,24 @@ def main() -> None:
                 continue
             m = re.match(r"\s*(-?[0-9.]+)\s+slack \((MET|VIOLATED)\)", ln)
             if m and corner and group:
-                if (corner, group) in table:
-                    sys.exit(f"sta_summaries: two slack lines for {corner} {group}")
-                table[corner, group] = m.group(1)
-        cs = sorted({c for c, _ in table})
-        if any((c, g) not in table for c in cs for g in groups):
+                if (macro, corner, group) in table:
+                    sys.exit(f"sta_summaries: two slack lines for {macro} {corner} {group}")
+                table[macro, corner, group] = m.group(1)
+        macros = sorted({k for k, _, _ in table})
+        cs = sorted({c for _, c, _ in table})
+        if any((k, c, g) not in table for k in macros for c in cs for g in groups):
             sys.exit("sta_summaries: macro_path_groups.rpt lacks a group in some corner")
         with open(d / "macro_paths.csv", "w", newline="\n") as fh:
-            fh.write("corner,write_setup_ns,read_setup_ns,write_hold_ns,read_hold_ns\n")
-            for c in cs:
-                fh.write(c + "," + ",".join(table[c, g] for g in groups) + "\n")
-        print(f"wrote macro_paths.csv ({len(cs)} corners)")
+            if macros == [""]:
+                fh.write("corner,write_setup_ns,read_setup_ns,write_hold_ns,read_hold_ns\n")
+                for c in cs:
+                    fh.write(c + "," + ",".join(table["", c, g] for g in groups) + "\n")
+            else:   # several macros: one row per macro and corner
+                fh.write("macro,corner,write_setup_ns,read_setup_ns,write_hold_ns,read_hold_ns\n")
+                for k in macros:
+                    for c in cs:
+                        fh.write(k + "," + c + "," + ",".join(table[k, c, g] for g in groups) + "\n")
+        print(f"wrote macro_paths.csv ({len(macros)} macro(s), {len(cs)} corners)")
 
 
 if __name__ == "__main__":

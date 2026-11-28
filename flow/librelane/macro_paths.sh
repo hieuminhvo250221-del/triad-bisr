@@ -4,6 +4,9 @@
 # Reads the final netlist, SDC and per-RC SPEF of the run directory (RUN_DIR, default
 # $TRIAD_ROOT/build/*/runs/<tag> or flow/librelane/triad_bisr_top/runs/<tag>), the corner liberties of the
 # pinned PDK and the macro liberty (typical corner only, used in every corner as in the flow itself).
+# DESIGN (default triad_bisr_top), MACRO_CELLS (space separated instance names, default u_mem.g_real.u_sram) and
+# MACRO_LIBS (space separated liberty file names, default the 256-word macro) parameterise it; with more than
+# one cell the report has a "MACRO=<cell>" line before the groups of each macro.
 # Writes build/export_p4/asic/<tag>/macro_path_groups.rpt (override: EXPORT_DIR) and then runs
 # tools/sta_summaries.py there, which derives macro_paths.csv.
 set -euo pipefail
@@ -12,14 +15,16 @@ root="${TRIAD_ROOT:-$HOME/work/triad_bisr}"
 cd "$root"
 run="${RUN_DIR:-}"
 if [ -z "$run" ]; then
-  for c in build/*/runs/"$tag" flow/librelane/triad_bisr_top/runs/"$tag"; do
+  for c in build/*/runs/"$tag" "flow/librelane/${DESIGN:-triad_bisr_top}/runs/$tag"; do
     [ -d "$c" ] && { run="$c"; break; }
   done
 fi
 [ -d "$run" ] || { echo "macro_paths: no run directory for $tag (set RUN_DIR)" >&2; exit 1; }
 pdk="${PDK_LIBRELANE:-$(ls -d "$HOME"/work/eda-tools/pdk-librelane/ciel/sky130/versions/*/sky130A 2>/dev/null | head -1)}"
 [ -d "$pdk" ] || { echo "macro_paths: PDK root not found (set PDK_LIBRELANE)" >&2; exit 1; }
-export RUN_DIR="$run" PDK_LIBRELANE="$pdk"
+export RUN_DIR="$run" PDK_LIBRELANE="$pdk" DESIGN="${DESIGN:-triad_bisr_top}"
+export MACRO_CELLS="${MACRO_CELLS:-u_mem.g_real.u_sram}"
+export MACRO_LIBS="${MACRO_LIBS:-sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib}"
 out="${EXPORT_DIR:-build/export_p4/asic/$tag}"
 [ -d "$out" ] || { echo "macro_paths: $out does not exist; run flow/librelane/export.sh first" >&2; exit 1; }
 
@@ -32,22 +37,26 @@ set pv $env(PDK_LIBRELANE)
 regexp {^(min|nom|max)_(.*)$} $corner -> rc pvt
 set libmap {ss_100C_1v60 sky130_fd_sc_hd__ss_100C_1v60.lib tt_025C_1v80 sky130_fd_sc_hd__tt_025C_1v80.lib ff_n40C_1v95 sky130_fd_sc_hd__ff_n40C_1v95.lib}
 read_liberty "$pv/libs.ref/sky130_fd_sc_hd/lib/[dict get $libmap $pvt]"
-read_liberty "$pv/libs.ref/sky130_sram_macros/lib/sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib"
-read_verilog "$run/final/nl/triad_bisr_top.nl.v"
-link_design triad_bisr_top
-read_sdc "$run/final/sdc/triad_bisr_top.sdc"
-read_spef "$run/57-openroad-rcx/$rc/triad_bisr_top.$rc.spef"
+foreach l $env(MACRO_LIBS) { read_liberty "$pv/libs.ref/sky130_sram_macros/lib/$l" }
+set top $env(DESIGN)
+read_verilog "$run/final/nl/$top.nl.v"
+link_design $top
+read_sdc "$run/final/sdc/$top.sdc"
+read_spef [lindex [glob "$run/*-openroad-rcx/$rc/$top.$rc.spef"] 0]
 puts "CORNER=$corner"
-set ins [get_pins -of_objects [get_cells u_mem.g_real.u_sram] -filter {direction == input}]
-set outs [get_pins u_mem.g_real.u_sram/dout0*]
-puts "=== WRITE_GROUP_MAX ==="
-report_checks -path_delay max -to $ins
-puts "=== READ_GROUP_MAX ==="
-report_checks -path_delay max -from $outs
-puts "=== WRITE_GROUP_MIN ==="
-report_checks -path_delay min -to $ins
-puts "=== READ_GROUP_MIN ==="
-report_checks -path_delay min -from $outs
+foreach cell $env(MACRO_CELLS) {
+    if { [llength $env(MACRO_CELLS)] > 1 } { puts "MACRO=$cell" }
+    set ins [get_pins -of_objects [get_cells $cell] -filter {direction == input}]
+    set outs [get_pins $cell/dout0*]
+    puts "=== WRITE_GROUP_MAX ==="
+    report_checks -path_delay max -to $ins
+    puts "=== READ_GROUP_MAX ==="
+    report_checks -path_delay max -from $outs
+    puts "=== WRITE_GROUP_MIN ==="
+    report_checks -path_delay min -to $ins
+    puts "=== READ_GROUP_MIN ==="
+    report_checks -path_delay min -from $outs
+}
 __TCL_END__
 
 rpt="$out/macro_path_groups.rpt"
