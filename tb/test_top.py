@@ -6,7 +6,7 @@ import cocotb
 from cocotb.triggers import FallingEdge, RisingEdge, with_timeout
 
 from triad.defects import MIXES, Geometry, sample
-from triad.hwmodel import HwConfig, allocate, check, effective, from_signature
+from triad.hwmodel import HwConfig, allocate, check, effective, from_signature, signature
 
 AW = int(os.environ.get("TB_AW", "8"))
 DW = int(os.environ.get("TB_DW", "24"))
@@ -169,6 +169,29 @@ async def signature_roundtrip(dut):
 
     await import_signature(dut, bits)            # re-import without re-running BIST
     assert repair_state(dut) == (ref.steer, ref.spare_words)
+    ecc_words = {w for w, m in raw.items() if w not in ref.spare_words
+                 and effective(m, ref.steer[w // CFG.win], CFG.code_bits)}
+    assert await user_check(dut, rng, ecc_words) == 0
+
+
+@cocotb.test()
+async def signature_order(dut):
+    """Several spare words: the exported signature must equal hwmodel.signature bit for bit, i.e. the
+    spare words sit in allocation order (partitions last to first; inside a window conflict words
+    ascending, then single-fault words ascending)."""
+    if R < 3:
+        return
+    rng = random.Random(15)
+    raw = {5: CMASK, 2: 1 << 7, 3: 1 << 9, 4: 1 << 11, 200: CMASK}
+    ref = allocate(raw, CFG, 0)
+    assert ref.repairable and len(ref.spare_words) >= 3, ref
+    win = {w for w in ref.spare_words if w // CFG.win == 0}
+    assert 5 in win and win & {2, 3, 4}, ref.spare_words      # a conflict word and a single-fault word of one window
+    got = await bist(dut, raw, 0, rng)
+    assert got["passed"] == 1, (got, ref)
+    assert repair_state(dut) == (ref.steer, ref.spare_words)
+    bits = await export_signature(dut)
+    assert bits == signature(ref, CFG), (hex(bits), hex(signature(ref, CFG)))
     ecc_words = {w for w, m in raw.items() if w not in ref.spare_words
                  and effective(m, ref.steer[w // CFG.win], CFG.code_bits)}
     assert await user_check(dut, rng, ecc_words) == 0

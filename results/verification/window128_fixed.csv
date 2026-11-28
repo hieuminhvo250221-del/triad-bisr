@@ -1,0 +1,2 @@
+rtl,config,aw,dw,pbits,R,nbg,seed,maps,clean_cycles,mismatches,faulty_repairable,rep_min_cycles,rep_max_cycles,unrepairable,unrep_min_cycles,unrep_max_cycles
+current,a8d24p1r2n6,8,24,1,2,6,20261127,200,78742,0,65,120104,120104,124,40340,40340

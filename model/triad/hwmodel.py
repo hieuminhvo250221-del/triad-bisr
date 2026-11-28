@@ -47,6 +47,7 @@ class HwResult:
     ecc_words: int
     steer: tuple[tuple[Optional[int], Optional[int]], ...]  # per partition (c0, c1)
     spare_words: frozenset[int]
+    spare_order: tuple[int, ...] = ()  # spare words in the order the hardware allocates them
 
 
 def effective(mask: int, opt: tuple[Optional[int], Optional[int]], code_bits: int) -> int:
@@ -115,7 +116,7 @@ def allocate(raw: dict[int, int], cfg: HwConfig, budget: int) -> HwResult:
     if best[cfg.rows] > budget:
         return HwResult(False, best[cfg.rows], empty, frozenset())
     steer: list = [None] * cfg.parts
-    spare: set[int] = set()
+    spare: list[int] = []
     r = cfg.rows
     for p in range(cfg.parts - 1, -1, -1):  # pass 2: allocate
         q = choice[p][r]
@@ -123,8 +124,8 @@ def allocate(raw: dict[int, int], cfg: HwConfig, budget: int) -> HwResult:
         _, best_opt = analyse_window(windows[p], cfg)
         steer[p] = best_opt[q]
         multi, single = classify(windows[p], steer[p], cfg.code_bits)
-        spare.update(multi + single[:q - len(multi)])
-    return HwResult(True, best[cfg.rows], tuple(steer), frozenset(spare))
+        spare += multi + single[:q - len(multi)]  # conflict words first, each group in ascending order
+    return HwResult(True, best[cfg.rows], tuple(steer), frozenset(spare), tuple(spare))
 
 
 def signature(alloc: HwResult, cfg: HwConfig) -> int:
@@ -133,8 +134,10 @@ def signature(alloc: HwResult, cfg: HwConfig) -> int:
     S = {sw_addr, sw_valid, sel1_flat, sel0_flat}, length 2*SELW*P + (AW+1)*R bits:
     S[SELW*p +: SELW] = sel0 entry of partition p, S[SELW*P + SELW*p +: SELW] = sel1 of p (an
     invalid entry packs as 0), S[2*SELW*P + i] = sw_valid[i],
-    S[2*SELW*P + R + AW*i +: AW] = address of spare word i (spare words in ascending address
-    order for packing).  Bit L-1 leaves the chain first.
+    S[2*SELW*P + R + AW*i +: AW] = address of spare word i.  Spare word i is the i-th word the
+    hardware allocates (`spare_order`: partitions from the last to the first, conflict words before
+    single-fault words); a result without `spare_order` is packed in ascending address order.
+    Bit L-1 leaves the chain first.
     """
     sw, aw = cfg.selw, cfg.aw
     sel0_flat = sel1_flat = 0
@@ -143,7 +146,7 @@ def signature(alloc: HwResult, cfg: HwConfig) -> int:
             sel0_flat |= (1 << (sw - 1) | c0) << sw * p
         if c1 is not None:
             sel1_flat |= (1 << (sw - 1) | c1) << sw * p
-    words = sorted(alloc.spare_words)[: cfg.rows]
+    words = list(alloc.spare_order or sorted(alloc.spare_words))[: cfg.rows]
     valid = sum(1 << i for i in range(len(words)))
     addr = sum(w << aw * i for i, w in enumerate(words))
     return (addr << (2 * sw * cfg.parts + cfg.rows)) | (valid << 2 * sw * cfg.parts) | \

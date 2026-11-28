@@ -35,6 +35,7 @@ from files under `results/`.
 |---|---|
 | Golden model and exact solvers (Python) | `model/`; results in `results/protocol`, `results/automb`, `results/reliability` |
 | RTL (parameterised wrapper, 16 partitions in the layout configuration) | `rtl/`; regression in `results/verification` |
+| TRIAD-M: the same core serving three memories (512 + 256 + 256 words) with pooled spare words and one ECC budget; simulation and synthesis only | `rtl/triad_multi_top.v`, `docs/09_multi_memory.md` |
 | Simulation, mutation and gate-level tests | `tb/` |
 | Formal proofs (SymbiYosys) | `formal/` |
 | Lean 4 mechanisation | `lean/`; audit in `results/lean/axioms.txt` |
@@ -47,7 +48,7 @@ from files under `results/`.
 
 - The layout is not sign-off clean: maximum-slew, fanout and capacitance violations remain open.
 - There is no silicon; every result is simulation, static analysis or layout.
-- The analyser counts the words of a partition in 7-bit counters, so a partition may hold at most 64 words.
+- In the RTL of the layout run the analyser counted the words of a partition in 7-bit counters, which wrap for 128-word partitions (7 of 201 simulated maps); the counters are now as wide as the partition needs (0 mismatches on the same maps).
 - The macro's timing model is typical-corner only and is used in every corner.
 - The Lean statements are tied to the Python model and the RTL by tests only, and the proofs have not been
   reviewed by a second person.

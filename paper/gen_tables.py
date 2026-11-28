@@ -314,6 +314,10 @@ def extra(nums: dict[str, str], allow_missing_bist: bool) -> dict:
         if len(wr) != 1 or wr[0]["config"] != "a8d24p1r2n6" or int(wr[0]["mismatches"]) <= 0:
             sys.exit("gen_tables: window128_check.csv must hold one a8d24p1r2n6 row with mismatches > 0")
         nums["w128.bad"], nums["w128.maps"] = str(int(wr[0]["mismatches"])), str(int(wr[0]["maps"]) + 1)
+        wf = read(RES / "verification" / "window128_fixed.csv")   # the same maps after the counters were widened
+        if len(wf) != 1 or any(wf[0][k] != wr[0][k] for k in ("config", "seed", "maps")) or int(wf[0]["mismatches"]):
+            sys.exit("gen_tables: window128_fixed.csv must hold the same run as window128_check.csv with 0 mismatches")
+        nums["w128.fixed"] = wf[0]["mismatches"]
     elif not allow_missing_bist:
         sys.exit("gen_tables: missing results/verification/window128_check.csv (use --allow-missing-bist-time to build without it)")
     pipe = [
@@ -327,6 +331,70 @@ def extra(nums: dict[str, str], allow_missing_bist: bool) -> dict:
     ]
     (OUT / "pipeline_rows.tex").write_text("\n".join(pipe) + "\n", encoding="utf-8", newline="\n")
     return {"bist": bt.is_file(), "window": wc_path.is_file()}
+
+
+def multimem(nums: dict[str, str], gates: str) -> None:
+    """TRIAD-M: pooled against independent repair (results/multimem), area (results/ppa/synth_multi.csv)
+    and the RTL regression (results/verification/rtl_mass_multi.csv)."""
+    mm = read(RES / "multimem" / "yield.csv")
+    if {r["trials"] for r in mm} != {"10000"} or {r["words"] for r in mm} != {"512+256+256"}:
+        sys.exit("gen_tables: results/multimem/yield.csv is not the 10 000-map run on 512+256+256 words")
+    rate: dict[tuple[str, str], dict[int, float]] = {}
+    for r in mm:
+        sid = ("p" + r["R"] if r["scheme"] == "pooled" else "s" + r["R"].replace("+", "")) + "k" + r["ecc_budget"]
+        rate.setdefault((r["mix"], sid), {})[int(r["defects"])] = int(r["repaired"]) / int(r["trials"])
+    for (mix, sid), curve in rate.items():
+        v = n90_interp(curve)
+        nums[f"mm.{MIX[mix]}.{sid}"] = rd(v) if v is not None else f"$>${max(curve)}"
+    for mix in MIX:   # the text says a pool of six beats independent wrappers with 4+2+2 words in every row
+        for k in ("k0", "k8"):
+            pool, split = (n90_interp(rate[(mix, sid + k)]) for sid in ("p6", "s422"))
+            if split is None or (pool is not None and pool <= split):
+                sys.exit(f"gen_tables: pool of 6 does not beat 4+2+2 for {mix} {k}; change the text of the paper")
+    cols = ("s222k0", "s422k0", "p6k0", "p8k0", "s422k8", "p6k8", "p8k8")
+    (OUT / "multimem_rows.tex").write_text("\n".join(
+        f"{MIX_LABEL[mix]} & " + " & ".join(nums[f"mm.{MIX[mix]}.{c}"] for c in cols) + " \\\\"
+        for mix in ("oehler_d1", "oehler_d2", "oehler_d3", "date06", "date06_logic", "mixed")) + "\n",
+        encoding="utf-8", newline="\n")
+
+    total = {r["config"]: int(r["area_um2"]) for r in read(RES / "ppa" / "synth_multi.csv") if r["module"] == "TOTAL"}
+
+    def area(*cfgs: str) -> int:
+        missing = [c for c in cfgs if c not in total]
+        if missing:
+            sys.exit(f"gen_tables: results/ppa/synth_multi.csv has no TOTAL row for {missing}")
+        return sum(total[c] for c in cfgs)
+
+    for c, a in total.items():
+        nums["mma." + c.replace("_", ".")] = thin(a)
+    one, big = "single_aw8_p4_r2", "single_aw9_p5_r"
+    ind222, ind422 = area(big + "2", one, one), area(big + "4", one, one)
+    nums["mma.ind222"], nums["mma.ind422"] = thin(ind222), thin(ind422)
+    for r_ in (2, 4, 6):
+        a = area(f"multi_512_256_256_r{r_}")
+        nums[f"mma.pct222.r{r_}"], nums[f"mma.pct422.r{r_}"] = rd(100 * a / ind222, 0), rd(100 * a / ind422, 0)
+    nums["mma.per256"] = thin(round((area("multi_256_256_256_256_r2") - area("multi_256_r2")) / 3))
+    rows = []
+    for label, stem, parts in (("256", "multi_256", [one]), ("256 + 256", "multi_256_256", [one] * 2),
+                               ("512 + 256 + 256", "multi_512_256_256", [big + "2", one, one]),
+                               ("4 $\\times$ 256", "multi_256_256_256_256", [one] * 4)):
+        ind = area(*parts)
+        rows.append(f"{label} & {thin(ind)} & " + " & ".join(
+            f"{thin(area(f'{stem}_r{r_}'))} ({rd(100 * area(f'{stem}_r{r_}') / ind, 0)}\\,\\%)" for r_ in (2, 4)) + " \\\\")
+    (OUT / "mmarea_rows.tex").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+
+    mass = read(RES / "verification" / "rtl_mass_multi.csv")
+    if any(int(r["mismatches"]) or r["sim_maps"] != r["maps"] for r in mass):
+        sys.exit("gen_tables: rtl_mass_multi.csv reports mismatches")
+    nums["mm.mass.maps"] = thin(sum(int(r["maps"]) for r in mass))
+    nums["mm.mass.three"] = thin(sum(int(r["maps"]) for r in mass if r["memories"] == "512+256+256"))
+    nums["mm.mass.cfgs"] = str(len(mass))
+    for gid, key, pat in (("multi_mutation", "mm.mutants", r"(\d+) of (\d+)"),
+                          ("multi_system", "mm.directed", r"(\d+) of (\d+) directed")):
+        m = re.search(rf'id: {gid},.*?result: "{pat}', gates)
+        if not m or m.group(1) != m.group(2):
+            sys.exit(f"gen_tables: gate {gid} is not 'N of N' in results/verification/summary.yaml")
+        nums[key] = m.group(1)
 
 
 def main() -> None:
@@ -421,6 +489,7 @@ def main() -> None:
         sys.exit("gen_tables: mutation gate is not 'N of N' in results/verification/summary.yaml")
     nums["ver.mutants"] = m.group(1)
 
+    multimem(nums, gates)
     flags = extra(nums, "--allow-missing-bist-time" in sys.argv)
 
     lines = ["% Generated by paper/gen_tables.py from results/ -- do not edit.",

@@ -94,7 +94,8 @@ bound and the exact minimisation of ECC-reliant words under a word budget have n
 \item \emph{Engineering} (Sections~\ref{sec:arch} and~\ref{sec:impl}). An on-chip allocator that is
 exact for this model, with spare columns steered per address partition from a table in the wrapper of
 an unmodified macro, taken through an open RTL-to-GDS flow in SkyWater 130\,nm with its sign-off
-status reported as it is.
+status reported as it is; the same core serving three memories with pooled spare words and one
+budget (Section~\ref{sec:multi}), in simulation and synthesis.
 \item \emph{Measurement} (Section~\ref{sec:eval}). A comparison on identical fault maps with exact
 two-dimensional repair, ECC-first schemes and the on-chip analysers of autoMBIST, with the reliability
 cost in FIT.
@@ -525,6 +526,88 @@ Corner & Setup & Hold & \multicolumn{3}{c}{Through the macro} \\
 \end{tabular}
 \end{table}
 
+\section{Several Memories Behind One Analyser}\label{sec:multi}
+Serving several memories with one analyser and sharing spare elements among memories are both
+established \cite{tseng2010rebisr,kang2016,jeong2010global,boynapalli2016patent,amirkhanyan2017}; we
+claim neither. What the model of Section~\ref{sec:theory} adds is the allocation. The analyser works
+on windows of 16 words, and the dynamic programme of Proposition~\ref{prop:dp} distributes the spare
+words and the budget over windows whichever memory they belong to. We place three memories of 512, 256
+and 256 words (the $32\times512$ and $32\times256$ OpenRAM macros, 24 data bits each) in a virtual
+address space of 1024 words. The test and analysis core of Section~\ref{sec:arch} is instantiated
+unchanged on that space, where it sees 64 windows. Each memory keeps its own encoder, decoder,
+steering table and user port; the spare words move to a pool whose entries carry the virtual address,
+so that each of them belongs to one memory. The allocation is therefore the exact one of
+Section~\ref{sec:theory} with the spare words and the budget $K$ shared by the whole chip, and the
+golden model is the single-memory model applied to the virtual memory.
+
+\emph{Verification.} The RTL agrees with that model on \num{mm.mass.maps} random chips in
+\num{mm.mass.cfgs} configurations, \num{mm.mass.three} of them with the three memories above, with
+faults on all 32 physical bits; the comparison is the one of Section~\ref{sec:impl}, followed by a
+write and read sweep through every user port. With a single memory the system reproduces the wrapper
+of Section~\ref{sec:arch} cycle for cycle. \num{mm.directed} directed cases pass, among them both pool
+words given to one memory, a budget met only across memories, the same local address faulty in two
+memories, and simultaneous traffic on the three ports; \num{mm.mutants} of \num{mm.mutants} bugs
+seeded in the new modules are detected.
+
+\emph{Repair rate.} Table~\ref{tab:multi} compares the pool with one independent wrapper per memory,
+each with its own spare words and its own share of the budget, on the same \num{trials} defect maps
+per point; a defect falls into a memory with a probability proportional to its size. A repair by
+independent wrappers is also a repair by the pool with the summed resources, so pooling can only help,
+and the table measures by how much. With line defects the gain is large, because a word-line defect
+removes four words of the 512-word macro and two of a 256-word macro: under \"Ohler d2 and $K=0$,
+independent wrappers with $2+2+2$ spare words tolerate \num{mm.db.s222k0} defects at a 90\,\% repair
+rate and with $4+2+2$ words \num{mm.db.s422k0}, whereas a pool of six words tolerates
+\num{mm.db.p6k0} and a pool of eight \num{mm.db.p8k0}. Without line defects (DATE'06, matrix) the
+same eight words give \num{mm.dl.s422k0} defects when split and \num{mm.dl.p8k0} when pooled.
+
+\begin{table}[t]
+\caption{Defects per chip tolerated at a 90\,\% repair rate, three memories of $512+256+256$ words,
+two spare columns per memory; independent wrappers against a pool of spare words}
+\label{tab:multi}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{$K=0$} & \multicolumn{3}{c}{$K=8$ ($4+2+2$ if split)} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Spare words & $2{+}2{+}2$ & $4{+}2{+}2$ & pool 6 & pool 8 & $4{+}2{+}2$ & pool 6 & pool 8 \\
+\midrule
+\rawinput{gen/multimem_rows.tex}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Area.} Table~\ref{tab:multiarea} gives the standard-cell area after synthesis, memories
+excluded. For the three memories a pool of two words costs \num{mma.multi.512.256.256.r2}\,\textmu
+m$^2$, \num{mma.pct222.r2}\,\% of three independent wrappers with two spare words each
+(\num{mma.ind222}\,\textmu m$^2$). A pool of six words, which tolerates more defects than independent
+wrappers with $4+2+2$ words in every row of Table~\ref{tab:multi}, costs
+\num{mma.multi.512.256.256.r6}\,\textmu m$^2$, \num{mma.pct422.r6}\,\% of those wrappers
+(\num{mma.ind422}\,\textmu m$^2$). A further 256-word memory adds about \num{mma.per256}\,\textmu
+m$^2$ for its datapath, its steering table and its rows of the dynamic programme, against
+\num{area.total}\,\textmu m$^2$ for a wrapper of its own.
+
+\begin{table}[t]
+\caption{Standard-cell area after synthesis (\textmu m$^2$, memories excluded): one independent
+wrapper per memory with two spare words each, and the shared core with a pool of $R$ words}
+\label{tab:multiarea}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Memories, words & Independent & Pool, $R=2$ & Pool, $R=4$ \\
+\midrule
+\rawinput{gen/mmarea_rows.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The implementation has limits. All memories have the same word width, and their sizes must fill a
+power-of-two address space with every memory aligned to its size, because the core is reused
+unchanged. The memories are tested one after another, so the test time is the sum of theirs, and all
+user ports are blocked while it runs. The multi-memory system has been simulated and synthesised but
+not placed and routed.
+
 \section{Limitations}
 There is no silicon, and the memory is small. Four of the six defect mixes take their percentages from
 the literature, but the length of a line fault and the shape of a cluster are our assumptions, which is
@@ -532,8 +615,8 @@ why results are given per mix. The soft-error rate is taken from the literature,
 macro, and upsets that flip two bits of one word enter only as a sensitivity parameter. Spares are
 fault-free in the Monte Carlo study, although the hardware handles faulty spare columns. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
-abstracts only. The analyser counts the conflict and single-fault words of a partition in 7-bit counters, so a partition may hold at most 64 words; the layout and every regression use such partitions.
-\ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by the analyser although unrepairable and were rejected only by the final verification pass.\fi{}
+abstracts only. In the RTL of the layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
+\ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by that analyser although unrepairable and were rejected only by the final verification pass. The counters are now as wide as the partition needs; the same maps give \num{w128.fixed} mismatches, and the synthesis reports of the configurations with smaller partitions are unchanged.\fi{}
 The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
 
 \section{Conclusion}

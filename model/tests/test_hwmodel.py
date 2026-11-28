@@ -114,3 +114,18 @@ def test_signature_round_trip():
         value = signature(HwResult(True, 0, steer, words), cfg)
         assert value.bit_length() <= 2 * cfg.selw * cfg.parts + (cfg.aw + 1) * cfg.rows
         assert from_signature(value, cfg) == (steer, words)
+
+
+def test_signature_packs_spare_words_in_allocation_order():
+    cfg = HwConfig(rows=4)
+    wide = (1 << 30) - 1
+    # window 0: conflict word 5 and single faults in three columns (two steered, word 4 left); window 12: word 200
+    raw = {5: wide, 2: 1 << 7, 3: 1 << 9, 4: 1 << 11, 200: wide}
+    res = allocate(raw, cfg, 0)
+    assert res.repairable and res.steer[0] == (7, 9)
+    assert res.spare_order == (200, 5, 4) and res.spare_words == frozenset(res.spare_order)
+    value = signature(res, cfg)
+    base = 2 * cfg.selw * cfg.parts
+    assert value >> base & 0b1111 == 0b0111
+    assert [value >> (base + cfg.rows + cfg.aw * i) & 255 for i in range(3)] == [200, 5, 4]
+    assert from_signature(value, cfg) == (res.steer, res.spare_words)

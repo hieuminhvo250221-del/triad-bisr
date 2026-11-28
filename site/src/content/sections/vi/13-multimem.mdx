@@ -1,0 +1,38 @@
+---
+title: "Nhiều bộ nhớ, một bộ phân tích"
+kicker: "TRIAD-M"
+order: 13
+id: multimem
+---
+Dùng chung một bộ phân tích cho nhiều bộ nhớ và dùng chung phần tử dự phòng giữa các bộ nhớ đều là
+kỹ thuật đã có; đề tài không nhận hai điều này là mới. Phần kế thừa từ đề tài là phép phân bổ chính
+xác: lõi phân tích theo cửa sổ 16 từ, và quy hoạch động của nó chia từ dự phòng cùng ngân sách ECC
+giữa các cửa sổ, bất kể cửa sổ thuộc bộ nhớ nào.
+
+Ba bộ nhớ 512, 256 và 256 từ (24 bit dữ liệu, macro sky130 32×512 và 32×256) được xếp vào một không
+gian địa chỉ ảo 1024 từ. Lõi tự kiểm tra và phân tích của thiết kế một bộ nhớ được dùng lại nguyên
+văn và thấy 64 cửa sổ. Mỗi bộ nhớ giữ bộ mã hoá, giải mã ECC, bảng lái cột và cổng người dùng riêng;
+các từ dự phòng nằm chung một chỗ, mỗi từ mang địa chỉ ảo của từ mà nó thay thế.
+
+<DataTable id="mm-mass" />
+
+RTL được so với mô hình vàng trên các chip ngẫu nhiên có lỗi ở cả 32 bit vật lý, sau đó ghi
+và đọc lại mọi từ qua từng cổng người dùng. Với một bộ nhớ, hệ thống cho đúng kết quả của wrapper
+một bộ nhớ theo từng chu kỳ.
+
+<DataTable id="mm-n90" />
+
+"Độc lập" nghĩa là mỗi bộ nhớ một wrapper với từ dự phòng riêng và phần ngân sách riêng.
+Mọi cách sửa của các wrapper độc lập cũng là một cách sửa của hệ gộp, nên gộp không thể kém hơn;
+bảng cho biết hơn bao nhiêu. Lợi ích lớn nhất khi có lỗi đường, vì một lỗi word-line làm hỏng bốn
+từ của macro 512 từ và hai từ của macro 256 từ.
+
+<DataTable id="mm-area" />
+
+Một bể sáu từ dự phòng tốn <Num k="multimem.area_three.pooled_r6" /> µm², tức
+<Num k="multimem.area_three.pct_r6_of_422" /> % của <Num k="multimem.area_three.independent_422" /> µm² cho
+ba wrapper độc lập với 4 + 2 + 2 từ dự phòng.
+
+Giới hạn: mọi bộ nhớ cùng bề rộng từ; kích thước các bộ nhớ phải lấp đầy một không gian
+địa chỉ là luỹ thừa của 2; các bộ nhớ được kiểm tra lần lượt và mọi cổng người dùng bị khoá trong
+lúc đó; hệ nhiều bộ nhớ mới được mô phỏng và tổng hợp, chưa place-and-route.

@@ -1,0 +1,39 @@
+---
+title: "Several memories, one analyser"
+kicker: "TRIAD-M"
+order: 13
+id: multimem
+---
+Sharing one analyser among several memories and sharing spare elements among memories are both
+established techniques; neither is claimed here. What carries over from this work is the exact
+allocation: the core analyses windows of 16 words, and its dynamic programme distributes the spare
+words and the ECC budget over windows, whichever memory they belong to.
+
+Three memories of 512, 256 and 256 words (24 data bits, the sky130 32×512 and 32×256 macros) are
+placed in a virtual address space of 1024 words. The self-test and analysis core of the
+single-memory design is reused unchanged and sees 64 windows. Each memory keeps its own ECC encoder
+and decoder, steering table and user port; the spare words sit in one pool and each carries the
+virtual address of the word it replaces.
+
+<DataTable id="mm-mass" />
+
+The RTL is compared with the golden model on random chips with faults on all 32 physical
+bits, followed by a write and read sweep through every user port. With a single memory the system
+reproduces the single-memory wrapper cycle for cycle.
+
+<DataTable id="mm-n90" />
+
+"Independent" means one wrapper per memory with its own spare words and its own share of
+the budget. Any repair by independent wrappers is also a repair by the pool, so pooling cannot be
+worse; the table shows by how much. The gain is largest with line defects, because a word-line
+defect takes out four words of the 512-word macro and two of a 256-word macro.
+
+<DataTable id="mm-area" />
+
+A pool of six spare words costs <Num k="multimem.area_three.pooled_r6" /> µm², that is
+<Num k="multimem.area_three.pct_r6_of_422" /> % of the <Num k="multimem.area_three.independent_422" /> µm² of
+three independent wrappers with 4 + 2 + 2 spare words.
+
+Limits: all memories have the same word width; their sizes must fill a power-of-two
+address space; the memories are tested one after another and every user port is blocked meanwhile;
+the multi-memory system is simulated and synthesised, not placed and routed.

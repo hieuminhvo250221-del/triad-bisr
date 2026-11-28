@@ -75,6 +75,7 @@ module alloc_enum #(
     output wire               c_single
 );
     localparam WIN = 1 << WBITS;
+    localparam CNTW = (WBITS < 7) ? 7 : WBITS + 1;   // width of the word counts (a full window must not wrap)
     localparam [IW-1:0] CLAST = CW[IW-1:0];   // last option index: column CW-1
     reg [PW*WIN-1:0] bm;
 
@@ -114,36 +115,36 @@ module alloc_enum #(
     reg            s2a_legal, s2a_v, s2a_last;
 
     // S2b: counts of the S2a vectors
-    function [6:0] count;
+    function [CNTW-1:0] count;
         input [WIN-1:0] x;
         integer n;
         begin
-            count = 7'd0;
-            for (n = 0; n < WIN; n = n + 1) count = count + {6'd0, x[n]};
+            count = {CNTW{1'b0}};
+            for (n = 0; n < WIN; n = n + 1) count = count + {{(CNTW-1){1'b0}}, x[n]};
         end
     endfunction
-    wire [6:0] nm = count(s2a_wm);
-    wire [6:0] ns = count(s2a_ws);
+    wire [CNTW-1:0] nm = count(s2a_wm);
+    wire [CNTW-1:0] ns = count(s2a_ws);
 
-    reg [6:0]      s2b_nm, s2b_ns;
+    reg [CNTW-1:0] s2b_nm, s2b_ns;
     reg [SELW-1:0] s2b_o0, s2b_o1;
     reg            s2b_legal, s2b_v, s2b_last;
 
     // S3: running minimum of ECC words per spare-word count, first option wins ties
     reg [6*(R+1)-1:0] e_next;
     reg [R:0]         better;
-    reg [6:0]         room, val;
+    reg [CNTW-1:0]    room, val;
     integer           q;
     always @* begin
         e_next = e_flat;
         better = {(R+1){1'b0}};
-        room   = 7'd0;
-        val    = 7'd0;
+        room   = {CNTW{1'b0}};
+        val    = {CNTW{1'b0}};
         for (q = 0; q <= R; q = q + 1) begin
-            if (s2b_v && s2b_legal && (q[6:0] >= s2b_nm)) begin
-                room = q[6:0] - s2b_nm;
-                val  = (s2b_ns > room) ? (s2b_ns - room) : 7'd0;
-                if (val > 7'd63) val = 7'd63;
+            if (s2b_v && s2b_legal && (q[CNTW-1:0] >= s2b_nm)) begin
+                room = q[CNTW-1:0] - s2b_nm;
+                val  = (s2b_ns > room) ? (s2b_ns - room) : {CNTW{1'b0}};
+                if (val > {{(CNTW-6){1'b0}}, 6'd63}) val = {{(CNTW-6){1'b0}}, 6'd63};
                 if (val[5:0] < e_flat[6*q +: 6]) begin
                     e_next[6*q +: 6] = val[5:0];
                     better[q] = 1'b1;
@@ -165,7 +166,7 @@ module alloc_enum #(
             s2a_wm <= {WIN{1'b0}}; s2a_ws <= {WIN{1'b0}};
             s2a_o0 <= {SELW{1'b0}}; s2a_o1 <= {SELW{1'b0}};
             s2a_legal <= 1'b0; s2a_v <= 1'b0; s2a_last <= 1'b0;
-            s2b_nm <= 7'd0; s2b_ns <= 7'd0; s2b_o0 <= {SELW{1'b0}}; s2b_o1 <= {SELW{1'b0}};
+            s2b_nm <= {CNTW{1'b0}}; s2b_ns <= {CNTW{1'b0}}; s2b_o0 <= {SELW{1'b0}}; s2b_o1 <= {SELW{1'b0}};
             s2b_legal <= 1'b0; s2b_v <= 1'b0; s2b_last <= 1'b0;
         end else begin
             done <= 1'b0;

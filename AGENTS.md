@@ -108,6 +108,11 @@ MASS_DEFECTS=40 MASS_CFGS='12 32 8 8 1 2000' bash tb/mass.sh    # 4096x32 (~20 m
 bash flow/yosys/synth.sh 8 8 1 12 32        # quick synthesis: PBITS R NBG AW DW (memory blackboxed unless 256x24)
 MASS=1200 bash tb/mutation_check.sh         # same mutants against random maps only (3 are out of its reach by design)
 bash formal/run.sh [ecc roundtrip dp steer]  # SymbiYosys; dp:p16r2 and steer take long
+bash tb/regress_multi.sh [chips]            # TRIAD-M cocotb tests (4 parallel simulations, ~2 h)
+bash tb/mass_multi.sh                       # TRIAD-M Verilator regression against multimem.allocate_multi
+bash tb/mutation_multi.sh                   # 13 mutants of the TRIAD-M files, run in private copies of rtl/
+bash flow/yosys/synth_multi.sh              # TRIAD-M area sweep -> build/export/ppa/synth_multi.csv
+PYTHONPATH=model python model/analysis/multimem_yield.py --trials 10000 --out build/export/multimem/yield.csv   # pooled vs independent spare words (~5 h on 6 cores)
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
 cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/x.csv
@@ -135,6 +140,9 @@ python tools/check_claims.py                # claim register: evidence files and
 - RTL parameters: `AW` (address bits), `DW` (24 -> Hsiao (30,24), 32 -> (39,32)), `PBITS`, `R`, `NBG`.  Read data
   is valid three clock edges after the request.  The memory sits behind `rtl/triad_mem.v`: the sky130 macro for
   256x24, otherwise `triad_mem_generic` (simulation model in `tb/sram_fault_model.v`, blackbox in `flow/common/`).
+- TRIAD-M (`docs/09_multi_memory.md`): `rtl/triad_multi_top.v` reuses `bisr_ctrl`, `mbist_march`, `alloc_enum`, `alloc_dp` unchanged on a
+  virtual address space; its golden model is `hwmodel.allocate` on the virtual memory (`model/triad/multimem.py`).  The GDS `p4_ll8` was
+  built from the core RTL: after any edit of a core file show that `flow/yosys/synth.sh` reports for the regression configurations are unchanged.
 - `tb/mass.sh` vectors depend on the shard count (4th argument, default 10): keep it to reproduce `results/`.
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.

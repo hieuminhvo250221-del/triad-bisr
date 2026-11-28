@@ -84,7 +84,7 @@ def new_slide(title, num):
     text(slide, MARGIN, SH - Inches(0.34), Inches(2), Inches(0.25),
          ["TRIAD-BISR"], size=10, color=MUTED, font=MONO_F, space_after=Pt(0))
     text(slide, SW - MARGIN - Inches(1), SH - Inches(0.34), Inches(1), Inches(0.25),
-         [str(num)], size=10, color=MUTED, font=MONO_F, align=PP_ALIGN.RIGHT,
+         [str(len(prs.slides))], size=10, color=MUTED, font=MONO_F, align=PP_ALIGN.RIGHT,
          space_after=Pt(0))
     return slide
 
@@ -242,7 +242,8 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     f"budget; exact joint allocation across address partitions. {N('lean.theorems')} theorems are mechanised in Lean 4.",
     ("Level 2 — engineering, measured", "accent"),
     "An open RTL-to-GDS implementation around a macro without spare cells; RTL regression against the model; "
-    "comparison with autoMBIST on identical fault maps; reliability cost in FIT; test time and area.",
+    "comparison with autoMBIST on identical fault maps; reliability cost in FIT; test time and area. "
+    "The same core serving three memories with pooled spare words and one ECC budget (simulation and synthesis).",
     ("Level 3 — known ideas, used and not claimed", "accent"),
     "ECC for hard faults, a limit on that use, spare columns steered per partition, shared analysers, "
     "in-field repair.",
@@ -370,12 +371,52 @@ table(s, MARGIN, Inches(3.3), [3.2, 3.6],
       aligns=[L, R], row_h=Inches(0.42), size=16, head_size=13, mono_cols=(1,))
 text(s, MARGIN, Inches(5.2), CONTENT_W, Inches(0.8),
      [f"At 16 partitions: {N('area.ffs')} flip-flops, {N('area.cells')} cells; the macro occupies {N('macro.mm2')} mm². "
-      "A partition may hold at most 64 words (7-bit counters in the analyser)."],
+      "Regressions and layout use partitions of at most 64 words."],
      size=15, color=MUTED)
 notes(s, "Steering lets each spare column stand in for a different code bit in each partition, and the fault "
       "store only has to cover one partition's bitmap, so the analyser shrinks as partitions increase. "
       "The sweep is shown for 4, 8 and 16 partitions, the supported range: the analyser counts the words "
-      "of a partition in 7-bit counters, so a partition may hold at most 64 words.")
+      "of a partition in 7-bit counters in the layout RTL, which wrapped for 128-word partitions; the counters are now as wide as the partition needs.")
+
+# ============================ several memories ============================
+s = new_slide("Several memories behind one analyser", 0)
+bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
+    "Virtual address space: 512 + 256 + 256 words become 1024 words, 64 windows of 16 words.",
+    "The self-test and analysis core of the single-memory design is reused unchanged; each memory keeps its own "
+    "ECC, steering table and user port.",
+    "The spare words sit in one pool; each carries the virtual address of the word it replaces.",
+    (f"RTL against the golden model: {N('mm.mass.maps')} random chips, 0 mismatches; {N('mm.directed')} directed cases; "
+     f"{N('mm.mutants')} seeded bugs in the new modules, all detected.", "accent"),
+    ("Prior art: shared analysers and shared spares; not claimed.", "muted"),
+], size=19)
+notes(s, "Memory m occupies a block of the virtual address space whose base is a multiple of its size, so the core "
+      "sees one memory of 1024 words with 64 windows. The dynamic programme distributes the spare words and the ECC "
+      "budget over all windows. Sharing an analyser and sharing spares are established techniques and are not claimed.")
+
+# ============================ pooled against independent ============================
+s = new_slide("Pooled against independent spare words", 0)
+mmrows = []
+for mk in ("db", "dl"):
+    for k in (0, 8):
+        cells = ([N(f"mm.{mk}.s222k0"), N(f"mm.{mk}.s422k0"), N(f"mm.{mk}.p6k0"), N(f"mm.{mk}.p8k0")] if k == 0
+                 else [N(f"mm.{mk}.s222k8"), N(f"mm.{mk}.s422k8"), N(f"mm.{mk}.p6k8"), N(f"mm.{mk}.p8k8")])
+        mmrows.append([MIXN[mk], str(k)] + cells)
+table(s, MARGIN, BODY_TOP, [2.6, 0.6, 1.9, 1.9, 1.6, 1.6],
+      ["Mix", "K", "independent 2+2+2", "independent 4+2+2", "pool 6", "pool 8"], mmrows,
+      aligns=[L, R, R, R, R, R], row_h=Inches(0.5), size=15, head_size=12, mono_cols=(2, 3, 4, 5))
+text(s, MARGIN, Inches(4.2), CONTENT_W, Inches(0.4),
+     ["Defects per chip tolerated at 90 % repair; 512 + 256 + 256 words; with K = 8 the independent wrappers share the budget as 4 + 2 + 2."],
+     size=11, color=MUTED)
+bullets(s, MARGIN, Inches(4.75), CONTENT_W, [
+    f"Area, standard cells after synthesis: pool R = 2 {N('mma.multi.512.256.256.r2')} µm², "
+    f"{N('mma.pct222.r2')} % of three independent wrappers with two spare words ({N('mma.ind222')} µm²).",
+    f"Pool of six: {N('mma.multi.512.256.256.r6')} µm², {N('mma.pct422.r6')} % of independent 4 + 2 + 2 ({N('mma.ind422')} µm²).",
+], size=16)
+text(s, MARGIN, Inches(6.3), CONTENT_W, Inches(0.5),
+     ["Synthesis only, memories excluded; the line-defect gain depends on the column-mux ratio."], size=12, color=MUTED)
+notes(s, "Any repair by independent wrappers is also a repair by the pool, so pooling cannot be worse; the table shows by "
+      "how much. A word-line defect takes out four words of the 512-word macro and two of a 256-word macro, which is "
+      "why the gain is largest with line defects.")
 
 # ============================ 11: evaluation setup ============================
 s = new_slide("Evaluation setup", 11)
@@ -480,7 +521,7 @@ table(s, MARGIN, BODY_TOP, [7.4, 3.5, 1.2],
       row_h=Inches(0.42), size=13, head_size=12, mono_cols=(2,))
 text(s, MARGIN, Inches(6.2), CONTENT_W, Inches(0.7),
      [f"Coverage of the layout configuration: {N('mass.line.hit')} of {N('mass.line.total')} line and "
-      f"{N('mass.toggle.hit')} of {N('mass.toggle.total')} toggle points. A partition may hold at most 64 words."],
+      f"{N('mass.toggle.hit')} of {N('mass.toggle.total')} toggle points. Partitions of at most 64 words in every regression."],
      size=12, color=MUTED)
 notes(s, "The RTL is compared with a Python model that follows the hardware algorithm, itself checked against "
       "exhaustive search and against an independent integer-programming oracle; all seeded RTL bugs are "
@@ -594,13 +635,13 @@ lim = [
     "Upsets that flip two bits of one word enter only as a sensitivity parameter; the soft-error rate is from the literature, not measured.",
     "ECC-first baselines were built from published descriptions.",
     "Not sign-off clean: slew, fanout and capacitance violations remain; macro timing is typical-corner only.",
-    "The analyser counts words of a partition in 7-bit counters: a partition may hold at most 64 words.",
+    "TRIAD-M: one word width, power-of-two address space, sequential BIST, no layout.",
 ]
 if HAS_WINDOW:
-    lim.append(f"With 128-word partitions {N('w128.bad')} of {N('w128.maps')} simulated maps were accepted by the "
-               "analyser although unrepairable; only the final verify pass rejected them.")
+    lim.append(f"7-bit counters wrapped for 128-word partitions in the layout RTL ({N('w128.bad')} of {N('w128.maps')} maps); "
+               f"fixed, {N('w128.fixed')} mismatches.")
 lim.append("The proofs have not been reviewed by a second person.")
-bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=17)
+bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=16)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")
 

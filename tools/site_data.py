@@ -593,7 +593,11 @@ def window128_json() -> dict:
     rows = read_csv(p)
     if len(rows) != 1 or rows[0]["config"] != "a8d24p1r2n6" or int(rows[0]["mismatches"]) <= 0:
         die("window128_check.csv must hold one a8d24p1r2n6 row with mismatches > 0")
-    return {"available": True, "bad": int(rows[0]["mismatches"]), "maps": int(rows[0]["maps"]) + 1}
+    fixed = read_csv(need(RESULTS / "verification" / "window128_fixed.csv", "window-128 check after the counter fix"))
+    if len(fixed) != 1 or any(fixed[0][k] != rows[0][k] for k in ("config", "seed", "maps")) or int(fixed[0]["mismatches"]):
+        die("window128_fixed.csv must hold the same run as window128_check.csv with 0 mismatches")
+    return {"available": True, "bad": int(rows[0]["mismatches"]), "maps": int(rows[0]["maps"]) + 1,
+            "fixed": int(fixed[0]["mismatches"])}
 
 
 def mass_json() -> dict:
@@ -608,6 +612,53 @@ def mass_json() -> dict:
     if len(big) != 1:
         die("rtl_mass.csv needs exactly one a12d32p8r8n1 row")
     return {"configs": out, "total_maps": sum(r["maps"] for r in out), "big_maps": big[0]["maps"]}
+
+
+def multimem_json() -> dict:
+    """TRIAD-M: pooled against independent repair, area and RTL regression of the multi-memory system."""
+    rows = read_csv(need(RESULTS / "multimem" / "yield.csv", "multi-memory repair-rate run"))
+    trials = {int(r["trials"]) for r in rows}
+    if len(trials) != 1 or {r["words"] for r in rows} != {"512+256+256"}:
+        die("multimem/yield.csv: expected one trial count and the 512+256+256 chip")
+    curves: dict[tuple, dict[int, float]] = {}
+    for r in rows:
+        key = (r["mix"], r["scheme"], r["R"], r["K"], int(r["spare_words"]), int(r["ecc_budget"]))
+        curves.setdefault(key, {})[int(r["defects"])] = int(r["repaired"]) / int(r["trials"])
+    n90 = []
+    for (mix, scheme, r_, k_, spares, budget), rate in sorted(curves.items()):
+        v = n90_interp(rate, max(rate))
+        n90.append({"mix": mix, "scheme": scheme, "R": r_, "K": k_, "spare_words": spares, "ecc_budget": budget,
+                    "n90": None if isinstance(v, str) else v, "max_defects": max(rate)})
+    total = {r["config"]: r for r in read_csv(need(RESULTS / "ppa" / "synth_multi.csv", "multi-memory synthesis"))
+             if r["module"] == "TOTAL"}
+
+    def area(*cfgs: str) -> int:
+        for c in cfgs:
+            if c not in total:
+                die(f"synth_multi.csv has no TOTAL row for {c}")
+        return sum(int(total[c]["area_um2"]) for c in cfgs)
+
+    one, big = "single_aw8_p4_r2", "single_aw9_p5_r"
+    area_rows = []
+    for memories, stem, parts in (("256", "multi_256", [one]), ("256+256", "multi_256_256", [one] * 2),
+                                  ("512+256+256", "multi_512_256_256", [big + "2", one, one]),
+                                  ("256+256+256+256", "multi_256_256_256_256", [one] * 4)):
+        ind = area(*parts)
+        area_rows.append({"memories": memories, "independent_r2_each": ind,
+                          "pooled_r2": area(stem + "_r2"), "pooled_r4": area(stem + "_r4"),
+                          "pct_r2": round(100 * area(stem + "_r2") / ind), "pct_r4": round(100 * area(stem + "_r4") / ind)})
+    mass = []
+    for r in read_csv(need(RESULTS / "verification" / "rtl_mass_multi.csv", "multi-memory RTL regression")):
+        if int(r["mismatches"]) or r["sim_maps"] != r["maps"]:
+            die(f"rtl_mass_multi.csv row {r['config']} has mismatches")
+        mass.append({"config": r["config"], "memories": r["memories"],
+                     **{c: int(r[c]) for c in ("R", "nbg", "maps", "mismatches", "cycles")}})
+    return {"trials": trials.pop(), "words": "512+256+256", "n90": n90, "area": area_rows,
+            "area_three": {"pooled_r2": area("multi_512_256_256_r2"), "pooled_r4": area("multi_512_256_256_r4"),
+                           "pooled_r6": area("multi_512_256_256_r6"),
+                           "independent_222": area(big + "2", one, one), "independent_422": area(big + "4", one, one),
+                           "pct_r6_of_422": round(100 * area("multi_512_256_256_r6") / area(big + "4", one, one))},
+            "mass": mass, "mass_maps": sum(r["maps"] for r in mass)}
 
 
 def main() -> None:
@@ -626,6 +677,7 @@ def main() -> None:
         "refs": refs_json,
         "mass": mass_json,
         "window128": window128_json,
+        "multimem": multimem_json,
     }
     if "--check" in sys.argv:
         a = gen["asic"]()

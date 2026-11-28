@@ -132,12 +132,12 @@ claims:
 
   - id: L2-multimem
     level: 2
-    statement: "One shared analyser, a pooled set of spare words and a chip-level ECC budget for several heterogeneous memories; area per memory against the number of memories."
-    nearest_prior: [tseng2010rebisr, chen2012bira, kang2016, jeong2010global, bahl2007, kim2025patent, automb]
-    evidence: []
-    reproduce: ""
-    status: planned
-    caveats: "Sharing an analyser and global spares are prior art; only the exact pooled allocation with a budget is level 1 (L1-partition)."
+    statement: "The unchanged self-repair core serves three memories (512 + 256 + 256 words) on a virtual address space, with a pool of spare words tagged by virtual address and one chip-level ECC budget; the allocation stays exact. Measured: RTL against the model, repair rate against independent wrappers, area against the number of memories."
+    nearest_prior: [tseng2010rebisr, chen2012bira, kang2016, jeong2010global, bahl2007, kim2025patent, automb, boynapalli2016patent, amirkhanyan2017]
+    evidence: [docs/09_multi_memory.md, model/triad/multimem.py, model/tests/test_multimem.py, rtl/triad_multi_top.v, rtl/spare_pool.v, rtl/triad_mdp.v, results/verification/rtl_mass_multi.csv, results/multimem/yield.csv, results/ppa/synth_multi.csv]
+    reproduce: "python -m pytest -q model/tests/test_multimem.py; bash tb/regress_multi.sh 24; bash tb/mass_multi.sh; bash tb/mutation_multi.sh; PYTHONPATH=model python model/analysis/multimem_yield.py --trials 10000 --out build/export/multimem/yield.csv; bash flow/yosys/synth_multi.sh"
+    status: measured
+    caveats: "Sharing an analyser and sharing spare elements between memories are prior art; nothing here is level 1 beyond L1-partition applied to the windows of several memories. All memories have one word width and must tile a power-of-two address space; BIST is sequential and blocks every user port. Simulation and synthesis only, no place and route. The repair-rate gain depends on the defect mix and on the column-mux ratio assumed for line defects (4 for 512 words, 2 for 256); spare columns are fault-free in that study. Area excludes the memories."
 
   - id: L2-lean
     level: 2

@@ -2,6 +2,51 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-28 — Pha 5 (TRIAD-M): ba bộ nhớ dùng chung lõi tự sửa, từ dự phòng gộp, K toàn chip (chưa P&R)
+
+Đặc tả: `docs/09_multi_memory.md`. Mức tuyên bố: kỹ thuật (mức 2); dùng chung bộ phân tích và dùng chung phần tử
+dự phòng đều đã có công trình trước. Commit pha 4b: `eb07dfc`.
+
+**Thiết kế.** Các bộ nhớ (512 + 256 + 256 từ, 24 bit dữ liệu, macro 32×512 và 32×256 có sẵn) được xếp vào một
+không gian địa chỉ ảo 1024 từ. Lõi (`bisr_ctrl`, `mbist_march`, `alloc_enum`, `alloc_dp`) dùng lại **nguyên văn**
+trên không gian đó (64 cửa sổ 16 từ). Phần mới: `rtl/triad_multi_top.v` (giải mã địa chỉ, cổng người dùng riêng
+từng bộ nhớ), `rtl/triad_mdp.v` (datapath từng bộ nhớ, không chứa từ dự phòng), `rtl/spare_pool.v` (R từ dự phòng
+gộp, gắn địa chỉ ảo). Mô hình vàng = `hwmodel.allocate` trên bộ nhớ ảo (`model/triad/multimem.py`).
+
+**Kết quả**
+| Nội dung | Kết quả | Nguồn |
+|---|---|---|
+| Mô hình gộp so với ILP, bộ giải phân vùng, vét cạn (có cột dự phòng lỗi) | 6 test mới đạt; tổng 117 test | `model/tests/test_multimem.py`, `test_hwmodel.py` |
+| RTL so với mô hình, Verilator | 50 000 chip, 0 sai khác (512+256+256: R=2 20 000, R=4 5 000; 256+256 NBG=6: 5 000; một bộ nhớ: 20 000) | `results/verification/rtl_mass_multi.csv` |
+| Một bộ nhớ: `triad_multi_top` so với `triad_bisr_top` trên cùng vector | cùng quyết định, cùng 665 057 554 chu kỳ | như trên |
+| cocotb | 10/10 test có hướng; 24 chip ngẫu nhiên ở 3 cấu hình | `tb/regress_multi.sh` |
+| Lỗi cố ý chèn vào 3 file mới | 13/13 bị phát hiện | `tb/mutation_multi.sh` |
+| Lõi không đổi | `area.rpt` của 4 cấu hình giống từng byte trước/sau; `tb/mass.sh 100000 20000` cho lại đúng `rtl_mass.csv` (trừ cột coverage); regress 6/6 + 10/10 ×3; 21/21 lỗi chèn | `build/tmp/p5_netlist/` (mirror) |
+| Bộ đếm 7 bit của `alloc_enum` | nới theo cửa sổ (không đổi với cửa sổ ≤ 64 từ); 201 bản đồ cửa sổ 128 từ: 7 → 0 sai khác | `results/verification/window128_fixed.csv` |
+| Gộp so với chia, n90 (số khuyết tật cả chip ở tỉ lệ sửa 90 %), 10 000 bản đồ mỗi điểm, K = 0 | Öhler d2: độc lập 2+2+2 → 2,0; độc lập 4+2+2 → 5,4; gộp 6 → 6,6; gộp 8 → 8,7. DATE'06 ma trận: 18,1 / 22,4 / 28,6 / 34,2 | `results/multimem/yield.csv` |
+| Như trên, K = 8 (chia 4+2+2) | Öhler d2: độc lập 4+2+2 → 6,9; gộp 6 → 8,4; gộp 8 → 11,2 | như trên |
+| Diện tích cell sau tổng hợp (không tính bộ nhớ), 512+256+256 | gộp R=2: 172 898 µm²; R=4: 197 856; R=6: 227 824. Ba wrapper độc lập R=2 mỗi cái: 329 507 | `results/ppa/synth_multi.csv` |
+| Diện tích theo số bộ nhớ, R=2 | 256: 104 744; 256+256: 131 597; 4×256: 183 393 (mỗi bộ nhớ 256 từ thêm khoảng 26 000 µm², so với 104 645 cho một wrapper riêng) | như trên |
+
+**Diễn giải trung thực.** Gộp không bao giờ kém hơn chia (hiển nhiên về toán; đã kiểm trên từng bản đồ). Mức lợi
+phụ thuộc hỗn hợp lỗi: lớn khi có lỗi đường, vì một lỗi word-line làm hỏng 4 từ của macro 512 từ (mux cột 4) và 2
+từ của macro 256 từ, nên phương án độc lập 2+2+2 gần như không chịu được lỗi hàng ở bộ nhớ 512 từ. So sánh công bằng
+hơn là với 4+2+2: gộp 6 từ vẫn hơn độc lập 8 từ ở mọi hỗn hợp (gen_tables kiểm điều này trước khi cho paper viết).
+Cột dự phòng coi là không lỗi trong thí nghiệm này, như ở giao thức một bộ nhớ.
+
+**Sửa mô hình.** `hwmodel.signature` trước đây xếp địa chỉ từ dự phòng tăng dần, còn phần cứng giữ theo thứ tự cấp
+phát (phân vùng từ cuối về đầu; trong một cửa sổ: từ xung đột trước, rồi từ một lỗi). Test cũ chỉ có một từ dự
+phòng nên không lộ. Nay `HwResult.spare_order` ghi thứ tự cấp phát và `signature` dùng nó; có test mô hình và test
+cocotb so từng bit.
+
+**Giới hạn.** Mọi bộ nhớ cùng bề rộng từ; kích thước phải lấp đầy không gian địa chỉ luỹ thừa của 2; BIST tuần tự
+và khoá mọi cổng người dùng; **chưa P&R** hệ ba macro (mới mô phỏng và tổng hợp); chưa có kiểm hình thức riêng cho
+`spare_pool` (lõi dùng lại nên các kết quả hình thức cũ vẫn áp dụng cho lõi). GDS `p4_ll8` được dựng từ RTL trước
+khi nới bộ đếm; báo cáo tổng hợp của cấu hình layout không đổi từng byte, nhưng chưa chạy lại P&R.
+
+### Việc tiếp theo
+Quyết định có P&R hệ ba macro (LibreLane, giới hạn số lần chạy) hay sang pha 6 (TRIAD-L, cần cổng tính mới trước).
+
 ## 2026-11-27 — Pha 4b: rà soát trực tiếp paper/web/slide, sửa lỗi và bổ sung bằng chứng
 
 Lý do: trước khi sang pha 5, dựng lại paper và web rồi xem bản dàn trang; phát hiện lỗi hiển thị, số liệu cũ và

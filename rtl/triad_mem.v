@@ -24,6 +24,13 @@ module triad_mem #(
                 .din0(din), .dout0(dout),
                 .clk1(1'b0), .csb1(1'b1), .addr1(8'd0), .dout1(dout1_nc));
             wire unused = &{1'b0, dout1_nc};
+        end else if (AW == 9 && PW == 32) begin : g_real512
+            wire [31:0] dout1_nc;
+            sky130_sram_2kbyte_1rw1r_32x512_8 u_sram (
+                .clk0(clk), .csb0(csb), .web0(web), .wmask0(4'hF), .addr0(addr),
+                .din0(din), .dout0(dout),
+                .clk1(1'b0), .csb1(1'b1), .addr1(9'd0), .dout1(dout1_nc));
+            wire unused = &{1'b0, dout1_nc};
         end else begin : g_generic
             triad_mem_generic #(.AW(AW), .PW(PW)) u_sram (
                 .clk(clk), .csb(csb), .web(web), .addr(addr), .din(din), .dout(dout));

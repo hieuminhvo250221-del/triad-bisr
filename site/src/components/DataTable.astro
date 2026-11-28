@@ -423,6 +423,55 @@ function tbl(): Tbl {
         ],
       };
     }
+    case "mm-mass": {
+      const M = data.multimem;
+      return {
+        caption: t("mmMassCaption"),
+        cols: [t("mmMemories"), t("mmPool"), t("mmBg"), t("mmChips"), t("mmMism")],
+        rows: [
+          ...[...M.mass].sort((x, y) => x.memories.split("+").length - y.memories.split("+").length || x.R - y.R)
+            .map((c): Row => ({
+            cells: [{ v: c.memories.replaceAll("+", " + ") }, { v: String(c.R), cls: "numcol" }, { v: String(c.nbg), cls: "numcol" },
+                    { v: fmt(c.maps), cls: "numcol" }, { v: fmt(c.mismatches), cls: "numcol" }],
+          })),
+          { total: true, cells: [{ v: t("mmTotal") }, { v: "", cls: "numcol" }, { v: "", cls: "numcol" },
+                                 { v: fmt(M.mass_maps), cls: "numcol" }, { v: fmt(M.mass.reduce((a, c) => a + c.mismatches, 0)), cls: "numcol" }] },
+        ],
+        compact: true,
+      };
+    }
+    case "mm-n90": {
+      const M = data.multimem as { n90: { mix: string; scheme: string; R: string; K: string; n90: number | null; max_defects: number }[] };
+      const cols: [string, string, string, string][] = [
+        ["split", "2+2+2", "0+0+0", `${t("mmIndep")} 2+2+2`], ["split", "4+2+2", "0+0+0", `${t("mmIndep")} 4+2+2`],
+        ["pooled", "6", "0", `${t("mmPoolN")} 6`], ["pooled", "8", "0", `${t("mmPoolN")} 8`],
+        ["split", "4+2+2", "4+2+2", `${t("mmIndep")} 4+2+2`], ["pooled", "6", "8", `${t("mmPoolN")} 6`],
+        ["pooled", "8", "8", `${t("mmPoolN")} 8`],
+      ];
+      const cell = (mix: string, [scheme, r, k]: [string, string, string, string]): Cell => {
+        const x = M.n90.find((y) => y.mix === mix && y.scheme === scheme && y.R === r && y.K === k);
+        if (!x) throw new Error(`mm-n90: no row for ${mix} ${scheme} ${r} ${k}`);
+        return { v: x.n90 == null ? `> ${x.max_defects}` : fmt(x.n90, 1), cls: "numcol" };
+      };
+      return {
+        caption: t("mmN90Caption"),
+        head2: [{ label: "", span: 1 }, { label: "K = 0", span: 4 }, { label: "K = 8", span: 3 }],
+        cols: [t("mmMix"), ...cols.map((c) => c[3])],
+        rows: MIXES.map((mix): Row => ({ cells: [{ v: mixName(mix), sub: mix }, ...cols.map((c) => cell(mix, c))] })),
+      };
+    }
+    case "mm-area": {
+      const M = data.multimem;
+      return {
+        caption: t("mmAreaCaption"),
+        cols: [t("mmAreaMem"), t("mmAreaInd"), t("mmAreaPool2"), t("mmAreaPool4")],
+        rows: M.area.map((a): Row => ({
+          cells: [{ v: a.memories.replaceAll("+", " + ") }, { v: fmt(a.independent_r2_each), cls: "numcol" },
+                  { v: fmt(a.pooled_r2), sub: `(${a.pct_r2} %)`, cls: "numcol" }, { v: fmt(a.pooled_r4), sub: `(${a.pct_r4} %)`, cls: "numcol" }],
+        })),
+        compact: true,
+      };
+    }
     case "rtl-configs": {
       const M = data.mass;
       return {
