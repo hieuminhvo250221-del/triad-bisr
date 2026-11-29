@@ -1,7 +1,7 @@
 ---
 title: "Limitations"
 kicker: "LIMITS"
-order: 14
+order: 15
 id: limitations
 ---
 - No silicon. Every result is simulation, static analysis or layout.
@@ -19,3 +19,6 @@ id: limitations
 - Most related work was available to us as abstracts only. "Claimed" on this page means "not found in the
   survey".
 - <Window128 />
+- The in-field lifetime comparison is a model with assumed rates, not tied to the RTL; the scrubber does not
+  re-steer spare columns, intermittent faults and spare-word flip-flop failures are not modelled, and scrubbing
+  exists for the single-memory wrapper only.

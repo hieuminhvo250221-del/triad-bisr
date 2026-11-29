@@ -1,0 +1,50 @@
+{
+ "config": {
+  "words": 256,
+  "code_bits": 30,
+  "pbits": 4,
+  "rows": 2
+ },
+ "params": {
+  "hours": 87600.0,
+  "hard_mean": 2.0,
+  "budget": 8,
+  "activation": 0.5,
+  "rewrite_h": 24.0,
+  "scrub_h": 1.0,
+  "boot_h": 720.0
+ },
+ "fit_per_mbit": 1000.0,
+ "starts": [
+  [
+   "none",
+   0
+  ],
+  [
+   "oehler_d2",
+   4
+  ],
+  [
+   "date06_logic",
+   4
+  ]
+ ],
+ "hard_means": [
+  0.5,
+  1.0,
+  2.0,
+  4.0,
+  8.0
+ ],
+ "budgets": [
+  0,
+  8
+ ],
+ "boots_h": [
+  24.0,
+  720.0,
+  8760.0
+ ],
+ "trials": 100000,
+ "seed": 20261129
+}

@@ -36,6 +36,7 @@ from files under `results/`.
 | Golden model and exact solvers (Python) | `model/`; results in `results/protocol`, `results/automb`, `results/reliability` |
 | RTL (parameterised wrapper, 16 partitions in the layout configuration) | `rtl/`; regression in `results/verification` |
 | TRIAD-M: the same core serving three memories (512 + 256 + 256 words) with pooled spare words and one ECC budget; simulated, and placed and routed at 21 ns (`results/asic/p5_m3/`) | `rtl/triad_multi_top.v`, `docs/09_multi_memory.md` |
+| TRIAD-L: in-field scrubbing through the macro's second read port, hard/soft classification, promotion of hard-fault words to free spare words (level 3, not claimed as new); simulated against a behavioural model and the user-data invariants, placed and routed at 20 ns (`results/asic/p6_l2/`); the lifetime comparison of the policies is a model with assumed rates | `rtl/triad_life_top.v`, `docs/10_infield.md`, `results/lifecycle/lifecycle_summary.md` |
 | Simulation, mutation and gate-level tests | `tb/` |
 | Formal proofs (SymbiYosys) | `formal/` |
 | Lean 4 mechanisation | `lean/`; audit in `results/lean/axioms.txt` |

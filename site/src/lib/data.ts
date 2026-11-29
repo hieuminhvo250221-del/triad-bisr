@@ -14,10 +14,11 @@ import refs from "../data/generated/refs.json";
 import mass from "../data/generated/mass.json";
 import window128 from "../data/generated/window128.json";
 import multimem from "../data/generated/multimem.json";
+import infield from "../data/generated/infield.json";
 
 export const data = {
   asic, verification, ppa, protocol, reliability, automb,
-  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128, multimem,
+  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128, multimem, infield,
 };
 
 type Files = keyof typeof data;

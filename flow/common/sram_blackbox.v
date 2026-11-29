@@ -60,6 +60,23 @@ module triad_mem_generic #(
     output     [PW-1:0] dout
 );
 endmodule
+// Black-box view of triad_mem_generic2: dual-port variant used by rtl/triad_mem2.v.
+(* blackbox *)
+module triad_mem_generic2 #(
+    parameter AW = 8,
+    parameter PW = 32
+) (
+    input             clk,
+    input             csb,
+    input             web,
+    input      [AW-1:0] addr,
+    input      [PW-1:0] din,
+    output     [PW-1:0] dout,
+    input             csb1,
+    input      [AW-1:0] addr1,
+    output     [PW-1:0] dout1
+);
+endmodule
 /* verilator lint_on DECLFILENAME */
 /* verilator lint_on UNDRIVEN */
 /* verilator lint_on UNUSED */

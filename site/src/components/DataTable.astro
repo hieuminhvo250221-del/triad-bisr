@@ -465,6 +465,98 @@ function tbl(): Tbl {
         ],
       };
     }
+    case "life-checks": {
+      const I = data.infield;
+      const row = (label: string, value: string): Row => ({ cells: [{ v: label }, { v: value, cls: "numcol" }] });
+      return {
+        compact: true,
+        caption: t("lfChecksCaption"),
+        cols: [t("lfCheck"), t("lfResult")],
+        rows: [
+          row(t("lfRowTransparency"), t("lfRowTransparencyV").replace("{n}", fmt(I.transparency_maps))),
+          row(t("lfRowQuiet"), t("lfRowQuietV").replace("{q}", fmt(I.quiet)).replace("{c}", fmt(I.chips))),
+          row(t("lfRowBusy"), t("lfRowBusyV").replace("{b}", fmt(I.busy)).replace("{r}", fmt(I.busy_reads))),
+          row(t("lfRowDirected"), t("lfRowDirectedV").replace("{n}", fmt(I.directed))),
+          row(t("lfRowMutants"), t("lfRowMutantsV").replaceAll("{n}", fmt(I.mutants))),
+          row(t("lfRowGls"), t("lfRowGlsV").replace("{p}", fmt(I.layout.gls_pass)).replace("{t}", fmt(I.layout.gls_total))),
+        ],
+      };
+    }
+    case "life-area": {
+      const I = data.infield;
+      return {
+        compact: true,
+        caption: t("lfAreaCaption"),
+        cols: [t("lfAreaCfg"), t("lfAreaBase"), t("lfAreaLife"), t("lfAreaAdd")],
+        rows: I.area.map((a): Row => ({
+          cells: [{ v: `${2 ** a.pbits}, ${a.R}` }, { v: fmt(a.bisr), cls: "numcol" }, { v: fmt(a.life), cls: "numcol" },
+                  { v: fmt(a.added), sub: `(${fmt(a.pct, 1)} %)`, cls: "numcol" }],
+        })),
+      };
+    }
+    case "life-runs": {
+      const Lr = data.infield.layout;
+      const sl = (v: number): Cell => ({ v: `${v < 0 ? "−" : "+"}${fmt(Math.abs(v), 2)}`, cls: v < 0 ? "numcol open" : "numcol" });
+      return {
+        compact: true,
+        caption: t("lfRunsCaption"),
+        cols: [t("lfRunsRun"), t("lfRunsChange"), t("lfRunsSetup"), t("lfRunsHold")],
+        rows: Lr.runs.map((r, i): Row => ({
+          cells: [{ v: r.tag, mono: true }, { v: i === 0 ? t("lfRunFirst") : t("lfRunSecond") }, sl(r.setup_max_ss), sl(r.hold)],
+        })),
+      };
+    }
+    case "life-signoff": {
+      const Lr = data.infield.layout;
+      const row = (label: string, value: string | number, level: Level, limit?: string | number, note?: string): Row => ({
+        cells: [{ v: label, note }, { v: "", status: level },
+                { v: typeof value === "number" ? fmt(value, 0) : value, cls: "numcol" },
+                { v: limit ?? "—", cls: "numcol" }],
+      });
+      const ns = (v: number) => `${v < 0 ? "−" : "+"}${fmt(Math.abs(v), 2)} ns`;
+      return {
+        compact: true,
+        caption: t("lfSoCaption").replace("{tag}", Lr.tag).replace("{clk}", fmt(Lr.clock_ns, 0)),
+        cols: [t("signoffCheck"), t("signoffStatus"), t("signoffValue"), t("signoffLimit")],
+        rows: [
+          row(t("signoffRowRoute"), Lr.route, ok0(Lr.route)),
+          row(t("signoffRowLvs"), Lr.lvs, ok0(Lr.lvs)),
+          row(t("mmSoSetup"), ns(Lr.setup_min), Lr.setup_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoHold"), ns(Lr.hold_min), Lr.hold_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoMacroW"), ns(Lr.macro_write_setup_min), Lr.macro_write_setup_min >= 0 ? "ok" : "warn"),
+          row(t("lfSoP1"), `${ns(Lr.p1_addr_setup_min)} / ${ns(Lr.p1_read_setup_min)}`, Lr.p1_read_setup_min >= 0 && Lr.p1_addr_setup_min >= 0 ? "ok" : "warn"),
+          row(t("mmSoDrc"), Lr.drc_abstract, ok0(Lr.drc_abstract)),
+          row(t("mmSoMagic"), Lr.magic_full, "warn", "—", t("mmSoMagicNote")),
+          row(t("mmSoAntenna"), `${fmt(Lr.antenna_pins, 0)} / ${fmt(Lr.antenna_nets, 0)}`, ok0(Lr.antenna_pins + Lr.antenna_nets)),
+          row(t("mmSoSlew"), `${fmt(Lr.slew_typ, 0)} / ${fmt(Lr.slew_slow, 0)}`, "warn"),
+          row(t("mmSoFanout"), Lr.fanout, "warn", Lr.fanout_limit),
+          row(t("mmSoCap"), `${fmt(Lr.cap_typ, 0)} / ${fmt(Lr.cap_slow, 0)}`, "warn"),
+          row(t("lfSoGls"), `${fmt(Lr.gls_pass, 0)} / ${fmt(Lr.gls_total, 0)}`, Lr.gls_pass === Lr.gls_total ? "ok" : "warn"),
+        ],
+      };
+    }
+    case "life-tab-none":
+    case "life-tab-od": {
+      const I = data.infield;
+      const rows = id === "life-tab-none" ? I.table_none : I.table_od;
+      return {
+        compact: true,
+        caption: id === "life-tab-none" ? t("lfLifeCaptionNone") : t("lfLifeCaptionOd"),
+        cols: [t("lfH"), t("lfEcc"), t("lfProm"), t("lfB30"), t("lfPlusProm"), t("lfB1y"), t("lfPlusProm")],
+        rows: rows.map((r): Row => ({ cells: [{ v: String(r.H), cls: "numcol" }, ...r.fail.map((v): Cell => ({ v: fmt(v), cls: "numcol" }))] })),
+      };
+    }
+    case "life-scrub": {
+      const S = data.infield.scrub_period;
+      return {
+        compact: true,
+        caption: t("lfScrubCaption"),
+        cols: [t("lfScrubPeriod"), t("lfScrubFail")],
+        rows: [["1", S["1"]], ["24", S["24"]], ["720", S["720"]]].map(([h, v]): Row => ({
+          cells: [{ v: t("lfHours").replace("{h}", h as string) }, { v: fmt((v as { fail: number }).fail), cls: "numcol" }],
+        })),
+      };
+    }
     case "mm-mass": {
       const M = data.multimem;
       return {

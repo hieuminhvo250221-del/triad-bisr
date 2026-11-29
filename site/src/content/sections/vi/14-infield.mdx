@@ -1,0 +1,71 @@
+---
+title: "Sửa khi vận hành (TRIAD-L)"
+kicker: "TRIAD-L"
+order: 14
+id: infield
+---
+Scrub qua cổng đọc thứ hai của macro tìm ra những từ đã phải nhờ ECC và chuyển chúng sang từ dự phòng còn trống.
+Không cơ chế nào ở đây là mới; trang này trình bày một hiện thực mở, bằng chứng rằng dữ liệu người dùng không
+bị hỏng, và so sánh các chính sách bảo trì.
+
+## Cách hoạt động
+
+1. Mọi từ được đọc qua cổng 1 của macro, nên bộ scrub không lấy chu kỳ nào của người dùng.
+2. Từ có lỗi sửa được được ghi lại ở chu kỳ người dùng rỗi rồi đọc lại: hết lỗi là lỗi mềm, còn lỗi là từ có lỗi cứng.
+3. Từ có lỗi cứng được chuyển, cùng nội dung đã sửa, sang một từ dự phòng còn trống; nếu không còn thì nó tiếp tục
+   nhờ ECC và được đếm.
+4. Sau mỗi lượt, số đếm được so với ngân sách K và `budget_alarm` bật lên khi vượt.
+
+Mọi lệnh ghi của người dùng vào từ đang được kiểm tra, kể từ chu kỳ đọc của bộ scrub cho tới khi kết quả được dùng,
+làm bộ điều khiển bỏ kết quả và đọc lại; một quy tắc này xử lý dữ liệu đọc không xác định của macro khi hai cổng
+cùng truy cập một từ, giá trị ghi lại đã cũ và việc chuyển sang từ dự phòng bằng dữ liệu cũ. Cổng người dùng không
+bao giờ bị chặn. Cột dự phòng không được lái lại khi vận hành, vì việc đó cần bản đồ lỗi của cả phân vùng; lần tự
+kiểm khi bật nguồn kế tiếp dựng lại và chạy lại bộ cấp phát chính xác.
+
+## Đã kiểm những gì
+
+<DataTable id="life-checks" />
+
+Một lượt qua bộ nhớ 256 từ sạch mất <Num k="infield.pass_cycles" /> chu kỳ.
+
+## Chi phí
+
+<DataTable id="life-area" />
+
+<LifeLayout />
+
+<DataTable id="life-runs" />
+
+Ở lần chạy đầu, việc chọn giữa người dùng và bộ scrub trên cổng ghi phụ thuộc vào một phép so sánh địa chỉ, nên
+setup trượt ở góc chậm nhất. Lần chạy thứ hai chỉ chọn theo tín hiệu yêu cầu và đạt setup, hold ở cả chín góc.
+
+<DataTable id="life-signoff" />
+
+Như layout một bộ nhớ, đây chưa phải kết quả sạch sign-off: vẫn còn vi phạm slew, fanout và điện dung tối đa,
+Magic DRC báo lỗi bên trong macro không sửa, mô phỏng gate-level không có trễ, và mô hình timing của macro chỉ có
+ở góc điển hình.
+
+## So sánh vòng đời
+
+Ô nhớ kẹt mới xuất hiện theo quá trình Poisson, rải đều trên mảng, kỳ vọng H ô trong mười năm, và mọi chính sách nhận
+cùng một dãy sự kiện trên <Num k="infield.trials" /> die. Ô kẹt thứ hai rơi vào một từ đang nhờ ECC được tính là lỗi không
+sửa được ngay khi nó xuất hiện; giả định này bi quan như nhau cho mọi chính sách.
+
+<DataTable id="life-tab-none" />
+
+- Chỉ scrub thì không đổi ô nào của bảng: nó không loại được lỗi cứng.
+- Chuyển sang hai từ dự phòng giúp nhiều cho tới khi chúng hết (so H = 1 với H = 8).
+- Tự kiểm khi bật nguồn là cơ chế mạnh hơn, vì bộ cấp phát chính xác dùng được cả 32 mục lái cột.
+- Chuyển sang từ dự phòng có ý nghĩa khi ít chạy tự kiểm: nó che khoảng trống giữa hai lần chạy.
+
+<DataTable id="life-scrub" />
+
+Die rời nhà máy với các từ đã nhờ ECC được lợi ít hơn nhiều, vì một ô kẹt mới rơi vào từ đã nhờ ECC là mất dữ liệu. Ngoài
+ra lần tự kiểm loại những die vượt ngân sách, nếu không chúng sẽ chạy tiếp mà không ai biết: <Num k="infield.table_od.1.rejected.2" /> trên 100 000 die ở H = 2 với tự kiểm hằng tháng.
+
+<DataTable id="life-tab-od" />
+
+<p class="note"><strong>Giới hạn.</strong> Các tốc độ là giả định, không phải số đo: đề tài không có dữ liệu lão hoá
+cho macro này. Mô hình vòng đời chỉ có bằng Python và không gắn với RTL. Cột dự phòng không được lái lại khi vận
+hành. Lỗi chập chờn và hỏng flip-flop của từ dự phòng không được mô hình hoá. Scrub chỉ được hiện thực cho wrapper
+một bộ nhớ.</p>

@@ -701,6 +701,129 @@ def multimem_json() -> dict:
             "mass": mass, "mass_maps": sum(r["maps"] for r in mass)}
 
 
+def infield_json() -> dict:
+    """TRIAD-L: stored evidence, area, lifetime comparison and the layout of results/asic/<CURRENT_LIFE>."""
+    V = RESULTS / "verification"
+    tr = read_csv(need(V / "rtl_life_transparency.csv", "TRIAD-L transparency table"))
+    if not tr or any(r["identical"] != "1" or int(r["mismatches_life"]) for r in tr):
+        die("rtl_life_transparency.csv: the extended wrapper is not identical to the original")
+    ms = read_csv(need(V / "rtl_mass_life.csv", "TRIAD-L scoreboard"))
+    if not ms or any(int(r["mismatches"]) or int(r["busy_ev_ue"]) for r in ms):
+        die("rtl_mass_life.csv has a mismatch or an uncorrectable event in a busy episode")
+    dr = read_csv(need(V / "life_directed.csv", "TRIAD-L directed tests"))
+    if not dr or any(r["passed"] != r["tests"] for r in dr):
+        die("life_directed.csv: a directed test fails")
+    mu = read_csv(need(V / "life_mutation.csv", "TRIAD-L mutation table"))
+    if not mu or any(r["detected_by"] in ("", "none", "not applied", "build failed") for r in mu):
+        die("life_mutation.csv: a mutant is not detected")
+    sl = {(r["design"], r["pbits"], r["r"]): r for r in read_csv(need(RESULTS / "ppa" / "synth_life.csv", "TRIAD-L synthesis"))
+          if r["module"] == "TOTAL"}
+    area = []
+    for pb, r_ in (("4", "2"), ("3", "4")):
+        b, l = sl[("triad_bisr_top", pb, r_)], sl[("triad_life_top", pb, r_)]
+        add = int(l["area_um2"]) - int(b["area_um2"])
+        area.append({"pbits": int(pb), "R": int(r_), "bisr": int(b["area_um2"]), "life": int(l["area_um2"]), "added": add,
+                     "pct": round(100 * add / int(b["area_um2"]), 1), "ffs_bisr": int(b["ffs"]), "ffs_life": int(l["ffs"])})
+    sweep = next(r for r in read_csv(RESULTS / "ppa" / "synth_sweep.csv") if r["pbits"] == "4" and r["r"] == "2" and r["module"] == "TOTAL")
+    if int(sweep["area_um2"]) != area[0]["bisr"]:
+        die("synth_life.csv baseline differs from synth_sweep.csv")
+
+    prm = json.loads(need(RESULTS / "lifecycle" / "lifecycle_params.json", "lifecycle parameters").read_text())
+    lc = read_csv(need(RESULTS / "lifecycle" / "lifecycle.csv", "lifecycle results"))
+    if {r["trials"] for r in lc} != {"100000"}:
+        die("lifecycle.csv is not the 100 000-die run")
+
+    def pt(rows, mix, h, policy, boot=""):
+        hits = [r for r in rows if r["mix"] == mix and r["K"] == "8" and float(r["hard_mean"]) == h and r["policy"] == policy
+                and (r["boot_h"] == "" or float(r["boot_h"]) == float(boot or 0))]
+        if len(hits) != 1:
+            die(f"lifecycle.csv: {len(hits)} rows for {mix} H={h} {policy} {boot}")
+        return hits[0]
+
+    cols = (("ecc_only", ""), ("promote", ""), ("reboot", "720"), ("promote_reboot", "720"), ("reboot", "8760"),
+            ("promote_reboot", "8760"))
+    tables = {}
+    for mix in ("none", "oehler_d2"):
+        rows = []
+        for h in (1.0, 2.0, 4.0, 8.0):
+            cells = [pt(lc, mix, h, p, b) for p, b in cols]
+            if mix == "none" and any(c["fail_boot"] != "0" for c in cells):
+                die("a fresh die was rejected at power-on in the lifetime table")
+            rows.append({"H": int(h), "fail": [int(c["fail_double"]) for c in cells], "rejected": [int(c["fail_boot"]) for c in cells]})
+        tables[mix] = rows
+    sens = {}
+    for label, d in (("1", RESULTS / "lifecycle"), ("24", RESULTS / "lifecycle" / "scrub_24"), ("720", RESULTS / "lifecycle" / "scrub_720")):
+        rows = read_csv(need(d / "lifecycle.csv", f"lifecycle results (scrub period {label} h)"))
+        if label == "1":
+            r = pt(rows, "none", 8.0, "promote_reboot", "8760")
+        else:
+            hits = [x for x in rows if x["mix"] == "none" and x["K"] == "8" and float(x["hard_mean"]) == 8.0
+                    and x["policy"] == "promote_reboot" and x["boot_h"] and float(x["boot_h"]) == 8760.0]
+            if len(hits) != 1:
+                die(f"scrub period {label} h: {len(hits)} rows for promote_reboot 8760 at H = 8")
+            r = hits[0]
+        sens[label] = {"fail": round(100000 * int(r["fail_double"]) / int(r["trials"])), "trials": int(r["trials"])}
+
+    tag = need(RESULTS / "asic" / "CURRENT_LIFE", "tag of the TRIAD-L layout").read_text().strip()
+    d = RESULTS / "asic" / tag
+    metrics = json.loads(need(d / "metrics.json", "TRIAD-L layout metrics").read_text())
+    cfg = json.loads(need(d / "config.json", "TRIAD-L layout config").read_text())
+    tc = read_csv(need(d / "timing_corners.csv", "TRIAD-L timing"))
+    mp = read_csv(need(d / "macro_paths.csv", "TRIAD-L macro paths"))
+    p1 = read_csv(need(d / "macro_paths_port1.csv", "TRIAD-L port-1 macro paths"))
+    summ = {r["check"]: r for r in read_csv(need(d / "sta_checks_summary.csv", "TRIAD-L checks"))}
+    slow = {r["corner"]: r for r in read_csv(need(d / "sta_checks_corners.csv", "TRIAD-L checks per corner"))}["max_ss_100C_1v60"]
+    drc = re.search(r"total:\s*(\d+)", need(d / "drc_blackbox.rpt", "macro-abstracted DRC").read_text())
+    gls = re.search(r"^total: (\d+) of (\d+) PASS", need(d / "gls_functional.txt", "gate-level simulation").read_text(), re.M)
+    if not drc or not gls or len(tc) != 9:
+        die(f"{tag}: incomplete layout export")
+    pw = sorted(d.glob("sta_nom_tt_*/power.rpt"))
+    pm = re.search(r"^Total\s+(?:\S+\s+){3}(\S+)\s+\S+%\s*$", pw[0].read_text(), re.M) if pw else None
+    if not pm:
+        die(f"{tag}: no power total")
+    runs = []
+    for r in read_csv(need(RESULTS / "asic" / "librelane_life_run_table.csv", "TRIAD-L run table")):
+        runs.append({"tag": r["run_tag"], "changes": r["changes_vs_previous"], "setup_max_ss": float(r["setup_wns_max_ss_ns"]),
+                     "setup_nom_ss": float(r["setup_wns_nom_ss_ns"]), "hold": float(r["hold_wns"]),
+                     "route": int(r["tritonroute_drc"]), "lvs": int(r["lvs"]), "antenna_pins": int(r["antenna_pins"])})
+    if runs[-1]["tag"] != tag:
+        die("the last row of librelane_life_run_table.csv must be the CURRENT_LIFE run")
+    ws = min(float(r["setup_slack_ns"]) for r in tc)
+    wh = min(float(r["hold_slack_ns"]) for r in tc)
+    if ws < 0 or wh < 0 or metrics["route__drc_errors"] or metrics["design__lvs_error__count"] or int(drc.group(1)) \
+            or metrics["antenna__violating__pins"] or metrics["antenna__violating__nets"] or gls.group(1) != gls.group(2):
+        die(f"layout {tag} does not satisfy what the site says")
+    da = cfg["DIE_AREA"]
+    layout = {"tag": tag, "clock_ns": float(cfg["CLOCK_PERIOD"]), "die_w_mm": (da[2] - da[0]) / 1000,
+              "die_h_mm": (da[3] - da[1]) / 1000, "cells": metrics["design__instance__count__stdcell"],
+              "setup_min": ws, "hold_min": wh,
+              "macro_write_setup_min": min(float(r["write_setup_ns"]) for r in mp),
+              "macro_read_setup_min": min(float(r["read_setup_ns"]) for r in mp),
+              "p1_addr_setup_min": min(float(r["addr_setup_ns"]) for r in p1),
+              "p1_read_setup_min": min(float(r["read_setup_ns"]) for r in p1),
+              "route": metrics["route__drc_errors"], "lvs": metrics["design__lvs_error__count"],
+              "antenna_pins": metrics["antenna__violating__pins"], "antenna_nets": metrics["antenna__violating__nets"],
+              "drc_abstract": int(drc.group(1)), "magic_full": metrics["magic__drc_error__count"],
+              "slew_typ": int(summ["max_slew"]["violations"]), "slew_slow": int(slow["max_slew"]),
+              "fanout": int(summ["max_fanout"]["violations"]), "fanout_limit": int(summ["max_fanout"]["limit"]),
+              "cap_typ": int(summ["max_cap"]["violations"]), "cap_slow": int(slow["max_cap"]),
+              "power_mw": float(pm.group(1)) * 1000, "gls_pass": int(gls.group(1)), "gls_total": int(gls.group(2)),
+              "corners": [{"corner": r["corner"], "setup": float(r["setup_slack_ns"]), "hold": float(r["hold_slack_ns"])} for r in tc],
+              "runs": runs}
+    return {"transparency": [{"config": r["config"], "maps": int(r["maps"]), "cycles": int(r["cycles_life"]),
+                              "mismatches": int(r["mismatches_life"])} for r in tr],
+            "transparency_maps": sum(int(r["maps"]) for r in tr),
+            "scoreboard": [{"config": r["config"], "chips": int(r["chips"]), "quiet": int(r["quiet"]), "busy": int(r["busy"]),
+                            "busy_reads": int(r["busy_reads"]), "mismatches": int(r["mismatches"])} for r in ms],
+            "chips": sum(int(r["chips"]) for r in ms), "quiet": sum(int(r["quiet"]) for r in ms),
+            "busy": sum(int(r["busy"]) for r in ms), "busy_reads": sum(int(r["busy_reads"]) for r in ms),
+            "directed": int(next(r for r in dr if "DW=24" in r["config"])["tests"]),
+            "directed_configs": len(dr),
+            "pass_cycles": int(next(r for r in dr if "DW=24" in r["config"])["clean_pass_cycles"]),
+            "mutants": len(mu), "area": area, "trials": 100000, "params": prm["params"],
+            "table_none": tables["none"], "table_od": tables["oehler_d2"], "scrub_period": sens, "layout": layout}
+
+
 def main() -> None:
     gen = {
         "asic": asic_json,
@@ -718,6 +841,7 @@ def main() -> None:
         "mass": mass_json,
         "window128": window128_json,
         "multimem": multimem_json,
+        "infield": infield_json,
     }
     if "--check" in sys.argv:
         a = gen["asic"]()
@@ -748,6 +872,9 @@ def main() -> None:
     mpng = RESULTS / "asic" / (RESULTS / "asic" / "CURRENT_MULTI").read_text().strip() / "layout.png"
     if mpng.is_file():
         shutil.copy2(mpng, assets / "layout_multi.png")
+    lpng = RESULTS / "asic" / (RESULTS / "asic" / "CURRENT_LIFE").read_text().strip() / "layout.png"
+    if lpng.is_file():
+        shutil.copy2(lpng, assets / "layout_life.png")
         print(f"copied {png.relative_to(ROOT)} -> site/public/assets/layout.png")
 
 

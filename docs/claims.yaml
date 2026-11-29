@@ -168,12 +168,12 @@ claims:
 
   - id: L3-infield
     level: 3
-    statement: "In-field promotion of ECC-reliant words to free spares, scrubbing and budget accounting over the lifetime."
+    statement: "In-field scrubbing through the second read port, hard/soft classification by write-back and re-read, promotion of hard-fault words to free spare words, budget accounting per pass, and a lifetime comparison of five maintenance policies."
     nearest_prior: [su2005, mayuga2015, mayuga2016, mayuga2020, lu2016, shuma2008patent, oberlaender2013patent]
-    evidence: []
-    reproduce: ""
-    status: planned
-    caveats: "Integration of published techniques under the same objective and budget."
+    evidence: [rtl/scrub_ctrl.v, rtl/triad_ldp.v, rtl/triad_life_top.v, model/triad/scrub.py, model/triad/lifecycle.py, results/verification/rtl_mass_life.csv, results/verification/rtl_life_transparency.csv, results/verification/life_directed.csv, results/verification/life_mutation.csv, results/lifecycle/lifecycle.csv, results/ppa/synth_life.csv, docs/10_infield.md, results/asic/p6_l2/metrics.json, results/asic/p6_l2/timing_corners.csv, results/asic/p6_l2/macro_paths_port1.csv, results/asic/p6_l2/gls_functional.txt, results/asic/librelane_life_run_table.csv]
+    reproduce: "bash tb/regress_life.sh; bash tb/mass_life.sh; bash tb/mutation_life.sh; PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle; bash flow/librelane/run_life.sh <tag>; bash tb/gls_life.sh <tag>"
+    status: measured
+    caveats: "Integration of published techniques; simulation only, stuck-at faults and bit flips; lifetime comparison is a model with assumed rates, not tied to the RTL; spare columns are not re-steered in the field; layout p6_l2 meets setup/hold in nine corners at 20 ns but keeps max-slew, fanout and max-capacitance violations and the macro-internal Magic DRC errors; gate-level simulation without SDF; macro timing model is the typical-corner OpenRAM model in all corners"
 
   - id: L3-soc
     level: 3

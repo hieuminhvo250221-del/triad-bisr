@@ -1,0 +1,10 @@
+macro,corner,addr_setup_ns,read_setup_ns,addr_hold_ns,read_hold_ns
+macro,max_ff_n40C_1v95,17.66,9.24,0.96,9.55
+macro,max_ss_100C_1v60,14.24,9.08,2.88,8.84
+macro,max_tt_025C_1v80,16.68,9.23,1.49,9.31
+macro,min_ff_n40C_1v95,17.86,9.22,0.82,9.64
+macro,min_ss_100C_1v60,14.71,9.01,2.61,9.03
+macro,min_tt_025C_1v80,16.96,9.20,1.31,9.43
+macro,nom_ff_n40C_1v95,17.76,9.22,0.89,9.59
+macro,nom_ss_100C_1v60,14.48,9.03,2.74,8.93
+macro,nom_tt_025C_1v80,16.82,9.20,1.39,9.37

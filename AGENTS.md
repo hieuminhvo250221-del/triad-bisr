@@ -115,6 +115,15 @@ bash flow/yosys/synth_multi.sh              # TRIAD-M area sweep -> build/export
 bash flow/librelane/run_multi.sh <tag>      # LibreLane run of triad_multi_top (flow/librelane/triad_multi_top/config.json); export with DESIGN=triad_multi_top EXPORT_DIR=... flow/librelane/export.sh <tag>
 bash tb/gls_multi.sh <tag>                  # functional gate-level simulation of a triad_multi_top run (RUN_DIR selects the run directory)
 # results/asic/CURRENT_MULTI selects the multi-memory run shown in paper and site (p5_m3)
+bash tb/regress_life.sh                     # TRIAD-L cocotb tests (DW=24 and DW=32 in parallel, ~25 min)
+bash tb/mass_life.sh                        # TRIAD-L Verilator scoreboard against model/triad/scrub.py (~1.5 h on 6 cores)
+bash tb/mutation_life.sh                    # 16 mutants of the TRIAD-L files, run in private copies of rtl/ (~25 min)
+bash flow/yosys/synth_life.sh               # TRIAD-L area against the single-memory wrapper -> build/export/ppa/synth_life.csv
+MASS_TOP=triad_life_top MASS_RTL="<triad_life_top file list>" bash tb/mass.sh 20000 5000 20261124 6   # transparency (scrubbing off); python model/analysis/life_transparency.py compares it with the original wrapper
+bash flow/librelane/run_life.sh <tag>       # LibreLane run of triad_life_top (flow/librelane/triad_life_top/config.json)
+bash tb/gls_life.sh <tag>                   # functional gate-level simulation of a triad_life_top run
+PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle   # lifetime comparison of the policies (~2.5 h on 6 cores)
+# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p6_l2)
 PYTHONPATH=model python model/analysis/multimem_yield.py --trials 10000 --out build/export/multimem/yield.csv   # pooled vs independent spare words (~5 h on 6 cores)
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
@@ -146,6 +155,9 @@ python tools/check_claims.py                # claim register: evidence files and
 - TRIAD-M (`docs/09_multi_memory.md`): `rtl/triad_multi_top.v` reuses `bisr_ctrl`, `mbist_march`, `alloc_enum`, `alloc_dp` unchanged on a
   virtual address space; its golden model is `hwmodel.allocate` on the virtual memory (`model/triad/multimem.py`).  The GDS `p4_ll8` was
   built from the core RTL: after any edit of a core file show that `flow/yosys/synth.sh` reports for the regression configurations are unchanged.
+- TRIAD-L (`docs/10_infield.md`): `rtl/triad_life_top.v` = the single-memory wrapper with `triad_ldp` (copy of `triad_datapath` plus a scrub read
+  port and a migration port), `scrub_ctrl` and `triad_mem2`; core files unchanged; the golden model of a quiet pass is `model/triad/scrub.py`; the
+  lifetime model `model/triad/lifecycle.py` is independent of the RTL.
 - `tb/mass.sh` vectors depend on the shard count (4th argument, default 10): keep it to reproduce `results/`.
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.

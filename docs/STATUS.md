@@ -2,6 +2,51 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-11-30 — Pha 6 (TRIAD-L): scrub qua cổng đọc thứ hai, phân biệt cứng/mềm, chuyển sang từ dự phòng; mô hình vòng đời
+
+Mức tuyên bố: **mức 3 (tích hợp, không nhận mới)**. Cổng tính mới chạy ngày 2026-11-29 (8 truy vấn, 9 công trình
+thêm vào mục 2.4 của `docs/08_prior_art_survey.md`): mọi cơ chế đều đã có công trình trước. Đặc tả và kết quả:
+`docs/10_infield.md`; mô hình vòng đời: mục cuối của `docs/07_reliability.md`.
+
+**Thiết kế.** File mới cạnh lõi không đổi: `rtl/triad_ldp.v` (bản sao `triad_datapath` + đường đọc cổng 1 + cổng
+chuyển từ dự phòng), `rtl/scrub_ctrl.v`, `rtl/triad_mem2.v`, `rtl/triad_life_top.v`. Bộ scrub đọc qua cổng 1 của
+macro, ghi lại qua cổng 0 khi người dùng rỗi, đọc lại để phân biệt cứng/mềm, chuyển từ có lỗi cứng sang từ dự phòng
+trống, đếm số từ còn nhờ ECC mỗi lượt và so với K. Một quy tắc `dirty` (người dùng ghi vào địa chỉ đang scrub thì bỏ
+kết quả, đọc lại) xử lý cả ba tranh chấp. Người dùng không bao giờ bị chặn.
+
+**Kết quả (RTL cuối)**
+| Nội dung | Kết quả | Nguồn |
+|---|---|---|
+| Không bật scrub so với wrapper gốc | 35 000 bản đồ, 4 cấu hình, 0 sai khác, cùng số chu kỳ | `results/verification/rtl_life_transparency.csv` |
+| Lượt scrub yên tĩnh so với `model/triad/scrub.py` | 75 006 lượt, 30 000 chip, 3 cấu hình, 0 sai khác | `results/verification/rtl_mass_life.csv` |
+| Lưu lượng ngẫu nhiên chạy cùng scrub | 60 000 đợt, 39 171 850 lần đọc đúng, 0 lỗi không sửa được | cùng file |
+| Test có hướng / lỗi chèn / lint | 19/19 ở hai bề rộng từ; 16/16; 0 cảnh báo | `life_directed.csv`, `life_mutation.csv` |
+| Diện tích cell | 117 389 so với 104 645 µm² (+12 744, +12,2 %) | `results/ppa/synth_life.csv` |
+| Layout `p6_l2`, 20 ns | setup/hold đạt 9 góc (+1,65 / +0,10 ns); cổng 1 dư ≥ 9,28 ns; routing, LVS, antenna, DRC (macro trừu tượng) 0; GLS không SDF 7/7 | `results/asic/p6_l2/` |
+| Vòng đời, die sạch, K = 8, H = 2, trên 100 000 die | chỉ ECC 637; TRIAD-L 82; BIST lại 30 ngày 2; BIST mỗi năm 53; TRIAD-L + BIST mỗi năm 1 | `results/lifecycle/` |
+
+**Điều đã tìm ra**
+- `p6_l1` trượt setup 2,12 ns ở góc chậm nhất: tín hiệu cho phép ghi lại đi qua bộ so địa chỉ rồi lại chọn địa chỉ
+  vào bảng lái cột. Sửa hai dòng RTL (chọn bằng `req_en`), chạy lại toàn bộ kiểm chứng, `p6_l2` đạt. Dùng 2 lần chạy.
+- Hai lỗi chèn ban đầu không bị bắt chỉ ra chỗ hở của bộ test (không phải của thiết kế); đã thêm test t14, t16.
+- Scrub đơn thuần không đổi sự kiện lỗi cứng nào. TRIAD-L giúp 24 lần ở H = 1 nhưng chỉ 1,7 lần ở H = 8 (hết hai từ
+  dự phòng). BIST lại lúc khởi động (phần cứng có từ pha 1) mạnh hơn nhiều vì dùng được 32 mục lái cột; TRIAD-L có
+  ích nhất khi hệ ít khởi động lại.
+- Die đã có từ nhờ ECC từ lúc sản xuất (Öhler d2, 4 khuyết tật) được lợi ít: 812 / 555 / 199 ở H = 2, và BIST lúc
+  khởi động loại 178 die trên 100 000 vì vượt K.
+
+**Giới hạn:** layout còn vi phạm slew (605 / 10 995), fanout (2 798), max cap (22 / 37) và 568 lỗi Magic bên trong
+macro, không phải sạch sign-off; công suất ước lượng không vector tăng từ 10,9 lên 19,5 mW; GLS không có trễ; chỉ lỗi
+stuck-at và lật bit; `stat_ecc_field` chỉ đếm lỗi cứng đang lộ ra; không lái lại cột dự phòng khi chạy; chưa có scrub
+cho TRIAD-M; mọi tốc độ trong mô hình vòng đời là giả định và mô hình không nối với RTL.
+
+**Tài liệu:** paper 9 trang (mục VII, Bảng XII), web mục 14 ở hai ngôn ngữ, slide 26 trang (thêm slide 14, 15),
+`docs/claims.yaml` (`L3-infield` = measured), `AGENTS.md`, `README.md`. Tổng 138 test Python đạt.
+
+### Việc tiếp theo
+Pha 7 (TRIAD-SoC): PicoRV32 + firmware chạy qua bộ nhớ đã tự sửa, ba kịch bản mô phỏng, nhật ký UART vào
+`results/soc/`. Mức 3 (trình diễn); autoMBIST đã làm điều tương tự.
+
 ## 2026-11-28 — Pha 5b: P&R hệ ba bộ nhớ bằng LibreLane (3 lần chạy; đạt timing ở 21 ns, chưa sạch sign-off)
 
 Người dùng duyệt tối đa 3 lần chạy. Cấu hình: `flow/librelane/triad_multi_top/` (thiết lập của `p4_ll8`), die
@@ -39,8 +84,6 @@ GLS không có trễ; chưa thử sửa cây clock hay pipeline đường ghi (c
 Script xuất báo cáo (`export.sh`, `drc_blackbox.sh`, `macro_paths.sh`, `tools/sta_summaries.py`) nay nhận tham số
 thiết kế; với mặc định chúng cho lại đúng từng byte các CSV của `p4_ll8`.
 
-### Việc tiếp theo
-Pha 6 (TRIAD-L): chạy cổng tính mới trước (tìm kiếm có mục tiêu, ghi vào mục 5 của bản khảo sát), rồi mới viết mã.
 
 ## 2026-11-28 — Pha 5 (TRIAD-M): ba bộ nhớ dùng chung lõi tự sửa, từ dự phòng gộp, K toàn chip (chưa P&R)
 

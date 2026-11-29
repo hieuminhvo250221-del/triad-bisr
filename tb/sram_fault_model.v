@@ -68,9 +68,16 @@ module triad_sram_core #(
         dout1   <= #1 {PW{1'bx}};
     end
 
+    // Port 0 writing the address that port 1 reads in the same cycle: the macro does not define dout1.
+    wire same_cycle_write = !csb0_r && !web0_r && (addr0_r == addr1_r);
+    wire [PW-1:0] rd1 = (mem[addr1_r] & ~sa0[addr1_r]) | sa1[addr1_r];
     always @(negedge clk1)
         if (!csb1_r)
-            dout1 <= #3 (mem[addr1_r] & ~sa0[addr1_r]) | sa1[addr1_r];
+`ifdef VERILATOR
+            dout1 <= #3 same_cycle_write ? ~rd1 : rd1;
+`else
+            dout1 <= #3 same_cycle_write ? {PW{1'bx}} : rd1;
+`endif
     /* verilator lint_on MULTIDRIVENPROC */
 endmodule
 
@@ -120,6 +127,26 @@ module sky130_sram_2kbyte_1rw1r_32x512_8 (
         .clk0(clk0), .csb0(csb0), .web0(web0), .wmask0(wbits), .addr0(addr0),
         .din0(din0), .dout0(dout0),
         .clk1(clk1), .csb1(csb1), .addr1(addr1), .dout1(dout1));
+endmodule
+
+module triad_mem_generic2 #(
+    parameter AW = 8,
+    parameter PW = 32
+) (
+    input             clk,
+    input             csb,
+    input             web,
+    input      [AW-1:0] addr,
+    input      [PW-1:0] din,
+    output     [PW-1:0] dout,
+    input             csb1,
+    input      [AW-1:0] addr1,
+    output     [PW-1:0] dout1
+);
+    triad_sram_core #(.AW(AW), .PW(PW)) u_core (
+        .clk0(clk), .csb0(csb), .web0(web), .wmask0({PW{1'b1}}), .addr0(addr),
+        .din0(din), .dout0(dout),
+        .clk1(clk), .csb1(csb1), .addr1(addr1), .dout1(dout1));
 endmodule
 
 module triad_mem_generic #(

@@ -118,6 +118,16 @@ def main() -> None:
                     for c in cs:
                         fh.write(k + "," + c + "," + ",".join(table[k, c, g] for g in groups) + "\n")
         print(f"wrote macro_paths.csv ({len(macros)} macro(s), {len(cs)} corners)")
+        p1 = ("P1_ADDR_SETUP", "P1_READ_SETUP", "P1_ADDR_HOLD", "P1_READ_HOLD")
+        if any(g in p1 for _, _, g in table):   # port 1 of the macro (MACRO_PORT1=1 in macro_paths.sh)
+            if any((k, c, g) not in table for k in macros for c in cs for g in p1):
+                sys.exit("sta_summaries: macro_path_groups.rpt lacks a port-1 group in some corner")
+            with open(d / "macro_paths_port1.csv", "w", newline="\n") as fh:
+                fh.write("macro,corner,addr_setup_ns,read_setup_ns,addr_hold_ns,read_hold_ns\n")
+                for k in macros:
+                    for c in cs:
+                        fh.write(f"{k or 'macro'},{c}," + ",".join(table[k, c, g] for g in p1) + "\n")
+            print("wrote macro_paths_port1.csv")
 
 
 if __name__ == "__main__":

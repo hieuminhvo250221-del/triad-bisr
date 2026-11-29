@@ -1,0 +1,3 @@
+config,tests,passed,clean_pass_cycles
+AW=8 DW=24 PBITS=4 R=2,19,19,1281
+AW=8 DW=32 PBITS=4 R=2,19,19,1281

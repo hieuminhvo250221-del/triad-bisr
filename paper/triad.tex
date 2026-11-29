@@ -80,7 +80,8 @@ indexed by part of the address.
 and in the open-source autoMBIST generator \cite{automb}, are established.
 \emph{In the field.} Moving hard faults found by the ECC onto unused spares during operation is
 described in \cite{su2005,mayuga2016,mayuga2020}; unused spares have also been used to strengthen the
-code itself \cite{datta2009}.
+code itself \cite{datta2009}. Section~\ref{sec:field} integrates these
+techniques and compares policies; it claims none of them.
 For most of these papers we had the abstract but not the full text, so the comparison is with what the
 abstracts state, and we do not claim that no earlier work overlaps with ours.
 
@@ -653,12 +654,85 @@ Maximum-capacitance violations, typical / slow corner & \num{ml.cap.typ} / \num{
 \end{tabular}
 \end{table}
 
+\section{Operation in the Field}\label{sec:field}
+Scrubbing, telling a soft error from a hard fault by writing the corrected word back and reading it
+again, and moving a word that has come to rely on the ECC to an unused spare are published techniques
+\cite{su2005,mayuga2016,mayuga2020,shuma2008patent}; we claim none of them. We integrate them for two
+reasons: the budget of Section~\ref{sec:theory} is a statement about the whole life of a die, and the
+macro has a second read port that the wrapper left unused.
+
+\emph{Mechanism.} A scrub controller reads every word through the second port, so it takes no cycle
+from the user. A word with a correctable error is rewritten through the write port in a cycle the user
+leaves idle and is read again: if the error is gone it was a soft error, otherwise the word holds a
+hard fault. Such a word is moved to a free spare word together with its corrected content; if no spare
+word is free it stays on the ECC and is counted, and after each pass the count is compared with the
+budget $K$. The user is never stalled. A user write to the word under inspection, from the cycle of
+the scrub read until its result is used, makes the controller discard the result and read again; this
+one rule covers the undefined read data of the macro when both ports address the same word, a stale
+write-back and a stale migration. Spare columns are not re-steered in the field, because that needs
+the fault map of a whole partition; the next power-on self-test rebuilds it and runs the exact
+allocator again.
+
+\emph{Verification.} With scrubbing off, the extended wrapper reproduces the wrapper of
+Section~\ref{sec:arch} on \num{lf.tr.maps} fault maps with identical cycle counts. A behavioural model
+predicts a scrub pass without traffic; its event list, spare-word table and counters agree with the
+RTL on \num{lf.quiet} passes over \num{lf.chips} random chips in \num{lf.cfgs} configurations, with
+soft errors, new stuck cells, double errors and upsets of the spare-word registers injected. In
+\num{lf.busy} further episodes random traffic, up to one request per cycle and biased towards the
+scrub address, runs against the scrubber: each of the \num{lf.busy.reads} reads returned the value
+last written. \num{lf.directed} directed tests pass, among them a user write at every cycle offset
+around the scrub read, and \num{lf.mutants} of \num{lf.mutants} seeded bugs are detected.
+
+\emph{Cost.} The controller, the second decoder and the second read path add \num{lf.area.add}\,\textmu m$^2$
+of cells (\num{lf.area.pct}\,\%) to the wrapper; a pass over a clean memory takes \num{lf.pass.cycles}
+cycles. Placed and routed with the settings, clock and die of Section~\ref{sec:impl}, the extended wrapper
+meets setup and hold in all nine corners (worst \num{lf.ly.ws} and \num{lf.ly.wh}\,ns); the read path from the
+second port has \num{lf.ly.p1.rs}\,ns of setup slack, and routing, LVS, antenna and the design-rule check with the
+macro abstracted report no violation. Maximum-slew, fanout and capacitance violations remain, as for the
+original wrapper (\num{lf.ly.slew.typ} slew pins at the typical corner, \num{lf.ly.slew.slow} at the slowest).
+A first run, in which the choice between user and scrubber on the write port depended on an address
+comparison, missed setup at the slowest corner by \num{lf.ly.run1.viol}\,ns. \num{lf.gls} gate-level cases on the
+routed netlist, simulated without delays, pass.
+
+\emph{Lifetime.} Table~\ref{tab:life} compares policies in a model. New stuck cells arrive as a
+Poisson process, uniformly over the array, $H$ of them in expectation over ten years, and every policy
+sees the same arrivals on \num{lf.life.trials} dies. A second stuck cell in a word that relies on the
+ECC is counted as an uncorrectable error when it arrives, which is pessimistic for all policies alike.
+$H$ is a parameter: we have no ageing data for this macro. Scrubbing alone changes no entry of the
+table. Promotion to the two spare words lowers the count \num{lf.gain.h1}-fold at $H=1$ but only
+\num{lf.gain.h8}-fold at $H=8$, where the spare words are used up. Re-running the power-on self-test
+is far more effective, because the exact allocator can then use the 32 steering entries as well;
+promotion matters when that test is rare: with one run a year it lowers the count at $H=4$ from
+\num{lf.y.h4.bist} to \num{lf.y.h4.both}. A die that left production with ECC-reliant words gains much
+less. With four production defects of mix d2 and $H=2$ the counts are \num{lf.od.ecc} for ECC alone,
+\num{lf.od.prom} with promotion and \num{lf.od.bist} with a monthly self-test, because a new stuck
+cell in a word that already relies on the ECC is fatal; in addition the self-test rejects
+\num{lf.od.rej} of 100\,000 dies as over budget, which would otherwise run on unnoticed.
+
+\begin{table}[t]
+\caption{Dies per 100\,000 with an uncorrectable word within ten years; fresh die, $K=8$, two spare
+words, 16 partitions. $H$: expected number of new stuck cells. BIST: power-on self-test and exact
+re-allocation at the given distance}\label{tab:life}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{BIST, 30 days} & \multicolumn{2}{c}{BIST, 1 year} \\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$H$ & ECC only & Promotion & alone & + prom. & alone & + prom. \\
+\midrule
+\rawinput{gen/life_rows.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Limitations}
 There is no silicon, and the memory is small. Four of the six defect mixes take their percentages from
 the literature, but the length of a line fault and the shape of a cluster are our assumptions, which is
 why results are given per mix. The soft-error rate is taken from the literature, not measured on this
 macro, and upsets that flip two bits of one word enter only as a sensitivity parameter. Spares are
-fault-free in the Monte Carlo study, although the hardware handles faulty spare columns. The baselines
+fault-free in the Monte Carlo study, although the hardware handles faulty spare columns.
+The lifetime comparison is a model with an assumed rate of new stuck cells; it is not tied to
+the RTL, and the scrubber does not re-steer spare columns. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
 abstracts only. In the RTL of the layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
 \ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by that analyser although unrepairable and were rejected only by the final verification pass. The counters are now as wide as the partition needs; the same maps give \num{w128.fixed} mismatches, and the synthesis reports of the configurations with smaller partitions are unchanged.\fi{}
@@ -668,7 +742,9 @@ The Lean statements are tied to the Python model and the RTL by tests only, and 
 Treating ECC as a budgeted repair resource and steering spare columns per address partition lets a
 small on-chip allocator stay exact and lets the designer cap the soft-error cost of repair. The
 benefit depends on the defect mix: it is large for cell and cluster defects and absent for line
-defects. The complete design, models and results are available at
+defects. In the field, promotion of hard-fault words to spare words bridges
+the time between two runs of the power-on self-test, which remains the stronger mechanism.
+The complete design, models and results are available at
 \url{https://github.com/hieuminhvo250221-del/triad-bisr}.
 
 \section*{Acknowledgment}

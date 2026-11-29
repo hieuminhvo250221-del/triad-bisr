@@ -1,0 +1,74 @@
+---
+title: "In-field repair (TRIAD-L)"
+kicker: "TRIAD-L"
+order: 14
+id: infield
+---
+Scrubbing through the macro's second read port finds words that have come to rely on ECC and moves them to
+free spare words. None of the mechanisms is new; this page shows an open implementation, the evidence that
+user data survives it, and how maintenance policies compare.
+
+## How it works
+
+1. Every word is read through port 1 of the macro, so the scrubber takes no cycle from the user.
+2. A word with a correctable error is written back in a cycle the user leaves idle and read again: if the error
+   is gone it was a soft error, if it is still there the word holds a hard fault.
+3. A hard-fault word is moved, with its corrected content, to a free spare word; if none is free it stays on the
+   ECC and is counted.
+4. After each pass the count is compared with the budget K and `budget_alarm` is raised when it is exceeded.
+
+A user write to the word under inspection, from the cycle of the scrub read until its result is used, makes the
+controller discard the result and read again; this one rule covers the undefined read data of the macro when both
+ports address the same word, a stale write-back and a stale migration. The user port is never stalled. Spare
+columns are not re-steered in the field, because that needs the fault map of a whole partition; the next power-on
+self-test rebuilds it and runs the exact allocator again.
+
+## What was checked
+
+<DataTable id="life-checks" />
+
+A pass over a clean 256-word memory takes <Num k="infield.pass_cycles" /> cycles.
+
+## Cost
+
+<DataTable id="life-area" />
+
+<LifeLayout />
+
+<DataTable id="life-runs" />
+
+A first run, in which the choice between user and scrubber on the write port depended on an address comparison,
+missed setup at the slowest corner. The second run selects by the request signal alone and meets setup and hold
+in all nine corners.
+
+<DataTable id="life-signoff" />
+
+As for the single-memory layout, this is not a sign-off clean result: maximum-slew, fanout and capacitance
+violations remain, the Magic DRC reports errors inside the unmodified macro, the gate-level simulation has no
+delays, and the macro timing model exists for the typical corner only.
+
+## Lifetime comparison
+
+New stuck cells arrive as a Poisson process, uniformly over the array, H of them in expectation over ten years, and
+every policy sees the same arrivals on <Num k="infield.trials" /> dies. A second stuck cell in a word that relies on
+the ECC is counted as an uncorrectable error when it arrives, which is pessimistic for all policies alike.
+
+<DataTable id="life-tab-none" />
+
+- Scrubbing alone changes no entry of the table: it cannot remove a hard fault.
+- Promotion to the two spare words helps a great deal until they are used up (compare H = 1 and H = 8).
+- The power-on self-test is the stronger mechanism, because the exact allocator can use the 32 steering entries too.
+- Promotion matters when the self-test is rare: it bridges the time between two runs.
+
+<DataTable id="life-scrub" />
+
+A die that left production with ECC-reliant words gains much less, because a new stuck cell in a word that already
+relies on the ECC is fatal. In addition the self-test rejects dies as over budget, which would otherwise run on
+unnoticed: <Num k="infield.table_od.1.rejected.2" /> of 100 000 dies at H = 2 with a monthly self-test.
+
+<DataTable id="life-tab-od" />
+
+<p class="note"><strong>Limits.</strong> The rates are assumptions, not measurements: we have no ageing data for this
+macro. The lifetime model is Python only and not tied to the RTL. Spare columns are not re-steered in the field.
+Intermittent faults and failures of spare-word flip-flops are not modelled. Scrubbing is implemented for the
+single-memory wrapper only.</p>

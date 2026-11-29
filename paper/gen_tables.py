@@ -463,6 +463,119 @@ def multilayout(nums: dict[str, str]) -> None:
     nums["ml.run1.rst"] = rd(-float(first["hold_wns"]), 2)
 
 
+def infield(nums: dict[str, str]) -> None:
+    """TRIAD-L: stored regression evidence, area, lifetime comparison and layout of results/asic/<CURRENT_LIFE>."""
+    import json
+    V = RES / "verification"
+    tr = read(V / "rtl_life_transparency.csv")
+    if not tr or any(r["identical"] != "1" or int(r["mismatches_life"]) or r["cycles_life"] != r["cycles_ref"] for r in tr):
+        sys.exit("gen_tables: rtl_life_transparency.csv: the extended wrapper is not identical to the original")
+    nums["lf.tr.maps"] = thin(sum(int(r["maps"]) for r in tr))
+    ms = read(V / "rtl_mass_life.csv")
+    if not ms or any(int(r["mismatches"]) or int(r["busy_ev_ue"]) or r["sim_chips"] != r["chips"] for r in ms):
+        sys.exit("gen_tables: rtl_mass_life.csv has a mismatch or an uncorrectable event in a busy episode")
+    nums["lf.cfgs"] = str(len(ms))
+    for key, col in (("chips", "chips"), ("quiet", "quiet"), ("busy", "busy"), ("busy.reads", "busy_reads")):
+        nums["lf." + key] = thin(sum(int(r[col]) for r in ms))
+    dr = read(V / "life_directed.csv")
+    if not dr or any(r["passed"] != r["tests"] for r in dr):
+        sys.exit("gen_tables: life_directed.csv: not every directed test passes")
+    d24 = next(r for r in dr if "DW=24" in r["config"])
+    nums["lf.directed"], nums["lf.pass.cycles"] = d24["tests"], thin(d24["clean_pass_cycles"])
+    mu = read(V / "life_mutation.csv")
+    if not mu or any(r["detected_by"] in ("", "none", "not applied", "build failed") for r in mu):
+        sys.exit("gen_tables: life_mutation.csv: a mutant is not detected")
+    nums["lf.mutants"] = str(len(mu))
+    sl = {(r["design"], r["pbits"], r["r"]): r for r in read(RES / "ppa" / "synth_life.csv") if r["module"] == "TOTAL"}
+    base, life = sl[("triad_bisr_top", "4", "2")], sl[("triad_life_top", "4", "2")]
+    sweep = next(r for r in read(RES / "ppa" / "synth_sweep.csv") if r["pbits"] == "4" and r["r"] == "2" and r["module"] == "TOTAL")
+    if base["area_um2"] != sweep["area_um2"]:
+        sys.exit("gen_tables: synth_life.csv baseline differs from synth_sweep.csv")
+    add = int(life["area_um2"]) - int(base["area_um2"])
+    nums["lf.area.add"], nums["lf.area.pct"] = thin(add), rd(100 * add / int(base["area_um2"]), 1)
+
+    # ---- lifetime comparison
+    prm = json.loads((RES / "lifecycle" / "lifecycle_params.json").read_text())
+    lc = read(RES / "lifecycle" / "lifecycle.csv")
+    trials = {r["trials"] for r in lc}
+    if trials != {"100000"} or prm["params"]["budget"] != 8:
+        sys.exit("gen_tables: lifecycle.csv is not the 100 000-die run with K = 8")
+    nums["lf.life.trials"] = thin(100000)
+
+    def pt(mix, h, policy, boot=""):
+        hits = [r for r in lc if r["mix"] == mix and r["K"] == "8" and float(r["hard_mean"]) == h and r["policy"] == policy
+                and (r["boot_h"] == "" or float(r["boot_h"]) == float(boot or 0))]
+        if len(hits) != 1:
+            sys.exit(f"gen_tables: lifecycle.csv: {len(hits)} rows for {mix} H={h} {policy} {boot}")
+        return hits[0]
+
+    cols = (("ecc_only", ""), ("promote", ""), ("reboot", "720"), ("promote_reboot", "720"), ("reboot", "8760"),
+            ("promote_reboot", "8760"))
+    rows = []
+    for h in (1.0, 2.0, 4.0, 8.0):
+        cells = []
+        for pol, boot in cols:
+            r = pt("none", h, pol, boot)
+            if r["fail_boot"] != "0":
+                sys.exit("gen_tables: a fresh die was rejected at power-on in the lifetime table")
+            cells.append(thin(r["fail_double"]))
+            nums[f"lf.t.{int(h)}.{len(cells) - 1}"] = thin(r["fail_double"])
+        rows.append(f"{int(h)} & " + " & ".join(cells) + r" \\")
+    (OUT / "life_rows.tex").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    e1, p1 = int(pt("none", 1.0, "ecc_only")["fail_double"]), int(pt("none", 1.0, "promote")["fail_double"])
+    e8, p8 = int(pt("none", 8.0, "ecc_only")["fail_double"]), int(pt("none", 8.0, "promote")["fail_double"])
+    if not (p1 and p8):
+        sys.exit("gen_tables: promotion has no failures at H = 1 or 8; the gain is undefined")
+    nums["lf.gain.h1"], nums["lf.gain.h8"] = rd(e1 / p1, 0), rd(e8 / p8, 1)
+    nums["lf.y.h4.bist"] = thin(pt("none", 4.0, "reboot", "8760")["fail_double"])
+    nums["lf.y.h4.both"] = thin(pt("none", 4.0, "promote_reboot", "8760")["fail_double"])
+    nums["lf.od.ecc"] = thin(pt("oehler_d2", 2.0, "ecc_only")["fail_double"])
+    nums["lf.od.prom"] = thin(pt("oehler_d2", 2.0, "promote")["fail_double"])
+    od = pt("oehler_d2", 2.0, "reboot", "720")
+    nums["lf.od.bist"], nums["lf.od.rej"] = thin(od["fail_double"]), thin(od["fail_boot"])
+
+    # ---- layout of the selected run
+    tag = (RES / "asic" / "CURRENT_LIFE").read_text().strip()
+    adir = RES / "asic" / tag
+    for f in ("metrics.json", "drc_blackbox.rpt", "timing_corners.csv", "macro_paths.csv", "macro_paths_port1.csv",
+              "sta_checks_summary.csv", "sta_checks_corners.csv", "gls_functional.txt"):
+        if not (adir / f).is_file():
+            sys.exit(f"gen_tables: missing results/asic/{tag}/{f}")
+    metrics = json.loads((adir / "metrics.json").read_text())
+    tc = read(adir / "timing_corners.csv")
+    if len(tc) != 9:
+        sys.exit(f"gen_tables: {tag} needs nine corners")
+    ws, wh = (min(float(r[k]) for r in tc) for k in ("setup_slack_ns", "hold_slack_ns"))
+    dm = re.search(r"total:\s*(\d+)", (adir / "drc_blackbox.rpt").read_text())
+    g = re.search(r"^total: (\d+) of (\d+) PASS", (adir / "gls_functional.txt").read_text(), re.M)
+    bad = [name for name, ok in (
+        ("setup", ws >= 0), ("hold", wh >= 0), ("routing", metrics["route__drc_errors"] == 0),
+        ("LVS", metrics["design__lvs_error__count"] == 0),
+        ("antenna", metrics["antenna__violating__pins"] == 0 and metrics["antenna__violating__nets"] == 0),
+        ("abstract DRC", bool(dm) and dm.group(1) == "0"), ("GLS", bool(g) and g.group(1) == g.group(2))) if not ok]
+    if bad:
+        sys.exit(f"gen_tables: layout {tag} does not satisfy what the paper says: {', '.join(bad)}")
+    nums["lf.ly.ws"], nums["lf.ly.wh"] = rd(ws, 2), rd(wh, 2)
+    p1m = read(adir / "macro_paths_port1.csv")
+    nums["lf.ly.p1.rs"] = rd(min(float(r["read_setup_ns"]) for r in p1m), 2)
+    summ = {r["check"]: r for r in read(adir / "sta_checks_summary.csv")}
+    slow = {r["corner"]: r for r in read(adir / "sta_checks_corners.csv")}["max_ss_100C_1v60"]
+    nums["lf.ly.slew.typ"], nums["lf.ly.slew.slow"] = thin(summ["max_slew"]["violations"]), thin(slow["max_slew"])
+    nums["lf.ly.fanout"] = thin(summ["max_fanout"]["violations"])
+    nums["lf.ly.cap.typ"], nums["lf.ly.cap.slow"] = thin(summ["max_cap"]["violations"]), thin(slow["max_cap"])
+    nums["lf.ly.cells"] = thin(metrics["design__instance__count__stdcell"])
+    pw = sorted(adir.glob("sta_nom_tt_*/power.rpt"))
+    pm = re.search(r"^Total\s+(?:\S+\s+){3}(\S+)\s+\S+%\s*$", pw[0].read_text(), re.M) if pw else None
+    if not pm:
+        sys.exit(f"gen_tables: no Total row in the nom_tt power report of {tag}")
+    nums["lf.ly.power.mw"] = rd(float(pm.group(1)) * 1000)
+    runs = read(RES / "asic" / "librelane_life_run_table.csv")
+    if runs[0]["run_tag"] != "p6_l1" or runs[-1]["run_tag"] != tag or float(runs[0]["setup_wns_max_ss_ns"]) >= 0:
+        sys.exit("gen_tables: the paper describes a failed first run p6_l1 followed by the selected run")
+    nums["lf.ly.run1.viol"] = rd(-float(runs[0]["setup_wns_max_ss_ns"]), 2)
+    nums["lf.gls"] = g.group(1)
+
+
 def main() -> None:
     nums: dict[str, str] = {}
     summary = read(RES / "protocol" / "protocol_summary.csv")
@@ -557,6 +670,7 @@ def main() -> None:
 
     multimem(nums, gates)
     multilayout(nums)
+    infield(nums)
     flags = extra(nums, "--allow-missing-bist-time" in sys.argv)
 
     lines = ["% Generated by paper/gen_tables.py from results/ -- do not edit.",

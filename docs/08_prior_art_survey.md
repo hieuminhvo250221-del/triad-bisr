@@ -97,6 +97,17 @@ phí logic (hiện khoảng 50 % diện tích macro cho một bộ nhớ 1 kB) c
 | Oberlaender, US 8,356,212 (Infineon, 2013) | P | Cấp phát động dòng dự phòng khi chạy cho SRAM; dùng lại phần cứng MBIST và khối từ dự phòng bằng flip-flop |
 | Choi et al., DFT 2002 | A | Cân bằng việc dùng spare giữa sửa lúc sản xuất và sửa tại hiện trường |
 | Tessent MemoryBIST | W | Sửa mềm tăng dần, test trong hệ thống |
+| Becker et al. (qua bài tổng quan IJECE 2024, mục 4.2) | S | Bộ xử lý có bộ điều khiển MBIST đọc bộ nhớ khi đang chạy, dùng ECC để tìm lỗi mềm rồi ghi lại giá trị đã sửa; thay dòng lỗi bằng hàng/cột dự phòng; báo lỗi cho phần mềm |
+| Querbach et al. (qua cùng bài tổng quan) | S | Kiến trúc sửa tại hiện trường, chạy tự động hoặc thủ công lúc khởi động |
+| IBM, EP 0530554 (1992) | P | Scrubbing kèm bộ đếm lỗi cứng cho từng vị trí bit của từ mã; vượt ngưỡng thì gọi sparing thay vị trí bit đó |
+| US 9,208,024 (2015) | P | Bộ nhớ phụ giữ các bit trạng thái cho từng từ để phát hiện và quản lý lỗi cứng/lỗi mềm do ECC tìm ra |
+| US 2022/0350715 (Intel) | P | Sparing lúc chạy ở mức cacheline dựa trên lịch sử lỗi, có patrol scrub; dung lượng sparing cấu hình được tại hiện trường |
+| US 12,340,861 (2025) | P | Ghi lại dữ liệu đã sửa, đọc lại nhiều lần để quyết định không sửa / sửa mềm / sửa cứng, rồi ánh xạ sang vị trí mới |
+| Open Logic FT, `olo_ft_ram_sdp_scrub` | W | Mã nguồn mở: RAM hai cổng có SECDED và bộ scrub tận dụng chu kỳ rỗi, ghi lại từ mã đã sửa |
+| DenseChip, "Partial writes and scrubbing" | W | Nêu đúng lỗi tranh chấp: bộ scrub ghi lại từ cũ có thể đè lên lần ghi mới hơn của người dùng |
+| Phân tích Markov cho scrubbing + SEC-DED (arXiv 2311.12849); FaultSim (TACO 2015); IBM fault-tolerant memory simulator (1984) | A | Mô hình độ tin cậy theo thời gian cho các chính sách scrub/sparing; so chính sách bảo trì bằng mô phỏng |
+
+(Mức đọc S = qua tài liệu thứ cấp, chưa đọc bản gốc.)
 
 **Kết luận.** Hướng B **không còn tính mới**. Nó được làm như một phần tích hợp (mức 3): cùng hàm mục tiêu
 và cùng ngân sách K với lúc sản xuất, có hiện thực mở và mô hình vòng đời để so các chính sách đã công bố.
@@ -185,6 +196,7 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 |---|---|---|
 | 2026-11-23 | Toàn bộ (tài liệu này) | A, B, C và ý tưởng K đều có công trình trước; ba điểm mức 1 chưa thấy trùng |
 | 2026-11-27 | Pha 5, nhiều bộ nhớ (8 truy vấn, chỉ đọc tóm tắt và phần đầu bằng sáng chế) | Thêm 5 công trình về chia sẻ dự phòng giữa các bộ nhớ (mục 2.3), trong đó cơ chế gộp từ dự phòng đã có. Chưa thấy: phân bổ chính xác chung từ dự phòng gộp và ngân sách ECC toàn chip. TRIAD-M giữ mức 2 (kỹ thuật); phần mức 1 chỉ là Mệnh đề 8 áp cho nhiều bộ nhớ |
+| 2026-11-29 | Pha 6, sửa khi vận hành (8 truy vấn, đọc tóm tắt, phần đầu bằng sáng chế và trích đoạn mục 3 của Su 2005) | Mọi thành phần của TRIAD-L đều có công trình trước: scrub có ghi lại, phân biệt cứng/mềm bằng ghi lại rồi đọc lại (Su 2005, US 12,340,861), ngưỡng đếm lỗi (IBM EP 0530554, Shuma), chuyển từ còn sửa được sang spare (Mayuga), scrub qua cổng thứ hai tận dụng chu kỳ rỗi (Open Logic FT), so chính sách bằng mô hình vòng đời (FaultSim, IBM 1984). Thêm 9 dòng vào mục 2.4. TRIAD-L giữ **mức 3** (tích hợp); không có tuyên bố mức 1 hay mức 2 mới nào về cơ chế. Phần đo được của đề tài: hiện thực mở trên macro thật, scoreboard toàn vẹn dữ liệu, và so chính sách với cùng bộ cấp phát chính xác và cùng ngân sách K |
 
 ## 6. Truy vấn đã dùng (rút gọn)
 
@@ -213,6 +225,14 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 - partial vertex cover bipartite graphs NP-hard; bounded-degree vertex deletion bipartite
 - Tseng Li "ReBISR"; Arm patent memory repair "error correction" "redundancy analysis"
 - (2026-11-27) shared spare pool across multiple embedded memories ECC-aware redundancy analysis global ECC budget exact allocation
+- (2026-11-29) in-field self-repair embedded SRAM ECC error logging hard soft fault discrimination scrubbing spare word migration
+- (2026-11-29) memory scrubbing dual-port SRAM second read port background scrub ECC hard error detection spare remap online repair
+- (2026-11-29) lifetime reliability model memory repair policy ECC hard faults aging spares in-field promotion Markov MTTF comparison
+- (2026-11-29) ECC budget hard faults in-field repair unified manufacturing and field redundancy allocation same objective spare words
+- (2026-11-29) patrol scrub correctable error counter threshold hard error classification write-back re-read embedded SRAM spare row runtime repair patent
+- (2026-11-29) Mayuga in-field repair ECC memory correctable words spare words reconfiguration reliability evaluation policy comparison
+- (2026-11-29) open-source SRAM ECC scrubber in-field self-repair spare word remap RTL sky130 OpenRAM
+- (2026-11-29) memory ECC double error hard fault plus soft error same word failure rate in-field repair scrubbing interval analysis SRAM
 - (2026-11-27) built-in self-repair multiple memories shared redundancy "spare words" OR "global spares" error correction code hard faults optimal allocation dynamic programming
 - (2026-11-27) inter-memory redundancy sharing SoC BISR "content addressable" global spare ECC correctable defects budget per chip
 - (2026-11-27) chip-level allocation of ECC correction capability among memories hard defect repair yield reliability constraint FIT budget redundancy

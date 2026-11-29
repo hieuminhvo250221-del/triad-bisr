@@ -1,0 +1,17 @@
+mutant,detected_by
+"dirty never set",scoreboard
+"dirty ignored in WB",scoreboard
+"dirty ignored in MIG",cocotb
+"write-back fires when req_en is high",cocotb
+"second-read CE classified as SOFT",scoreboard
+"first-read CE goes straight to MIG",scoreboard
+"migration stores zero data",scoreboard
+"promotion ignores spare_count < R",scoreboard
+"cfg_promote ignored",scoreboard
+"s_hit ignored in the MIG decision",cocotb
+"budget alarm >= instead of >",scoreboard
+"scrub read path uses steering entry of partition 0",scoreboard
+"UE not flagged",scoreboard
+"pass_ecc not reset between passes",scoreboard
+"BIST start does not abort the pass",cocotb
+"same-cycle user write at MIG not blocked",cocotb

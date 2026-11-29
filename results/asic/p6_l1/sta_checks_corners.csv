@@ -1,0 +1,10 @@
+corner,max_slew,max_fanout,max_cap,max_slew_diode_pins,max_slew_pins_with_diode
+max_ff_n40C_1v95,222,2784,50,103,99
+max_ss_100C_1v60,10896,2784,77,5710,4868
+max_tt_025C_1v80,1461,2784,49,762,649
+min_ff_n40C_1v95,103,2784,30,44,41
+min_ss_100C_1v60,7290,2784,52,3866,3200
+min_tt_025C_1v80,553,2784,31,308,211
+nom_ff_n40C_1v95,188,2784,40,86,83
+nom_ss_100C_1v60,9338,2784,64,4920,4154
+nom_tt_025C_1v80,971,2784,40,518,413

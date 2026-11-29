@@ -1,0 +1,13 @@
+Functional gate-level simulation (no SDF) of the routed netlist of run p6_l1 (triad_life_top, 256 x 24, PBITS = 4, R = 2, NBG = 6)
+Command: RUN_DIR=../flow/librelane/triad_life_top/runs/p6_l1 bash tb/gls_life.sh p6_l1   (Icarus 11, cocotb 1.9.2, sky130_fd_sc_hd models, fault-injectable macro model of tb/sram_fault_model.v)
+Only top-level ports and the macro backdoor (mem, sa0, sa1) are used.  c1..c6 run a BIST on a map with a steered column and a spare word first; c7 starts from a reset chip.
+
+case                                                          result  simulated time (ns)  clock cycles (40 ns)  wall time (s)
+c1 BIST, user write/read of all words                         PASS    5930560              148264                37.5
+c2 clean scrub pass, no event (pass = 1280 cycles)            PASS    5981840              149546                51.5
+c3 soft flip: SOFT event, word restored, second pass silent   PASS    6033480              150837                52.7
+c4 hard fault, promote=1: PROMOTED, read without rd_ce, signature contains the address   PASS  5990680  149767  52.5
+c5 hard fault, promote=0: HARD_ECC, stat_ecc_field 1, alarm iff cfg_k = 0                 PASS  6033720  150843  51.5
+c6 hard + soft in one word: UE event, scrub_ue and address    PASS    5981840              149546                52.7
+c7 user write at offsets -3..+14 around the scrubber read of a soft-flipped word: new data survives   PASS  1669760  41744  16.3
+total: 7 of 7 PASS, wall time 315 s

@@ -1,0 +1,17 @@
+line   rtl/triad_ldp.v:260 if
+toggle rtl/triad_ldp.v:109 w_pad[39]:0->1
+toggle rtl/triad_ldp.v:109 w_pad[39]:1->0
+toggle rtl/triad_ldp.v:109 w_pad[40]:0->1
+toggle rtl/triad_ldp.v:109 w_pad[40]:1->0
+toggle rtl/triad_ldp.v:288 unused:0->1
+toggle rtl/triad_ldp.v:288 unused:1->0
+toggle rtl/triad_ldp.v:41 spare_count[2]:0->1
+toggle rtl/triad_ldp.v:41 spare_count[2]:1->0
+toggle rtl/triad_ldp.v:43 sig_shift:0->1
+toggle rtl/triad_ldp.v:43 sig_shift:1->0
+toggle rtl/triad_ldp.v:44 sig_in:0->1
+toggle rtl/triad_ldp.v:44 sig_in:1->0
+toggle rtl/triad_ldp.v:82 sig_next[0]:0->1
+toggle rtl/triad_ldp.v:82 sig_next[0]:1->0
+toggle rtl/triad_ldp.v:86 pcnt[2]:0->1
+toggle rtl/triad_ldp.v:86 pcnt[2]:1->0

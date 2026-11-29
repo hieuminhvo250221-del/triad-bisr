@@ -1,0 +1,10 @@
+---
+import { data } from "../lib/data";
+import { t, fmt } from "../i18n";
+import Figure from "./Figure.astro";
+
+const L = data.infield.layout;
+const caption = t("lfLayoutCaption").replace("{w}", fmt(L.die_w_mm, 2)).replace("{h}", fmt(L.die_h_mm, 2))
+  .replace("{clk}", fmt(L.clock_ns, 0)).replace("{tag}", L.tag);
+---
+<Figure src="/assets/layout_life.png" alt={t("lfLayoutAlt")} caption={caption} width={1800} height={1000} />

@@ -2,7 +2,7 @@
 commit: phase 4 (RTL of layout run p4_ll8)
 rtl_config_for_layout: {pbits: 4, r: 2, nbg: 6}
 gates:
-  - {id: model_tests, name: "Python golden-model and theory tests", command: "pytest -q model", result: "117 passed", status: ok}
+  - {id: model_tests, name: "Python golden-model and theory tests", command: "pytest -q model", result: "138 passed", status: ok}
   - {id: datapath, name: "Datapath unit tests (cocotb + Icarus)", command: "bash tb/regress.sh", result: "6 of 6", status: ok}
   - {id: system, name: "System tests against the golden model, three parameter sets", command: "bash tb/regress.sh", result: "11 of 11 in each of 3 configurations", status: ok}
   - {id: mutation, name: "Mutation check: injected RTL bugs detected", command: "bash tb/mutation_check.sh", result: "21 of 21", status: ok}
@@ -18,4 +18,9 @@ gates:
   - {id: multi_system, name: "TRIAD-M (three memories, pooled spare words): system tests against the golden model", command: "bash tb/regress_multi.sh 24", result: "10 of 10 directed cases; 24 random chips in each of 3 configurations", status: ok}
   - {id: multi_mass, name: "TRIAD-M: Verilator regression against the golden model, four configurations", command: "bash tb/mass_multi.sh", result: "50,000 chips, 0 mismatches", status: ok}
   - {id: multi_mutation, name: "TRIAD-M: injected bugs in the new modules detected", command: "bash tb/mutation_multi.sh", result: "13 of 13", status: ok}
+  - {id: life_transparency, name: "TRIAD-L: scrubbing off, same result and cycle count as the original wrapper", command: "MASS_TOP=triad_life_top bash tb/mass.sh (see model/analysis/life_transparency.py)", result: "35,000 fault maps, identical", status: ok}
+  - {id: life_system, name: "TRIAD-L: directed system tests (scrub, classification, promotion, user/scrubber races)", command: "bash tb/regress_life.sh", result: "19 of 19 in each of 2 configurations", status: ok}
+  - {id: life_mass, name: "TRIAD-L: Verilator scoreboard against the scrub model and the user-data invariants", command: "bash tb/mass_life.sh", result: "30,000 chips, 0 mismatches", status: ok}
+  - {id: life_mutation, name: "TRIAD-L: injected bugs in the new modules detected", command: "bash tb/mutation_life.sh", result: "16 of 16", status: ok}
+  - {id: life_gls, name: "TRIAD-L: post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls_life.sh p6_l2", result: "7 of 7 cases", status: warn}
 system_configs: ["PBITS=4 R=2", "PBITS=2 R=1", "PBITS=3 R=4"]

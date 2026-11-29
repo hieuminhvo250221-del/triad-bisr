@@ -7,6 +7,8 @@
 # DESIGN (default triad_bisr_top), MACRO_CELLS (space separated instance names, default u_mem.g_real.u_sram) and
 # MACRO_LIBS (space separated liberty file names, default the 256-word macro) parameterise it; with more than
 # one cell the report has a "MACRO=<cell>" line before the groups of each macro.
+# MACRO_PORT1=1 adds the paths of the macro's second port (addr1/csb1 setup and hold, dout1 launch) and restricts the
+# write group to port 0; tools/sta_summaries.py then also writes macro_paths_port1.csv.
 # Writes build/export_p4/asic/<tag>/macro_path_groups.rpt (override: EXPORT_DIR) and then runs
 # tools/sta_summaries.py there, which derives macro_paths.csv.
 set -euo pipefail
@@ -47,6 +49,9 @@ puts "CORNER=$corner"
 foreach cell $env(MACRO_CELLS) {
     if { [llength $env(MACRO_CELLS)] > 1 } { puts "MACRO=$cell" }
     set ins [get_pins -of_objects [get_cells $cell] -filter {direction == input}]
+    if { [info exists ::env(MACRO_PORT1)] && $::env(MACRO_PORT1) == 1 } {
+        set ins [get_pins [list $cell/din0* $cell/addr0* $cell/csb0 $cell/web0 $cell/wmask0*]]
+    }
     set outs [get_pins $cell/dout0*]
     puts "=== WRITE_GROUP_MAX ==="
     report_checks -path_delay max -to $ins
@@ -56,6 +61,19 @@ foreach cell $env(MACRO_CELLS) {
     report_checks -path_delay min -to $ins
     puts "=== READ_GROUP_MIN ==="
     report_checks -path_delay min -from $outs
+    if { [info exists ::env(MACRO_PORT1)] && $::env(MACRO_PORT1) == 1 } {
+        # port 1 (read only, clocked on the same clock): its address/chip-select pins and dout1
+        set ins1 [get_pins [list $cell/addr1* $cell/csb1]]
+        set outs1 [get_pins $cell/dout1*]
+        puts "=== P1_ADDR_SETUP ==="
+        report_checks -path_delay max -to $ins1
+        puts "=== P1_READ_SETUP ==="
+        report_checks -path_delay max -from $outs1
+        puts "=== P1_ADDR_HOLD ==="
+        report_checks -path_delay min -to $ins1
+        puts "=== P1_READ_HOLD ==="
+        report_checks -path_delay min -from $outs1
+    }
 }
 __TCL_END__
 

@@ -455,6 +455,48 @@ notes(s, "The three-memory system went through the same LibreLane flow as the si
       f"{N('clk.ns')} ns clock setup failed at the slowest corner only, on the write path into the 512-word macro; "
       f"the third run at {N('ml.clk.ns')} ns meets setup and hold in all nine corners.")
 
+# ============================ in-field repair ============================
+s = new_slide("In-field repair: scrub, classify, promote", 0)
+bullets(s, MARGIN, BODY_TOP, Inches(5.6), [
+    "1. Read every word through port 1 of the macro: no user cycle is used.",
+    "2. Correctable error: write back when the user is idle, read again. Gone: soft error. Still there: hard fault.",
+    "3. Hard fault: move the word to a free spare word, else leave it to ECC and count it.",
+    "4. After each pass compare the count with K; raise budget_alarm.",
+    ("A user write to the word under inspection discards the result and the word is read again.", "muted"),
+], size=15)
+bullets(s, MARGIN + Inches(6.1), BODY_TOP, Inches(6.0), [
+    f"Scrubbing off: same result and cycle count on {N('lf.tr.maps')} fault maps.",
+    f"{N('lf.quiet')} quiet passes on {N('lf.chips')} chips agree with the model.",
+    f"{N('lf.busy.reads')} reads under traffic ({N('lf.busy')} episodes): 0 wrong.",
+    f"{N('lf.directed')} directed tests; {N('lf.mutants')} of {N('lf.mutants')} seeded bugs detected.",
+    f"Area +{N('lf.area.add')} um2 (+{N('lf.area.pct')} %); a clean pass takes {N('lf.pass.cycles')} cycles.",
+    f"{N('clk.ns')} ns: setup/hold met in 9 corners; routing, LVS, antenna 0; slew/fanout/cap violations remain.",
+], size=14)
+text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.4),
+     ["Published techniques, integrated - not claimed as new"], size=13, color=MUTED)
+notes(s, "Scrubbing, write-back and re-read to tell soft from hard errors, and moving a word that relies on the ECC "
+      "to an unused spare are published techniques. The evidence is simulation with stuck-at faults and bit flips; "
+      f"the layout meets setup and hold at {N('clk.ns')} ns in all nine corners and is not sign-off clean.")
+
+# ============================ lifetime ============================
+s = new_slide("Lifetime: which policy removes the risk?", 0)
+ltab = [[str(h)] + [N(f"lf.t.{h}.{i}") for i in range(6)] for h in (1, 2, 4, 8)]
+table(s, MARGIN, BODY_TOP, [0.8, 1.5, 1.7, 1.9, 1.9, 1.9, 1.9],
+      ["H", "ECC only", "Promotion", "BIST 30 d", "BIST 30 d + prom.", "BIST 1 y", "BIST 1 y + prom."], ltab,
+      aligns=[R, R, R, R, R, R, R], row_h=Inches(0.45), size=15, head_size=11, mono_cols=(1, 2, 3, 4, 5, 6))
+text(s, MARGIN, Inches(3.95), CONTENT_W, Inches(0.4),
+     ["Dies per 100 000 with an uncorrectable word within ten years; fresh die, K = 8, two spare words."],
+     size=11, color=MUTED)
+bullets(s, MARGIN, Inches(4.45), CONTENT_W, [
+    "Scrubbing alone: no effect on hard faults.",
+    f"Promotion: large gain until the spare words run out ({N('lf.gain.h1')}-fold at H = 1, {N('lf.gain.h8')}-fold at H = 8).",
+    "Power-on self-test: strongest; promotion bridges the gap when it is rare.",
+], size=16)
+text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.4),
+     ["Model with an assumed rate of new stuck cells (H); no ageing data for this macro"], size=13, color=MUTED)
+notes(s, "The comparison is a model; H is the expected number of new stuck cells over ten years. A second stuck cell in "
+      "a word that relies on the ECC is counted when it arrives. The self-test can use the 32 steering entries as well.")
+
 # ============================ 11: evaluation setup ============================
 s = new_slide("Evaluation setup", 11)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
