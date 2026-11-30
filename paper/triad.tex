@@ -66,6 +66,9 @@ None of the ingredients is new, and we claim none of them.
 Wu \emph{et al.} sequence ECC and BIRA using production bitmaps \cite{wu2012eemr}; Lv \emph{et al.}
 give an optimal tester-side analysis for memories with in-memory ECC \cite{lv2021}, and Han
 \emph{et al.} a pattern-matching one that spends less ECC \cite{han2021}.
+A tester-side flow for stacked DRAM combines the repair algorithm with a multi-bit on-die code \cite{yeon2026}.
+\emph{Spare words.} Repair by spare words alone \cite{schober2001} and an on-chip analyser for spare rows,
+columns and words together, without ECC \cite{chang2008}, are established.
 \emph{A limit on that use.} A commercial flow lets the user decide after silicon how much of the
 correcting capability goes to yield \cite{romain2024,yun2026,racine2025,nadeau2022patent}; a scheme
 for flash lets a user-defined number of codewords spend part of their correction on defects
@@ -305,7 +308,7 @@ Mix & $K$ & P16 & P4 & P1 & GR & EF & 2-D \\
 \bottomrule
 \multicolumn{8}{@{}p{0.97\columnwidth}@{}}{\footnotesize P16, P4, P1: this work with 16, 4 and 1
 partitions. GR: greedy allocator of the same formulation. EF: ECC first with exact 2-D analysis, then
-spare buy-back. 2-D: exact repair without ECC. The 95\,\% bootstrap interval of every entry is within
+spare buy-back. Exact repair without ECC is called 2-D. The 95\,\% bootstrap interval of every entry is within
 $\pm\num{ci.half}$ defects; all allocators see the same maps.}
 \end{tabular}
 \end{table}
@@ -545,7 +548,7 @@ golden model is the single-memory model applied to the virtual memory.
 \num{mm.mass.cfgs} configurations, \num{mm.mass.three} of them with the three memories above, with
 faults on all 32 physical bits; the comparison is the one of Section~\ref{sec:impl}, followed by a
 write and read sweep through every user port. With a single memory the system reproduces the wrapper
-of Section~\ref{sec:arch} cycle for cycle. \num{mm.directed} directed cases pass, among them both pool
+of Section~\ref{sec:arch} cycle for cycle. All \num{mm.directed} directed cases pass, among them both pool
 words given to one memory, a budget met only across memories, the same local address faulty in two
 memories, and simultaneous traffic on the three ports; \num{mm.mutants} of \num{mm.mutants} bugs
 seeded in the new modules are detected.
@@ -680,7 +683,7 @@ RTL on \num{lf.quiet} passes over \num{lf.chips} random chips in \num{lf.cfgs} c
 soft errors, new stuck cells, double errors and upsets of the spare-word registers injected. In
 \num{lf.busy} further episodes random traffic, up to one request per cycle and biased towards the
 scrub address, runs against the scrubber: each of the \num{lf.busy.reads} reads returned the value
-last written. \num{lf.directed} directed tests pass, among them a user write at every cycle offset
+last written. The \num{lf.directed} directed tests pass, among them a user write at every cycle offset
 around the scrub read, and \num{lf.mutants} of \num{lf.mutants} seeded bugs are detected.
 
 \emph{Cost.} The controller, the second decoder and the second read path add \num{lf.area.add}\,\textmu m$^2$
@@ -691,7 +694,7 @@ second port has \num{lf.ly.p1.rs}\,ns of setup slack, and routing, LVS, antenna 
 macro abstracted report no violation. Maximum-slew, fanout and capacitance violations remain, as for the
 original wrapper (\num{lf.ly.slew.typ} slew pins at the typical corner, \num{lf.ly.slew.slow} at the slowest).
 A first run, in which the choice between user and scrubber on the write port depended on an address
-comparison, missed setup at the slowest corner by \num{lf.ly.run1.viol}\,ns. \num{lf.gls} gate-level cases on the
+comparison, missed setup at the slowest corner by \num{lf.ly.run1.viol}\,ns. All \num{lf.gls} gate-level cases on the
 routed netlist, simulated without delays, pass.
 
 \emph{Lifetime.} Table~\ref{tab:life} compares policies in a model. New stuck cells arrive as a
@@ -721,7 +724,7 @@ simulation, on a die whose defects inside the program need a steered column, bot
 the firmware does not start the program. With the scrubber running under the processor, two soft
 errors, a promotion and a word left to the ECC are reported while \num{soc.s4.runs} runs of the program
 all return the reference result, and a double error is reported with its address before the firmware
-halts. \num{soc.rand.dies} random dies agree with the model (\num{soc.rand.pass} accepted,
+halts. All \num{soc.rand.dies} random dies agree with the model (\num{soc.rand.pass} accepted,
 \num{soc.rand.fail} rejected). This configuration uses a behavioural memory, because the PDK has no
 macro of 41 bits, and it was not placed and routed.
 

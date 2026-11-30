@@ -419,5 +419,5 @@ export default {
   lfScrubFail: "Dies",
   lfHours: "{h} h",
   figureCaptionLayout: "Final routed layout of triad_bisr_top (tag {tag}); the SRAM macro is the large dark region.",
-  footerText: "Data on this page is generated from the repository's measurement reports; nothing is typed by hand.",
+  footerText: "Data on this page is generated from the repository's measurement reports; nothing is typed by hand. Code: MIT · text, figures and data: CC BY 4.0",
 } as const;

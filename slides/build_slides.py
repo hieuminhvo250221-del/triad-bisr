@@ -72,8 +72,12 @@ def text(slide, x, y, w, h, runs, size=19, font=BODY_F, color=INK,
     return tb
 
 
+TITLES = {}
+
+
 def new_slide(title, num):
     slide = prs.slides.add_slide(BLANK)
+    TITLES[slide.slide_id] = title or "title"
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = BG
     if title:
@@ -296,7 +300,9 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Partitions decouple: a dynamic programme over partitions is exact.",
 ], size=19)
 text(s, MARGIN, Inches(6.4), CONTENT_W, Inches(0.35),
-     ["Checked against exhaustive search and mechanised in Lean 4 (next slide)."], size=13, color=MUTED)
+     ["Checked against exhaustive search and mechanised in Lean 4 (backup slide)."], size=13, color=MUTED)
+text(s, MARGIN, Inches(5.9), CONTENT_W, Inches(0.35),
+     [f"{N('lean.theorems')} theorems mechanised in Lean 4, no sorry (backup slide)"], size=14)
 notes(s, "The problem stays NP-complete for every fixed K, so ECC does not make allocation easy. Must-repair "
       "rules cut the instance, after which a repairable one holds at most R + S(R + K) + K faulty words, and "
       "the bound is attained. For fixed S enumeration is polynomial, and since partitions share neither "
@@ -414,6 +420,9 @@ bullets(s, MARGIN, Inches(4.75), CONTENT_W, [
 ], size=16)
 text(s, MARGIN, Inches(6.3), CONTENT_W, Inches(0.5),
      ["Synthesis only, memories excluded; the line-defect gain depends on the column-mux ratio."], size=12, color=MUTED)
+text(s, MARGIN, Inches(6.75), CONTENT_W, Inches(0.35),
+     [f"Three-memory layout: placed and routed at {N('ml.clk.ns')} ns: setup/hold met in 9 corners; slew/fanout/cap violations remain."],
+     size=12, color=MUTED)
 notes(s, "Any repair by independent wrappers is also a repair by the pool, so pooling cannot be worse; the table shows by "
       "how much. A word-line defect takes out four words of the 512-word macro and two of a 256-word macro, which is "
       "why the gain is largest with line defects.")
@@ -741,7 +750,9 @@ if HAS_WINDOW:
     lim.append(f"7-bit counters wrapped for 128-word partitions in the layout RTL ({N('w128.bad')} of {N('w128.maps')} maps); "
                f"fixed, {N('w128.fixed')} mismatches.")
 lim.append("The proofs have not been reviewed by a second person.")
-bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=16)
+lim.append("In-field and lifetime results: simulation and a model with assumed rates; no re-steering of spare columns in the field.")
+lim.append("RISC-V demonstration: RTL simulation with a behavioural memory, not placed and routed.")
+bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=14)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")
 
@@ -751,13 +762,41 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Built: an exact on-chip allocator for spare words, partition-steered spare columns and a budgeted ECC, wrapped around an unmodified OpenRAM macro, RTL to GDS in sky130.",
     f"Numbers: {N('n90.dl.R2.K0.TD')} → {N('n90.dl.R2.K8.P16')} defects at 90 % repair (DATE'06 matrix, K = 8, 16 partitions); "
     "the benefit depends on the defect mix — large for cells and clusters, small for lines.",
+    "Extensions on the same core: three memories with pooled spare words; in-field scrubbing and promotion; a RISC-V core running from the repaired memory.",
     ("github.com/hieuminhvo250221-del/triad-bisr", "mono"),
     ("hieuminhvo250221-del.github.io/triad-bisr", "mono"),
-], size=18)
+    ("Code: MIT. Text, figures and data: CC BY 4.0.", "muted"),
+], size=17)
 notes(s, "Treating ECC as a budgeted repair resource and steering spare columns per partition lets a small "
       "on-chip allocator stay exact, and lets the designer cap the soft-error cost of repair. The benefit "
       "depends on the defect mix. The complete design, models, results and this deck's sources are in the "
       "repository and on the project site.")
+
+ds = new_slide(None, 0)
+text(ds, MARGIN, Inches(3.0), CONTENT_W, Inches(1.0), ["Backup"], font=TITLE_F, size=44, color=MUTED)
+TITLES[ds.slide_id] = "Backup"
+
+MAIN = ["title", "The problem", "What is new and what is not", "Formulation", "What can be proved", "Architecture",
+        "Three passes", "Why partitions", "Repair rate", "Reliability cost", "Verification", "Physical design",
+        "Pooled against independent spare words", "In-field repair: scrub, classify, promote",
+        "Lifetime: which policy removes the risk?", "A RISC-V core on the repaired memory", "Limitations", "Conclusion"]
+BACKUP = ["Backup", "What exists, what is added", "Mechanised in Lean 4", "Evaluation setup", "Against autoMBIST",
+          "Timing in every corner", "Cost of the pipeline", "Test time", "Several memories behind one analyser",
+          "Three-memory layout"]
+ORDER = MAIN + BACKUP
+by_title = {t: i for i, t in TITLES.items()}
+if sorted(ORDER) != sorted(by_title) or len(by_title) != len(TITLES):
+    raise SystemExit(f"build_slides: slide order does not match the slides: {sorted(set(by_title) ^ set(ORDER))}")
+lst = prs.slides._sldIdLst
+elems = {int(e.get("id")): e for e in lst}
+for e in list(lst):
+    lst.remove(e)
+for t in ORDER:
+    lst.append(elems[by_title[t]])
+for n, sl in enumerate(prs.slides, 1):   # footer numbers follow the final order
+    for sh in sl.shapes:
+        if sh.has_text_frame and sh.text_frame.text.strip().isdigit() and sh.left > SW // 2 and sh.top > SH - Inches(0.5):
+            sh.text_frame.paragraphs[0].runs[0].text = str(n)
 
 prs.save(OUT)
 print(f"wrote {OUT}")

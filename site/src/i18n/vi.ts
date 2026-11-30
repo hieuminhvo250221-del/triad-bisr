@@ -418,5 +418,5 @@ export default {
   lfScrubFail: "Số die",
   lfHours: "{h} giờ",
   figureCaptionLayout: "Layout cuối cùng sau định tuyến của triad_bisr_top (tag {tag}); macro SRAM là vùng tối lớn.",
-  footerText: "Số liệu trên trang được sinh từ các báo cáo đo trong repository; không có số nào gõ tay.",
+  footerText: "Số liệu trên trang được sinh từ các báo cáo đo trong repository; không có số nào gõ tay. Mã nguồn: MIT · văn bản, hình và dữ liệu: CC BY 4.0",
 } as const;

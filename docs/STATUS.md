@@ -2,6 +2,38 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-01 — Pha 8: bản cuối của paper, slide, web; giấy phép; tài liệu chuẩn bị bảo vệ
+
+**Cổng tính mới lần cuối** (6 truy vấn, chỉ đọc tóm tắt; dòng 2026-12-01 ở mục 5 của `docs/08_prior_art_survey.md`):
+không thấy công trình nào phát biểu chặn `R + S(R+K) + K`, bài toán có ngân sách theo số từ nhờ ECC, hay quy hoạch
+động chung theo phân vùng. Thêm ba công trình và trích trong paper: Chang–Li–Huang 2008 (BIRA cho hàng, cột **và từ**
+dự phòng, không ECC), Schöber 2001 (từ dự phòng), Yeon et al. ITC 2026 (thuật toán sửa + ECC nhiều bit cho HBM, phía
+máy test). Ba tuyên bố mức 1 giữ nguyên, vẫn có điều kiện. Bài Siemens ITC 2026 vẫn chỉ có tóm tắt.
+
+**Đã làm**
+- **Paper:** đọc lại cả 9 trang trên bản dàn trang; thêm ba trích dẫn và mục "Spare words" trong phần công trình liên
+  quan; không còn câu nào bắt đầu bằng chữ số. Nay 10 trang (trang cuối chỉ có 5 tài liệu tham khảo), 0 overfull, không
+  tham chiếu thiếu.
+- **Slide:** 28 slide = 18 slide chính cho 15 phút + slide ngăn "Backup" + 9 slide dự phòng; thêm dòng Lean, trạng thái
+  layout ba bộ nhớ, hai giới hạn mới, dòng mở rộng và giấy phép.
+- **Web:** bảng công trình trước cập nhật ngày khảo sát và bài Chang 2008; mục Reproduce thêm 8 lệnh; chân trang ghi
+  giấy phép. Chụp đủ 18 mục × 2 ngôn ngữ × desktop/điện thoại: 0 tràn ngang, 0 lỗi console, 0 ảnh thiếu alt.
+- **Giấy phép** (người dùng chọn): mã theo MIT (`LICENSE`), văn bản, hình và dữ liệu theo CC BY 4.0 (`LICENSE-docs`);
+  PicoRV32 giữ ISC. Macro OpenRAM và PDK không được phân phối lại trong kho.
+- **Kiểm clean checkout:** chép đúng các file git sẽ commit (1 168 file) sang thư mục trống trong WSL; cả sáu bước đều
+  đạt mà không cần file ngoài kho: `check_claims --strict`, dữ liệu + build web, `gen_tables` (file số giống hệt) + PDF,
+  slide, 138 test Python, Lean (19 định lý, dùng lại `.lake` của bản sao).
+- **Tài liệu bảo vệ** (`docs/defense/`, tiếng Việt): tóm tắt một trang, kịch bản nói 15 phút theo 18 slide, 28 câu hỏi –
+  trả lời có file dẫn chứng, bốn lệnh demo đã đo thời gian, checklist và tám điểm yếu phải tự nêu.
+
+**Trạng thái sổ tuyên bố:** lean 4, measured 11, partial 5, planned 0; `check_claims.py --strict` không lỗi.
+
+**Còn lại, không làm được bằng sửa file**
+- Người thứ hai rà soát chứng minh và bảng đối chiếu Lean.
+- Toàn văn Lv 2021, Sun 2011 và bài Siemens ITC 2026.
+- Layout vẫn chưa sạch sign-off (slew, fanout, điện dung); không có silicon; GLS không SDF.
+- Các commit từ pha 4b trở đi chưa push, nên trang web trên mạng chưa cập nhật.
+
 ## 2026-12-01 — Pha 7 (TRIAD-SoC): PicoRV32 điều khiển test/sửa/scrub và chạy chương trình từ bộ nhớ đã tự sửa (mô phỏng RTL)
 
 Mức tuyên bố: **mức 3 (trình diễn, không nhận mới)**; autoMBIST đã trình diễn PicoRV32 chạy qua bộ nhớ tự sửa.
@@ -40,10 +72,6 @@ cứng không cưỡng chế).
 **Tài liệu:** paper 9 trang (đoạn "System demonstration" trong mục VII), web mục 15 ở hai ngôn ngữ (có nhật ký UART),
 slide 27 trang (thêm slide 16), `docs/claims.yaml` (`L3-soc` = measured; không còn tuyên bố nào ở trạng thái
 planned), `AGENTS.md`, `README.md`, `docs/env/ENVIRONMENT.md`.
-
-### Việc tiếp theo
-Pha 8: bản cuối của paper, slide, web và tài liệu chuẩn bị bảo vệ; chạy lại cổng tính mới trước bản cuối;
-`check_claims.py --strict`.
 
 ## 2026-11-30 — Pha 6 (TRIAD-L): scrub qua cổng đọc thứ hai, phân biệt cứng/mềm, chuyển sang từ dự phòng; mô hình vòng đời
 

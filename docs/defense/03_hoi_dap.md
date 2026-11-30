@@ -1,0 +1,161 @@
+# 03 — Câu hỏi có thể gặp và câu trả lời
+
+Mỗi câu trả lời ngắn, kèm file để mở khi bị hỏi sâu. Nguyên tắc: trả lời đúng mức bằng chứng đang có; điều chưa làm
+thì nói là chưa làm.
+
+## A. Tính mới và công trình liên quan
+
+**1. Đóng góp mới của đề tài là gì?**
+Ba điểm, đều hẹp và có chứng minh: (a) sau must-repair có tính tới ngân sách, một bài toán sửa được chỉ còn tối đa
+`R + S(R+K) + K` từ lỗi, và chặn này đạt được; (b) bộ giải chính xác tối thiểu hoá số từ nhờ ECC dưới ngân sách K,
+đa thức khi số cột dự phòng cố định, và bài toán NP-đầy đủ với mọi K cố định; (c) với cột dự phòng lái theo phân vùng,
+tối ưu toàn cục có được bằng quy hoạch động trên các phân vùng với từ dự phòng và K dùng chung. Luôn nói kèm: "theo
+hiểu biết của chúng tôi, dựa trên tóm tắt của các công trình đã khảo sát".
+Nguồn: `docs/claims.yaml` (L1-*), `docs/04_theory.md`, `lean/`.
+
+**2. Dùng ECC để sửa lỗi cứng thì đã có rồi, vậy khác gì?**
+Đúng, đã có và đề tài không nhận. EBISR (Lu, 2015–2016) dùng ECC trước rồi mới tới dự phòng, là heuristic. Lv et al.
+(2021) có phân tích tối ưu nhưng chạy trên máy test cho DRAM. Siemens (2024–2026) cho người dùng chọn sau silicon phần
+ECC dành cho yield. Đề tài khác ở chỗ: tối thiểu hoá **chính xác** số từ nhờ ECC dưới một ngân sách **tính theo số từ**,
+làm **trên chip**, có chứng minh. Giới hạn: phần lớn các bài này tôi chỉ đọc được tóm tắt.
+Nguồn: `docs/08_prior_art_survey.md` mục 2.1, Bảng I của paper.
+
+**3. Ngân sách K có phải ý tưởng của đề tài không?**
+Không. Giới hạn do người dùng đặt cho phần ECC dùng để sửa đã có trong bài báo, sản phẩm và bằng sáng chế. K ở đây
+là ý tưởng đó, đếm theo số từ. Nguồn: `docs/claims.yaml` (L3-budget-idea).
+
+**4. Lái cột dự phòng theo phân vùng có mới không?**
+Không. Rab, Bawa và Touba (2009) làm bên trong mảng nhớ bằng cầu chì; bằng sáng chế IBM 1984 có bảng thay thế đánh địa
+chỉ bằng một phần địa chỉ. Ở đây cơ chế là một bảng mềm trong wrapper của macro không sửa đổi; phần nhận là phân bổ
+chính xác chung với từ dự phòng và K. Nguồn: mục 2.2 của bản khảo sát.
+
+**5. So với autoMBIST thì thế nào?**
+autoMBIST là bộ sinh MBIST/BIRA/BISR mã mở cho OpenRAM, sửa 2D hàng–cột, bộ phân tích trên chip là heuristic một hoặc
+hai lượt, không dùng ECC. Tôi chạy nguyên mô hình quyết định của họ trên bản đồ lỗi của mình: bộ giải chính xác của họ
+và của tôi khớp trên cả 1 200 000 bản đồ. Khoảng cách về tỉ lệ sửa là khoảng cách giữa có và không có ECC cùng phân
+vùng, và nó tốn sáu bit kiểm tra mỗi từ cùng bảng lái cột. **Không có so sánh phần cứng** trên cùng macro.
+Nguồn: `results/automb/`, mục IV-B của paper.
+
+**6. Vì sao tin là chưa ai làm ba điểm đó?**
+Không dám khẳng định tuyệt đối. Có bốn lượt tìm kiếm có ghi lại truy vấn (23/11, 27/11, 29/11, 1/12/2026). Hai bài
+gần nhất (Lv 2021, Sun 2011) tôi chưa đọc toàn văn; bài Siemens ITC 2026 mới có tóm tắt. Vì vậy mọi tuyên bố mức 1
+đều viết có điều kiện. Nguồn: mục 5 và 6 của `docs/08_prior_art_survey.md`.
+
+## B. Lý thuyết
+
+**7. Bài toán NP-đầy đủ mà sao lại giải chính xác trên chip?**
+Độ khó nằm ở số cột dự phòng. Với S cố định (ở đây S = 2), duyệt mọi tập tối đa S cột; với mỗi tập, từ còn hai bit
+lỗi trở lên bắt buộc lấy từ dự phòng, từ dự phòng còn thừa cho các từ một lỗi. Với 30 bit và S = 2 có 466 tập cột.
+Phần cứng chỉ thử các cột thực sự có lỗi trong phân vùng. Nguồn: Định lý 4, `rtl/alloc_enum.v`.
+
+**8. Chặn `R + S(R+K) + K` được chứng minh thế nào?**
+Trong bài toán đã rút gọn, một từ lỗi hoặc được thay (tối đa R), hoặc có lỗi ở một cột được thay (mỗi cột như vậy
+không phải must-repair nên có tối đa R + K từ), hoặc còn đúng một lỗi và được tính vào ngân sách (tối đa K). Lean:
+`Triad.kernel_bound`, `Triad.Tight.bound_attained`. Ý nghĩa thực tế: bộ lưu lỗi cỡ đó chỉ tràn khi bộ nhớ không sửa được.
+
+**9. Lean chứng minh gì và không chứng minh gì?**
+Có: quy tắc must-repair, tính đúng của các bước rút gọn, chặn trên và tính chặt, bổ đề rẽ nhánh và tính đầy đủ của tìm
+kiếm, tính chính xác của duyệt tập cột, định lý phân rã theo phân vùng, ba phép quy dẫn giữ nguyên đáp án. 19 định lý,
+không `sorry`, chỉ ba tiên đề chuẩn. Không: các lớp độ phức tạp, số lá 3^(R+S), bước "lấy lợi ích lớn nhất trước là tối
+ưu". Lean chỉ gắn với mô hình Python và RTL qua test, không qua chứng minh. Chưa có người thứ hai rà soát.
+Nguồn: `results/lean/axioms.txt`, Bảng II của paper, mục 8 của `docs/04_theory.md`.
+
+**10. Vì sao đếm ngân sách theo số từ?**
+Vì chi phí độ tin cậy tuyến tính theo số từ nhờ ECC: mỗi từ như vậy thêm 0,0145 FIT lỗi phát hiện được (1000
+FIT/Mbit, hệ số kích hoạt 1/2). K = 8 nghĩa là trần 0,116 FIT. Nguồn: `results/reliability/`, `docs/07_reliability.md`.
+
+## C. Kiểm chứng
+
+**11. Làm sao biết RTL đúng?**
+Ba tầng. Mô hình Python được so với vét cạn và với một oracle quy hoạch nguyên không dùng chung mã (348 832 bài toán,
+0 sai khác). RTL được so với mô hình trên 182 000 bản đồ lỗi ngẫu nhiên ở 6 cấu hình, kể cả bảng lái cột và địa chỉ từ
+dự phòng, 0 sai khác; coverage 160/164 dòng. 21/21 lỗi cố ý chèn vào RTL bị bộ test bắt. Nguồn: `results/verification/`.
+
+**12. Kiểm hình thức tới đâu?**
+Mã SEC-DED (30,24) và (39,32): chứng minh quy nạp. Ghi rồi đọc qua lái cột, ECC và từ dự phòng: chứng minh quy nạp
+cho cấu hình nhỏ nhất. Quy hoạch động: mọi đầu vào ở 4 và 8 phân vùng; ở 16 phân vùng của layout bộ giải không xong
+trong 50 phút. Đường lái cột với lưu lượng tự do: chỉ chặn độ sâu 11. Nguồn: `formal/`, `docs/claims.yaml` (L2-formal).
+
+**13. Chỉ chèn lỗi stuck-at thì có đủ không?**
+Trong mô phỏng chỉ chèn stuck-at (và lật bit cho phần scrub). Thuật toán test là March C− với sáu nền dữ liệu. Giới hạn
+đã ghi: các phân vùng được test lần lượt, nên lỗi coupling giữa hai phân vùng và lỗi bộ giải mã địa chỉ chỉ lộ ra ở
+lượt kiểm cuối, và khi đó hệ báo hỏng chứ không phân tích lại.
+
+## D. Layout và PPA
+
+**14. Layout đã sạch sign-off chưa?**
+Chưa. Đạt: 0 lỗi định tuyến, 0 lỗi LVS, 0 vi phạm antenna, setup và hold ở cả 9 góc tại 20 ns (xấu nhất +0,63 và
++0,05 ns), KLayout DRC 0, Magic DRC 0 khi coi macro là hộp đen. Chưa đạt: vi phạm max-slew (753 chân ở góc điển hình,
+9 032 ở góc chậm nhất, trong đó 97 % là chân diode antenna hoặc chân có gắn diode), max-fanout 2 550, max-cap 30 / 57.
+Nguồn: `results/asic/p4_ll8/`, Bảng VII của paper.
+
+**15. Magic báo 568 lỗi DRC thì sao?**
+Đều là một luật n-well (`nwell.4`) bên trong macro OpenRAM dùng nguyên; khi trừu tượng hoá macro thì còn 0. Macro được
+coi là IP đã kiểm trong LVS và DRC. Tôi không sửa macro. Nguồn: `results/asic/p4_ll8/drc.magic.rpt`, `drc_blackbox.rpt`.
+
+**16. Timing qua macro có tin được không?**
+Chỉ một phần. Thư viện timing của macro chỉ có góc điển hình và là mô hình giải tích của OpenRAM, được dùng cho cả 9
+góc, nên slack qua macro ở góc chậm là lạc quan. Con số đáng tin hơn: đường đọc nửa chu kỳ còn dư ít nhất 9,43 ns
+trong 10 ns cho thời gian truy cập thật.
+
+**17. Có mô phỏng mức cổng có trễ không?**
+Không. Mô phỏng mức cổng trên netlist sau định tuyến là chức năng, không SDF (8/8 ca khớp mô hình). Thử gắn SDF trên
+Icarus cho kết quả "đạt" nhưng kèm 31 414 cảnh báo đường không khớp, nên không tính là bằng chứng.
+
+**18. Logic sửa lỗi bằng nửa macro, có hợp lý không?**
+Với bộ nhớ 8 kbit thì đúng là lớn: 104 645 µm² logic so với macro 0,19 mm². Diện tích phụ thuộc số phân vùng và số
+từ dự phòng: bitmap một phân vùng là phần lớn nhất (36 997 µm²). Với 4 096 từ và 256 phân vùng, logic là 620 837 µm²,
+chủ yếu ở bảng lái cột và bảng lựa chọn của quy hoạch động; cấu hình đó không có layout. Tức là kiến trúc này hợp với
+bộ nhớ nhỏ tới vừa hoặc với ít phân vùng hơn. Nguồn: `results/ppa/`.
+
+**19. Đề tài đánh đổi PPA thế nào?**
+Từ RTL đầu tiên tới RTL hiện tại: clock 40 ns → 20 ns, diện tích +10,8 % (94 427 → 104 645 µm²), độ trễ đọc 2 → 3
+sườn clock, số chu kỳ tự sửa +19,1 % nhưng thời gian thực giảm từ 4,94 xuống 2,94 ms. TRIAD-L thêm 12,2 % diện tích và
+gần gấp đôi công suất ước lượng không vector (10,9 → 19,5 mW). Nguồn: Bảng VI của paper, `docs/10_infield.md`.
+
+**20. Vì sao hệ ba bộ nhớ chỉ đạt 21 ns?**
+Đường tới hạn là đường ghi vào macro 512 từ qua bảng lái cột 32 mục, cộng với lệch cây clock khoảng 1,5 ns giữa
+flip-flop và chân clock của macro ở góc chậm. Ở 20 ns chỉ thiếu 0,34–0,44 ns tại một trong chín góc; chu kỳ nhỏ nhất
+đạt được là 20,37 ns. Tôi dừng ở ba lần chạy và báo đúng kết quả. Nguồn: `results/asic/librelane_multi_run_table.csv`.
+
+## E. Các phần mở rộng
+
+**21. Sửa khi vận hành (TRIAD-L) có gì mới?**
+Không có cơ chế nào mới; đây là tích hợp. Thứ đo được: dữ liệu người dùng không hỏng khi bộ scrub chạy cùng (39 triệu
+lần đọc dưới lưu lượng ngẫu nhiên), 16/16 lỗi chèn bị bắt, và layout đạt timing ở 20 ns sau khi sửa một đường tới hạn
+do chính bộ scrub gây ra.
+
+**22. Kết luận của mô hình vòng đời là gì, tin tới đâu?**
+Là mô hình Python với tốc độ lỗi cứng **giả định** (không có dữ liệu lão hoá cho macro này), không nối với RTL. Kết
+luận định tính: scrub đơn thuần không giúp lỗi cứng; chuyển sang hai từ dự phòng giúp nhiều khi ít lỗi; chạy lại BIST
+lúc khởi động mạnh hơn nhiều vì dùng được 32 mục lái cột. Nguồn: `results/lifecycle/lifecycle_summary.md`.
+
+**23. Vì sao phần PicoRV32 không có layout và không dùng macro?**
+Cấu hình 32 bit dữ liệu cần 41 bit vật lý, PDK không có macro rộng như vậy, nên dùng mô hình bộ nhớ hành vi. Layout
+SoC là mục đầu tiên trong thứ tự cắt của kế hoạch. Phần này chỉ là trình diễn; autoMBIST đã làm điều tương tự.
+
+## F. Giả định và hướng tiếp
+
+**24. Hỗn hợp lỗi lấy ở đâu?**
+Bốn trong sáu hỗn hợp lấy phần trăm từ bài báo gốc (Öhler et al., ETS 2007, bảng 1; Tseng et al., DATE 2006, trường
+hợp 2). Độ dài lỗi đường và hình dạng cụm là giả định của đề tài, vì hai bài không nêu. Vì vậy kết quả được báo theo
+từng hỗn hợp. Hai hỗn hợp không tìm thấy nguồn đã bị loại khỏi bảng chính. Nguồn: `model/triad/defects.py`.
+
+**25. Từ dự phòng và cột dự phòng có thể hỏng không?**
+Cột dự phòng có thể hỏng và phần cứng xử lý được (lỗi của cột dự phòng hiện ra ở vị trí bit nó thay). Từ dự phòng là
+flip-flop và được giả định không hỏng.
+
+**26. Trong lúc làm có phát hiện lỗi thiết kế nào không?**
+Có, và đều được ghi lại: bộ đếm 7 bit của bộ phân tích tràn với phân vùng 128 từ (7/201 bản đồ, bị lượt kiểm cuối
+chặn; đã sửa); cầu nối bus của SoC ghi đè một từ không sửa được bằng dữ liệu sai kèm ECC mới (đã sửa); một script đếm
+thiếu flip-flop có chân enable (đã sửa). Nguồn: `docs/STATUS.md`.
+
+**27. Nếu có thêm thời gian thì làm gì?**
+Theo thứ tự: sửa cây clock và buffer để hết vi phạm slew/fanout; mô phỏng mức cổng có SDF bằng một simulator hỗ trợ
+đủ; nhờ người thứ hai rà soát chứng minh và đọc toàn văn hai bài gần nhất; đưa lên một shuttle MPW để đo trên silicon;
+đo tốc độ lỗi mềm thật.
+
+**28. Người khác tái lập kết quả thế nào?**
+Mọi con số trong paper, slide và web sinh từ `results/` bằng script trong kho; `python tools/check_claims.py --strict`
+kiểm mỗi tuyên bố có file bằng chứng. Lệnh chạy lại từng phần ở `AGENTS.md` và mục Reproduce của web; phiên bản công cụ
+ở `docs/env/ENVIRONMENT.md`.

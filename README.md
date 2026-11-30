@@ -24,6 +24,7 @@ The University of Danang. Supervisor: Dr. Duong Ngoc Phap. The work is the autho
 - Slides: [`slides/triad_bisr.pptx`](slides/triad_bisr.pptx)
 - Claim register: [`docs/claims.yaml`](docs/claims.yaml); prior-art survey: [`docs/08_prior_art_survey.md`](docs/08_prior_art_survey.md)
 - Progress log: [`docs/STATUS.md`](docs/STATUS.md); plan: [`docs/00_plan.md`](docs/00_plan.md)
+- Defence preparation (Vietnamese): [`docs/defense/`](docs/defense/README.md)
 - Environment and tool versions: [`docs/env/ENVIRONMENT.md`](docs/env/ENVIRONMENT.md); working rules: [`AGENTS.md`](AGENTS.md)
 
 ## What exists and where the numbers live
@@ -44,7 +45,7 @@ from files under `results/`.
 | Synthesis area and sweeps | `flow/yosys/`; results in `results/ppa` |
 | RTL to GDS (LibreLane, 20 ns target) | `flow/librelane/`; results in `results/asic` and `results/chip3d` |
 | Test time of the BIST | `tb/bist_time.sh`; results in `results/verification/bist_time.csv` |
-| Paper, slides, website | `paper/`, `slides/`, `site/` (sections 1 to 15 of the website) |
+| Paper, slides, website | `paper/`, `slides/`, `site/` (sections 1 to 18 of the website) |
 
 ## Limits
 
@@ -56,6 +57,15 @@ from files under `results/`.
   reviewed by a second person.
 - Defect mixes and the soft-error rate are assumptions or taken from the literature; most related work was
   available to us as abstracts only.
+- TRIAD-M closes timing at 21 ns, not 20 ns; TRIAD-L and TRIAD-SoC are verified in simulation only (TRIAD-L is also placed and routed; TRIAD-SoC is not), and the lifetime comparison is a model with assumed rates.
+
+## Licence
+
+Code (`rtl/`, `tb/`, `fw/`, `model/`, `flow/`, `formal/`, `lean/`, `tools/`, site source) is under the MIT licence
+(`LICENSE`). Text, figures and data (paper, slides, `docs/`, website content, `results/`) are under CC BY 4.0
+(`LICENSE-docs`). Third parties keep their own licences: PicoRV32 (ISC, `third_party/picorv32/LICENSE`) and the agent
+skills under `.devin/skills/` (their own LICENSE files). The OpenRAM sky130 macros and the PDK are not redistributed
+here.
 
 ## Repository layout
 

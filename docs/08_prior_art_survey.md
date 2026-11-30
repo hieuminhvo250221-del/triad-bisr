@@ -39,6 +39,7 @@ mức. Tài liệu này thay cho phần đánh giá tính mới trong `docs/01_r
 | Lu, Tsai, Hashizume, ATS 2015 và TVLSI 2016 (EBISR) | A | ECC sửa lỗi đơn trước, spare cho phần còn lại (ESP); giai đoạn online để giữ độ tin cậy ban đầu | Heuristic, ECC trước; không ngân sách |
 | Lv, Sun, Xin, Zheng, IEEE TC 2021 | E | RA tối ưu cho bộ nhớ có spare và ECC trong bộ nhớ; must-repair theo từ mã cho hàng, có nhắc must-repair cột; cây tìm kiếm lai | Chạy trên máy test, DRAM; trong trích đoạn không thấy ngân sách hay chặn trên |
 | Han, Lee, Lee, Kang, IEEE Access 2021 | A, E | RA khớp mẫu có xét ECC; "8.6 times higher reliability" nhờ dùng ECC ít hơn | Máy test, heuristic khớp mẫu |
+| Yeon et al., ITC 2026, "A Novel Approach Enables Synergy between Repair Algorithm and Multi-Bit On-Die ECC in HBM" | A | Phân tích lỗi phía máy test (EDS) kết hợp thuật toán sửa với ECC nhiều bit trên die của HBM, dùng dữ liệu ô lỗi | DRAM/HBM, phía máy test, ECC sửa cụm; không có ngân sách theo số từ, không phải bộ phân bổ chính xác trên chip |
 | Cha, Gupta, ATS 2011; Kim et al., TVLSI 2012 | A | Mô hình thiết kế: chọn số spare và độ mạnh ECC theo yield/diện tích | Mô hình lúc thiết kế, không phải thuật toán phân bổ |
 
 **Kết luận.** Việc dành một phần ECC cho lỗi cứng theo một giới hạn do người dùng đặt **đã có**, cả trong
@@ -133,6 +134,11 @@ và cùng ngân sách K với lúc sản xuất, có hiện thực mở và mô 
 | Apollonio, Simeone 2014; Caskurlu, Mkrtchyan, Parekh, Subramani 2017; Mkrtchyan et al. 2020 | A | Phủ đỉnh **một phần** trên đồ thị hai phía là NP-khó; bản hai ngân sách (2-PVCB): chọn tối đa R_V và R_U đỉnh mỗi phía để phủ ít nhất L cạnh |
 | Fellows, Guo, Moser, Niedermeier, JCSS 2011 | A | Xoá đỉnh để bậc lớn nhất không quá d (bounded-degree vertex deletion): nhân và độ khó |
 
+Về **ba loại tài nguyên không có ECC**: Schöber, Paul, Picot (ITC 2001) sửa bằng từ dự phòng; Chang, Li, Huang
+(J. Electron. Test. 24, 2008) có BIRA cho RAM "dự phòng hai mức" gồm hàng, cột **và từ** dự phòng, dùng bitmap cục
+bộ nén và thuật toán heuristic (mức đọc A). Vì vậy "phân tích với từ dự phòng và cột dự phòng" tự nó không mới; phần
+của đề tài là có thêm ECC với ngân sách và lời giải chính xác. Paper phải trích hai bài này.
+
 **Vị trí của bài toán của đề tài (TRR).** Điều kiện (i) "mỗi từ ngoài X còn nhiều nhất một bit lỗi ngoài Y"
 là ràng buộc bậc ≤ 1 ở **một phía** của đồ thị hai phía; điều kiện (ii) giới hạn **số đỉnh** còn bậc 1.
 Nó khác 2-PVCB (giới hạn số cạnh chưa phủ, không giới hạn bậc) và khác bounded-degree deletion (ràng buộc
@@ -197,6 +203,7 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 | 2026-11-23 | Toàn bộ (tài liệu này) | A, B, C và ý tưởng K đều có công trình trước; ba điểm mức 1 chưa thấy trùng |
 | 2026-11-27 | Pha 5, nhiều bộ nhớ (8 truy vấn, chỉ đọc tóm tắt và phần đầu bằng sáng chế) | Thêm 5 công trình về chia sẻ dự phòng giữa các bộ nhớ (mục 2.3), trong đó cơ chế gộp từ dự phòng đã có. Chưa thấy: phân bổ chính xác chung từ dự phòng gộp và ngân sách ECC toàn chip. TRIAD-M giữ mức 2 (kỹ thuật); phần mức 1 chỉ là Mệnh đề 8 áp cho nhiều bộ nhớ |
 | 2026-11-29 | Pha 6, sửa khi vận hành (8 truy vấn, đọc tóm tắt, phần đầu bằng sáng chế và trích đoạn mục 3 của Su 2005) | Mọi thành phần của TRIAD-L đều có công trình trước: scrub có ghi lại, phân biệt cứng/mềm bằng ghi lại rồi đọc lại (Su 2005, US 12,340,861), ngưỡng đếm lỗi (IBM EP 0530554, Shuma), chuyển từ còn sửa được sang spare (Mayuga), scrub qua cổng thứ hai tận dụng chu kỳ rỗi (Open Logic FT), so chính sách bằng mô hình vòng đời (FaultSim, IBM 1984). Thêm 9 dòng vào mục 2.4. TRIAD-L giữ **mức 3** (tích hợp); không có tuyên bố mức 1 hay mức 2 mới nào về cơ chế. Phần đo được của đề tài: hiện thực mở trên macro thật, scoreboard toàn vẹn dữ liệu, và so chính sách với cùng bộ cấp phát chính xác và cùng ngân sách K |
+| 2026-12-01 | Trước bản cuối, ba tuyên bố mức 1 (6 truy vấn, chỉ đọc tóm tắt) | Không thấy công trình nào phát biểu chặn `R + S(R+K) + K`, bài toán có ngân sách theo số từ nhờ ECC, hay quy hoạch động chung theo phân vùng. Thêm ba công trình: Yeon et al. ITC 2026 (ECC nhiều bit + thuật toán sửa cho HBM, phía máy test), Chang–Li–Huang 2008 (BIRA với hàng, cột và từ dự phòng, heuristic) và Schöber 2001 (từ dự phòng); hai bài sau phải được trích trong paper. Bài Siemens ITC 2026 vẫn chỉ có tóm tắt, không rõ định nghĩa ngân sách. Ba tuyên bố mức 1 giữ nguyên, vẫn kèm điều kiện "theo hiểu biết của chúng tôi, dựa trên tóm tắt" |
 
 ## 6. Truy vấn đã dùng (rút gọn)
 
@@ -242,3 +249,9 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 - (2026-11-27) multiple-choice knapsack spare allocation among memory blocks global spares optimal dynamic programming redundancy analysis multi-block
 
 Hai bằng sáng chế Arm (US 11,315,654; US 11,862,271) mà lượt khảo sát trước nhắc tới vẫn **chưa kiểm**.
+- (2026-12-01) redundancy analysis ECC-reliant words budget spare rows spare columns NP-complete exact algorithm fault collection bound
+- (2026-12-01) built-in redundancy analysis ECC-aware exact optimal on-chip must-repair bound number of stored faults spare words columns
+- (2026-12-01) memory repair spare column per address partition dynamic programming exact allocation shared spare words ECC budget
+- (2026-12-01) "Combined ECC and Repair Strategies for Yield Improvements" ITC 2026 budget definition
+- (2026-12-01) ECC-aware built-in redundancy analysis embedded memory 2026 hard fault ECC allocation limit optimal repair rate
+- (2026-12-01) constrained bipartite vertex cover with exceptions degree-one rows uncovered budget kernel NP-complete memory repair

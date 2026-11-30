@@ -25,7 +25,7 @@ claims:
   - id: L1-exact
     level: 1
     statement: "Three-way branching on a conflict word followed by largest-gain-first buy-back returns a repair with the minimum number of ECC-reliant words (or the fewest spares) after at most 3^(R+S) leaves; for fixed S the problem is solved in O(W^S |F|)."
-    nearest_prior: [lv2021, fernau2001, chen2003]
+    nearest_prior: [lv2021, fernau2001, chen2003, chang2008, schober2001, yeon2026]
     evidence: [docs/04_theory.md, model/tests/test_solver.py, model/tests/test_theory.py, model/tests/test_oracle.py, model/triad/oracle_ilp.py, results/verification/oracle_sweep.csv, model/triad/solver.py, model/triad/colenum.py, lean/Triad/Exact.lean, lean/Triad/Search.lean, results/lean/axioms.txt]
     reproduce: "python -m pytest -q model/tests/test_solver.py model/tests/test_theory.py"
     status: lean

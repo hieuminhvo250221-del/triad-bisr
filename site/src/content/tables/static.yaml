@@ -1,15 +1,15 @@
 # Hand-written tables (text only, no measured numbers). Each cell has an en and a vi string.
 prior-art:
   caption:
-    en: "Prior work and where this project stands (survey of 23 November 2026, mostly from abstracts)"
-    vi: "Công trình trước và vị trí của đề tài (khảo sát ngày 23/11/2026, phần lớn dựa trên tóm tắt)"
+    en: "Prior work and where this project stands (surveys of 23 November to 1 December 2026, mostly from abstracts)"
+    vi: "Công trình trước và vị trí của đề tài (khảo sát từ 23/11 đến 1/12/2026, phần lớn dựa trên tóm tắt)"
   columns:
     - {en: "Topic", vi: "Chủ đề"}
     - {en: "Already published", vi: "Đã công bố"}
     - {en: "This project", vi: "Đề tài này"}
   rows:
     - - {en: "Repair analysis that uses ECC for hard faults", vi: "Phân tích sửa có dùng ECC cho lỗi cứng"}
-      - {en: "ECC first, spares for the rest, on chip (EBISR: Lu et al., ATS 2015, TVLSI 2016); BIRA with on-chip ECC (Sun et al., ISAS 2011); sequencing ECC and BIRA on production bitmaps (Wu et al., ITC 2012); optimal analysis on the tester (Lv et al., IEEE TC 2021); ECC-aware pattern matching (Han et al., IEEE Access 2021)", vi: "ECC trước, dự phòng cho phần còn lại, trên chip (EBISR: Lu và cộng sự, ATS 2015, TVLSI 2016); BIRA với ECC trên chip (Sun và cộng sự, ISAS 2011); sắp thứ tự ECC và BIRA trên bitmap sản xuất (Wu và cộng sự, ITC 2012); phân tích tối ưu trên máy test (Lv và cộng sự, IEEE TC 2021); so khớp mẫu có xét ECC (Han và cộng sự, IEEE Access 2021)"}
+      - {en: "ECC first, spares for the rest, on chip (EBISR: Lu et al., ATS 2015, TVLSI 2016); BIRA with on-chip ECC (Sun et al., ISAS 2011); sequencing ECC and BIRA on production bitmaps (Wu et al., ITC 2012); optimal analysis on the tester (Lv et al., IEEE TC 2021); ECC-aware pattern matching (Han et al., IEEE Access 2021); an on-chip analyser for spare rows, columns and words without ECC (Chang, Li and Huang, 2008)", vi: "ECC trước, dự phòng cho phần còn lại, trên chip (EBISR: Lu và cộng sự, ATS 2015, TVLSI 2016); BIRA với ECC trên chip (Sun và cộng sự, ISAS 2011); sắp thứ tự ECC và BIRA trên bitmap sản xuất (Wu và cộng sự, ITC 2012); phân tích tối ưu trên máy test (Lv và cộng sự, IEEE TC 2021); so khớp mẫu có xét ECC (Han và cộng sự, IEEE Access 2021); bộ phân tích trên chip cho hàng, cột và từ dự phòng, không có ECC (Chang, Li và Huang, 2008)"}
       - {en: "Claimed, narrowly: the number of ECC-reliant words is minimised exactly under a word budget, on the chip, with proofs", vi: "Nhận là mới, phạm vi hẹp: tối thiểu hoá chính xác số từ phụ thuộc ECC dưới một ngân sách theo số từ, ngay trên chip, có chứng minh"}
     - - {en: "A user-set limit on ECC spent on repair", vi: "Giới hạn do người dùng đặt cho phần ECC dùng để sửa"}
       - {en: "Post-silicon choice of how much correcting capability goes to yield (Romain et al., ETS 2024; Yun et al., ITC 2026; Tessent MemoryBIST ECC; US 11,430,537); a user-defined number of codewords in flash (Lu, Chao and Miyase, J. Electron. Test. 2026); selective replacement that leaves some defects to the code (IBM, US 4,450,559, 1984)", vi: "Chọn sau khi có silicon bao nhiêu khả năng sửa dành cho yield (Romain và cộng sự, ETS 2024; Yun và cộng sự, ITC 2026; Tessent MemoryBIST ECC; US 11,430,537); số từ mã do người dùng đặt trong flash (Lu, Chao và Miyase, J. Electron. Test. 2026); thay thế có chọn lọc, để một số lỗi cho mã sửa (IBM, US 4,450,559, 1984)"}
@@ -151,6 +151,30 @@ commands:
   - cmd: "bash tb/gls.sh p4_ll8 librelane"
     en: "Gate-level simulation of the routed netlist"
     vi: "Mô phỏng mức cổng của netlist sau định tuyến"
+  - cmd: "bash lean/check.sh"
+    en: "Lean 4 proofs: build, no sorry, axiom audit"
+    vi: "Chứng minh Lean 4: build, không sorry, kiểm tiên đề"
+  - cmd: "bash tb/mass.sh 100000 20000"
+    en: "Verilator regression against the model"
+    vi: "Hồi quy Verilator so với mô hình"
+  - cmd: "bash tb/regress_multi.sh && bash tb/mass_multi.sh"
+    en: "Three memories, pooled spare words"
+    vi: "Ba bộ nhớ, từ dự phòng gộp"
+  - cmd: "bash tb/regress_life.sh && bash tb/mass_life.sh"
+    en: "In-field scrubbing and promotion"
+    vi: "Scrub và chuyển từ dự phòng khi vận hành"
+  - cmd: "PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle"
+    en: "Lifetime comparison of the policies"
+    vi: "So chính sách theo vòng đời"
+  - cmd: "bash fw/build.sh && bash tb/regress_soc.sh"
+    en: "RISC-V demonstration"
+    vi: "Trình diễn RISC-V"
+  - cmd: "python paper/gen_tables.py && tectonic -X compile paper/triad.tex"
+    en: "The paper"
+    vi: "Bài báo"
+  - cmd: "python tools/check_claims.py --strict"
+    en: "Claim register"
+    vi: "Sổ tuyên bố"
   - cmd: "cd site && npm ci && npm run build"
     en: "This page"
     vi: "Trang web này"
