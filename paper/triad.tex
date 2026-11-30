@@ -709,6 +709,22 @@ less. With four production defects of mix d2 and $H=2$ the counts are \num{lf.od
 cell in a word that already relies on the ECC is fatal; in addition the self-test rejects
 \num{lf.od.rej} of 100\,000 dies as over budget, which would otherwise run on unnoticed.
 
+\emph{System demonstration.} An unmodified PicoRV32 \cite{picorv32} that runs through self-repaired
+memory has been shown by autoMBIST \cite{automb}; we repeat the demonstration to expose our wrapper to
+the traffic of a processor, and claim nothing new. Firmware written in C starts the self-test with a
+budget, reads its result, exports the repair signature, copies a \num{soc.payload.bytes}-byte program
+into the protected $256\times32$ memory and executes it from there; stores of a byte or half-word
+become a read, merge and write in the bus bridge, because the code covers the whole word. In
+simulation, on a die whose defects inside the program need a steered column, both spare words and
+\num{soc.s2.eccwords}, the program returns the reference result while
+\num{soc.s2.corrected} of the processor's reads are corrected; at $K=0$ the same die is rejected and
+the firmware does not start the program. With the scrubber running under the processor, two soft
+errors, a promotion and a word left to the ECC are reported while \num{soc.s4.runs} runs of the program
+all return the reference result, and a double error is reported with its address before the firmware
+halts. \num{soc.rand.dies} random dies agree with the model (\num{soc.rand.pass} accepted,
+\num{soc.rand.fail} rejected). This configuration uses a behavioural memory, because the PDK has no
+macro of 41 bits, and it was not placed and routed.
+
 \begin{table}[t]
 \caption{Dies per 100\,000 with an uncorrectable word within ten years; fresh die, $K=8$, two spare
 words, 16 partitions. $H$: expected number of new stuck cells. BIST: power-on self-test and exact
@@ -732,7 +748,8 @@ why results are given per mix. The soft-error rate is taken from the literature,
 macro, and upsets that flip two bits of one word enter only as a sensitivity parameter. Spares are
 fault-free in the Monte Carlo study, although the hardware handles faulty spare columns.
 The lifetime comparison is a model with an assumed rate of new stuck cells; it is not tied to
-the RTL, and the scrubber does not re-steer spare columns. The baselines
+the RTL, and the scrubber does not re-steer spare columns. The processor demonstration is a simulation
+with a behavioural memory. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
 abstracts only. In the RTL of the layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
 \ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by that analyser although unrepairable and were rejected only by the final verification pass. The counters are now as wide as the partition needs; the same maps give \num{w128.fixed} mismatches, and the synthesis reports of the configurations with smaller partitions are unchanged.\fi{}

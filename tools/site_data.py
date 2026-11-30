@@ -824,6 +824,59 @@ def infield_json() -> dict:
             "table_none": tables["none"], "table_od": tables["oehler_d2"], "scrub_period": sens, "layout": layout}
 
 
+def soc_json() -> dict:
+    """TRIAD-SoC: scenarios, random dies, mutants, firmware size, area and the transcripts (results/soc)."""
+    S = RESULTS / "soc"
+    rows = read_csv(need(S / "soc_summary.csv", "SoC scenario summary"))
+    names = [r["scenario"] for r in rows]
+    if names != ["s1_clean", "s2_repaired", "s3_rejected", "s4_infield", "s5_uncorrectable"] or any(r["result"] != "PASS" for r in rows):
+        die("soc_summary.csv: expected S1-S5, all passing")
+    rnd = read_csv(need(S / "soc_random.csv", "SoC random dies"))
+    if not rnd or any(r["result"] != "PASS" or r["model_pass"] != r["rtl_pass"] for r in rnd):
+        die("soc_random.csv: a die disagrees with the model")
+    mu = read_csv(need(S / "soc_mutation.csv", "SoC mutation table"))
+    if not mu or any(not r["detected_by"] or r["detected_by"] in ("none", "not applied") for r in mu):
+        die("soc_mutation.csv: a mutant is not detected")
+    fs = read_csv(need(S / "firmware_size.csv", "firmware size"))[0]
+    ver = need(ROOT / "third_party" / "picorv32" / "VERSION", "PicoRV32 VERSION").read_text()
+    commit = re.search(r"^commit:\s*(\w+)", ver, re.M).group(1)
+    sha = re.search(r"sha256 \(picorv32\.v\):\s*(\w+)", ver).group(1)
+    area = read_csv(need(RESULTS / "ppa" / "synth_soc.csv", "SoC synthesis"))
+    total = next(r for r in area if r["module"] == "TOTAL")
+    by = {r["module"]: r for r in area}
+    own = ("picorv32", "soc_bridge", "soc_csr", "soc_uart_tx", "triad_soc_top")
+    wrapper = [r for r in area if r["module"] not in own + ("TOTAL",) and int(r["area_um2"]) > 0]
+    wa = sum(int(r["area_um2"]) * int(r["instances"]) for r in wrapper)
+    wf = sum(int(r["ffs"]) * int(r["instances"]) for r in wrapper)
+    wc = sum(int(r["cells"]) * int(r["instances"]) for r in wrapper)
+    # the memory blackbox has area -1 and one placeholder cell: it is not part of the sums
+    ok = (abs(sum(int(by[m]["area_um2"]) for m in own) + wa - int(total["area_um2"])) <= len(area)   # per-module rounding
+          and sum(int(by[m]["ffs"]) for m in own) + wf == int(total["ffs"]))
+    if not ok:
+        die("synth_soc.csv: the module rows do not add up to TOTAL")
+    area_rows = [{"module": m, "area": int(by[m]["area_um2"]), "ffs": int(by[m]["ffs"])}
+                 for m in ("picorv32", "soc_bridge", "soc_csr", "soc_uart_tx")]
+    area_rows.append({"module": "wrapper", "area": wa, "ffs": wf})
+    area_rows.append({"module": "glue", "area": int(by["triad_soc_top"]["area_um2"]), "ffs": int(by["triad_soc_top"]["ffs"])})
+    area_rows.append({"module": "total", "area": int(total["area_um2"]), "ffs": int(total["ffs"])})
+    def last_corrected(name: str) -> str:
+        """Reads corrected by the ECC at the end of the run: the last `CPU corrected=` line of the transcript."""
+        found = re.findall(r"^CPU corrected=(\d+)", (S / f"{name}.log").read_text(), re.M)
+        return found[-1] if found else ""
+
+    return {
+        "scenarios": [{"name": r["scenario"], "K": int(r["K"]), "cycles": int(r["cycles"]), "bist_pass": int(r["bist_pass"]),
+                       "ecc": int(r["ecc"]), "spare": int(r["spare"]), "corrected": last_corrected(r["scenario"]), "events": int(r["events"]),
+                       "result": r["result"]} for r in rows],
+        "random": {"dies": len(rnd), "accepted": sum(r["rtl_pass"] == "1" for r in rnd),
+                   "rejected": sum(r["rtl_pass"] == "0" for r in rnd)},
+        "mutants": len(mu), "firmware": {k: int(v) for k, v in fs.items()},
+        "picorv32": {"commit": commit, "commit7": commit[:7], "sha256": sha}, "area": area_rows,
+        "transcripts": {n: (S / f"{n}.log").read_text().splitlines()
+                        for n in ("s2_repaired", "s3_rejected", "s4_infield", "s5_uncorrectable")},
+    }
+
+
 def main() -> None:
     gen = {
         "asic": asic_json,
@@ -842,6 +895,7 @@ def main() -> None:
         "window128": window128_json,
         "multimem": multimem_json,
         "infield": infield_json,
+        "soc": soc_json,
     }
     if "--check" in sys.argv:
         a = gen["asic"]()

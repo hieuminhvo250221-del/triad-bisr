@@ -1,0 +1,4 @@
+TRIAD-SoC boot
+BIST pass=0 code=1 ecc=4 spare=0 K=2
+BIST FAIL: memory rejected, payload not started
+HALT

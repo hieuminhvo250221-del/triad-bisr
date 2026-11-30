@@ -1,0 +1,15 @@
+---
+import { data } from "../lib/data";
+const { name } = Astro.props;
+const lines = (data.soc.transcripts as Record<string, string[]>)[name];
+if (!lines) throw new Error(`transcript "${name}" not found`);
+---
+<details class="transcript">
+  <summary><code>{name}</code></summary>
+  <pre><code>{lines.join("\n")}</code></pre>
+</details>
+<style>
+  .transcript { margin: 0.5rem 0; }
+  .transcript summary { cursor: pointer; }
+  .transcript pre { overflow-x: auto; max-width: 100%; padding: 0.75rem; background: var(--code-bg, #f4f4f2); font-size: 0.8rem; }
+</style>

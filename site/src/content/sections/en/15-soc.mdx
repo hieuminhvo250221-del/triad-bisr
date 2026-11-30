@@ -1,0 +1,54 @@
+---
+title: "A RISC-V core on the repaired memory (TRIAD-SoC)"
+kicker: "TRIAD-SoC"
+order: 15
+id: soc
+---
+An unmodified PicoRV32 starts the self-test, reads the repair result, loads a program into the protected memory and
+runs it from there, with the scrubber working underneath. autoMBIST has shown a PicoRV32 running through
+self-repaired memory before; this is a demonstration of our wrapper under processor traffic, not a new result.
+
+## What is in the system
+
+<DataTable id="soc-map" />
+
+The bus bridge turns a processor access into a request on the user port of the wrapper; a read waits three clock edges
+for its data. Byte and half-word stores are read-merge-write, because the code covers the whole word, and are not
+carried out when the word reads back uncorrectable, so that it stays detectable. Every corrected or uncorrectable
+processor read is counted.
+
+## What the firmware does
+
+1. Print the banner, read the switches (K, in-field phase, promote) and set K.
+2. Start the self-test, wait for it, print the result (pass, code, ECC words, spare words). If it fails, print why and
+   halt without starting the program.
+3. Print the repair signature, rotated out through the signature register.
+4. Copy the program into the TRIAD memory, read it back and compare; test byte and half-word stores on a scratch word.
+5. Run the program from the TRIAD memory and from the boot memory; print both results and the number of reads the
+   ECC corrected.
+6. In-field phase: start the scrubber, run the program 24 times while the testbench injects faults at three
+   points, stop on an uncorrectable word, otherwise print the event queue, one logged pass, the counters and the new
+   signature.
+7. Print `DONE` and write 0xFF to the GPIO.
+
+## Scenarios
+
+<DataTable id="soc-scenarios" />
+
+Random dies: <Num k="soc.random.dies" /> dies agree with the model (<Num k="soc.random.accepted" /> accepted,
+<Num k="soc.random.rejected" /> rejected). <Num k="soc.mutants" /> seeded bugs in the new files are detected. The program
+is <Num k="soc.firmware.payload_bytes" /> bytes of the <Num k="soc.firmware.payload_limit_bytes" /> reserved in the TRIAD memory;
+PicoRV32 is used at commit <Txt k="soc.picorv32.commit7" /> without changes.
+
+<Transcript name="s2_repaired" />
+<Transcript name="s3_rejected" />
+<Transcript name="s4_infield" />
+<Transcript name="s5_uncorrectable" />
+
+## Cost
+
+<DataTable id="soc-area" />
+
+<p class="note"><strong>Limits.</strong> RTL simulation only. The TRIAD memory is a behavioural model, because the PDK has
+no 41-bit macro, and the system was not placed and routed. The boot memory is unprotected. Firmware and scenarios are a
+demonstration, not a verification of the processor.</p>

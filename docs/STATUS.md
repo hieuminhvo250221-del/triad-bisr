@@ -2,6 +2,49 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-01 — Pha 7 (TRIAD-SoC): PicoRV32 điều khiển test/sửa/scrub và chạy chương trình từ bộ nhớ đã tự sửa (mô phỏng RTL)
+
+Mức tuyên bố: **mức 3 (trình diễn, không nhận mới)**; autoMBIST đã trình diễn PicoRV32 chạy qua bộ nhớ tự sửa.
+Đặc tả và kết quả: `docs/11_soc.md`. Không place-and-route (mục đầu tiên trong thứ tự cắt của kế hoạch).
+
+**Thiết kế.** PicoRV32 không sửa đổi (`third_party/picorv32`, commit `ef203c2`, có sha256) + `rtl/soc_bridge.v`
+(bus CPU → cổng người dùng; ghi byte/nửa từ thành đọc–trộn–ghi) + `rtl/soc_csr.v` (điều khiển BIST/scrub, K, trạng
+thái, hàng đợi sự kiện, cổng chữ ký) + UART + bộ nhớ khởi động, quanh `triad_life_top` 256 × 32 bit (mô hình bộ nhớ
+hành vi: PDK không có macro 41 bit). Firmware C (`fw/`, `riscv64-unknown-elf-gcc` 10.2.0 có sẵn, `-march=rv32i`):
+chạy BIST với ngân sách K, in kết quả và chữ ký, chép chương trình 292 byte vào bộ nhớ TRIAD, **chạy từ đó** và so
+với cùng hàm chạy từ bộ nhớ khởi động; ở pha vận hành bật scrub và in sự kiện.
+
+**Kết quả** (`results/soc/`, giá trị kỳ vọng lấy từ `hwmodel` và `scrub`)
+| Kịch bản | Kết quả theo nhật ký UART |
+|---|---|
+| S1 die sạch | BIST đạt; chương trình trả đúng kết quả; 0 lần ECC sửa |
+| S2 die cần lái cột, 2 từ dự phòng, 1 từ nhờ ECC (K = 8) | số liệu và chữ ký khớp mô hình; kết quả đúng; 32 lần CPU đọc được ECC sửa |
+| S3 cùng die, K = 0 | BIST từ chối; firmware dừng, không nạp chương trình |
+| S4 vận hành | 2 lỗi mềm đã sửa, 1 từ đã chuyển, 1 từ để lại cho ECC; 24/24 vòng đúng; 128 lần đọc được sửa |
+| S5 hai bit lật trong một từ | bộ scrub báo địa chỉ, firmware dừng; ghi một byte vào từ đó không được thực hiện |
+| 20 die ngẫu nhiên | 18 đạt, 2 bị từ chối, cả 20 khớp mô hình |
+
+9/9 lỗi chèn vào phần mới bị phát hiện; lint 0 cảnh báo ở file của đề tài; diện tích cell (không tính bộ nhớ)
+233 678 µm², trong đó PicoRV32 73 009, cầu nối + CSR + UART 15 371.
+
+**Điều đã tìm ra khi rà soát**
+- Cầu nối bản đầu, khi ghi một phần từ vào từ đọc ra không sửa được, ghi lại dữ liệu sai kèm ECC mới (biến lỗi đã
+  phát hiện thành dữ liệu sai im lặng). Đã sửa: không ghi; có kịch bản và lỗi chèn kiểm.
+- `flow/yosys/area_csv.py` không đếm flip-flop có enable (`edfxtp`): PicoRV32 hiện 190 thay vì 1 458 flip-flop. Đã
+  sửa; các CSV diện tích cũ (thiết kế chỉ dùng flip-flop reset bất đồng bộ) không đổi từng byte.
+
+**Giới hạn:** chỉ mô phỏng RTL, bộ nhớ hành vi, không layout; bộ nhớ khởi động không được bảo vệ; là trình diễn,
+không phải kiểm chứng CPU; CPU không được truy cập bộ nhớ TRIAD trong lúc xuất chữ ký (firmware tuân theo, phần
+cứng không cưỡng chế).
+
+**Tài liệu:** paper 9 trang (đoạn "System demonstration" trong mục VII), web mục 15 ở hai ngôn ngữ (có nhật ký UART),
+slide 27 trang (thêm slide 16), `docs/claims.yaml` (`L3-soc` = measured; không còn tuyên bố nào ở trạng thái
+planned), `AGENTS.md`, `README.md`, `docs/env/ENVIRONMENT.md`.
+
+### Việc tiếp theo
+Pha 8: bản cuối của paper, slide, web và tài liệu chuẩn bị bảo vệ; chạy lại cổng tính mới trước bản cuối;
+`check_claims.py --strict`.
+
 ## 2026-11-30 — Pha 6 (TRIAD-L): scrub qua cổng đọc thứ hai, phân biệt cứng/mềm, chuyển sang từ dự phòng; mô hình vòng đời
 
 Mức tuyên bố: **mức 3 (tích hợp, không nhận mới)**. Cổng tính mới chạy ngày 2026-11-29 (8 truy vấn, 9 công trình
@@ -42,10 +85,6 @@ cho TRIAD-M; mọi tốc độ trong mô hình vòng đời là giả định v�
 
 **Tài liệu:** paper 9 trang (mục VII, Bảng XII), web mục 14 ở hai ngôn ngữ, slide 26 trang (thêm slide 14, 15),
 `docs/claims.yaml` (`L3-infield` = measured), `AGENTS.md`, `README.md`. Tổng 138 test Python đạt.
-
-### Việc tiếp theo
-Pha 7 (TRIAD-SoC): PicoRV32 + firmware chạy qua bộ nhớ đã tự sửa, ba kịch bản mô phỏng, nhật ký UART vào
-`results/soc/`. Mức 3 (trình diễn); autoMBIST đã làm điều tương tự.
 
 ## 2026-11-28 — Pha 5b: P&R hệ ba bộ nhớ bằng LibreLane (3 lần chạy; đạt timing ở 21 ns, chưa sạch sign-off)
 

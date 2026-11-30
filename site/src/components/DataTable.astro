@@ -1,6 +1,7 @@
 ---
 import { data, get } from "../lib/data";
 import { t, fmt, getLang, dict } from "../i18n";
+type K = Parameters<typeof t>[0];
 import Status from "./Status.astro";
 import { MIXES, HEADLINE_MIX } from "../lib/repairChart";
 
@@ -463,6 +464,39 @@ function tbl(): Tbl {
           row(t("mmSoCap"), `${fmt(Lr.cap_typ, 0)} / ${fmt(Lr.cap_slow, 0)}`, "warn"),
           row(t("mmSoGls"), `${fmt(Lr.gls_pass, 0)} / ${fmt(Lr.gls_total, 0)}`, Lr.gls_pass === Lr.gls_total ? "ok" : "warn"),
         ],
+      };
+    }
+    case "soc-map": {
+      const row = (a: string, b: string, n: string): Row => ({ cells: [{ v: a, mono: true }, { v: t(b as K) }, { v: t(n as K) }] });
+      return {
+        compact: true,
+        caption: t("socMapCaption"),
+        cols: [t("socMapAddr"), t("socMapBlock"), t("socMapNote")],
+        rows: [row("0x0000_0000", "socMapBoot", "socMapBootN"), row("0x1000_0000", "socMapTriad", "socMapTriadN"),
+               row("0x2000_0000", "socMapUart", "socMapUartN"), row("0x3000_0000", "socMapCsr", "socMapCsrN"),
+               row("0x4000_0000", "socMapGpio", "socMapGpioN")],
+      };
+    }
+    case "soc-scenarios": {
+      return {
+        compact: true,
+        caption: t("socScCaption"),
+        cols: [t("socScName"), t("socScK"), t("socScCycles"), t("socScCorr")],
+        rows: data.soc.scenarios.map((s): Row => ({
+          cells: [{ v: s.name, mono: true, note: t(("socW_" + s.name) as K) + ". " + t(("socO_" + s.name) as K) }, { v: fmt(s.K, 0), cls: "numcol" },
+                  { v: fmt(s.cycles, 0), cls: "numcol" }, { v: s.corrected === "" ? "–" : s.corrected, cls: "numcol" }],
+        })),
+      };
+    }
+    case "soc-area": {
+      return {
+        compact: true,
+        caption: t("socAreaCaption"),
+        cols: [t("socAreaModule"), t("socAreaArea"), t("socAreaFfs")],
+        rows: data.soc.area.map((a): Row => ({
+          cells: [{ v: t(("socA_" + a.module) as K) }, { v: fmt(a.area, 0), cls: "numcol" },
+                  { v: fmt(a.ffs, 0), cls: "numcol" }],
+        })),
       };
     }
     case "life-checks": {

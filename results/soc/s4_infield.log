@@ -1,0 +1,17 @@
+TRIAD-SoC boot
+BIST pass=1 code=0 ecc=0 spare=1 K=8
+SIG 0004900000000000000000000000022000000000000000000000000002100
+LOAD ok words=73
+BYTE ok
+RUN triad=63f46c98 ref=63f46c98 MATCH
+CPU corrected=0 uncorrectable=0
+EV SOFT addr=28
+EV PROMOTED addr=2d
+EV SOFT addr=3c
+PASS
+EV HARD_ECC addr=32
+SCRUB soft=2 promoted=1 ecc_field=1 alarm=0 ue=0 overflow=0
+LOOP runs=24 mismatches=0
+CPU corrected=128 uncorrectable=0
+SIG 0b44b00000000000000000000000022000000000000000000000000002100
+DONE

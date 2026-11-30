@@ -1,0 +1,52 @@
+---
+title: "Lõi RISC-V chạy trên bộ nhớ đã sửa (TRIAD-SoC)"
+kicker: "TRIAD-SoC"
+order: 15
+id: soc
+---
+Một PicoRV32 không sửa đổi khởi động tự kiểm, đọc kết quả sửa, nạp một chương trình vào bộ nhớ được bảo vệ và chạy
+từ đó, trong khi bộ scrub làm việc bên dưới. autoMBIST đã trình diễn PicoRV32 chạy qua bộ nhớ tự sửa trước đây; đây
+là trình diễn wrapper của đề tài dưới lưu lượng của bộ xử lý, không phải kết quả mới.
+
+## Hệ thống gồm những gì
+
+<DataTable id="soc-map" />
+
+Cầu bus biến mỗi truy cập của bộ xử lý thành một yêu cầu trên cổng người dùng của wrapper; một lần đọc chờ ba
+sườn clock để có dữ liệu. Lệnh ghi byte và nửa từ là đọc–trộn–ghi vì mã bao cả từ, và không được thực hiện khi từ
+đọc lại là không sửa được, để từ đó vẫn bị phát hiện. Mọi lần đọc của bộ xử lý được ECC sửa hoặc không sửa được
+đều được đếm.
+
+## Firmware làm gì
+
+1. In tiêu đề, đọc công tắc (K, pha vận hành, promote) và đặt K.
+2. Khởi động tự kiểm, chờ xong, in kết quả (đạt hay không, mã lỗi, số từ nhờ ECC, số từ dự phòng). Nếu không đạt thì
+   in lý do và dừng, không chạy chương trình.
+3. In chữ ký sửa lỗi, xoay ra qua thanh ghi chữ ký.
+4. Chép chương trình vào bộ nhớ TRIAD, đọc lại so sánh; thử lệnh ghi byte và nửa từ trên một từ nháp.
+5. Chạy chương trình từ bộ nhớ TRIAD và từ bộ nhớ khởi động; in cả hai kết quả và số lần đọc được ECC sửa.
+6. Pha vận hành: bật scrub, chạy chương trình 24 lần trong lúc testbench chèn lỗi ở ba thời điểm, dừng khi gặp từ
+   không sửa được, nếu không thì in hàng đợi sự kiện, một lượt có ghi nhật ký, các bộ đếm và chữ ký mới.
+7. In `DONE` và ghi 0xFF ra GPIO.
+
+## Kịch bản
+
+<DataTable id="soc-scenarios" />
+
+Die ngẫu nhiên: <Num k="soc.random.dies" /> die khớp với mô hình (<Num k="soc.random.accepted" /> được nhận,
+<Num k="soc.random.rejected" /> bị loại). <Num k="soc.mutants" /> lỗi cài sẵn trong các tệp mới đều bị phát hiện.
+Chương trình dài <Num k="soc.firmware.payload_bytes" /> byte trong <Num k="soc.firmware.payload_limit_bytes" /> byte dành
+sẵn ở bộ nhớ TRIAD; PicoRV32 dùng ở commit <Txt k="soc.picorv32.commit7" />, không sửa đổi.
+
+<Transcript name="s2_repaired" />
+<Transcript name="s3_rejected" />
+<Transcript name="s4_infield" />
+<Transcript name="s5_uncorrectable" />
+
+## Chi phí
+
+<DataTable id="soc-area" />
+
+<p class="note"><strong>Giới hạn.</strong> Chỉ mô phỏng RTL. Bộ nhớ TRIAD là mô hình hành vi vì PDK không có macro 41 bit,
+và hệ thống chưa được place-and-route. Bộ nhớ khởi động không được bảo vệ. Firmware và các kịch bản là trình diễn,
+không phải kiểm chứng bộ xử lý.</p>

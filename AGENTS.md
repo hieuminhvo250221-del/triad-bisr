@@ -75,6 +75,7 @@ Pitfalls that already cost time:
 | LVS (interactive) | `netgen` 1.5.272 | sign-off LVS runs inside OpenLane |
 | SPICE | `ngspice` 41 | |
 | LaTeX | `tectonic -X compile paper.tex` | IEEEtran works; packages fetched on demand |
+| RISC-V compiler | `riscv64-unknown-elf-gcc` 10.2.0, binutils 2.35.1 | system-wide (apt); `-march=rv32i -mabi=ilp32 -ffreestanding -nostdlib`, no libc; used by `fw/build.sh` |
 | Python | venv `~/work/eda-tools/venv` (Python 3.10) | pins in `requirements.txt` |
 | Lean 4 | `cd lean && lake build` | elan 4.2.4, Lean 4.36.0, Mathlib v4.36.0; `.lake/` (7.4 GB) lives only in the mirror; copy `lake-manifest.json` back when it changes |
 
@@ -124,6 +125,10 @@ bash flow/librelane/run_life.sh <tag>       # LibreLane run of triad_life_top (f
 bash tb/gls_life.sh <tag>                   # functional gate-level simulation of a triad_life_top run
 PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle   # lifetime comparison of the policies (~2.5 h on 6 cores)
 # results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p6_l2)
+bash fw/build.sh                            # TRIAD-SoC firmware (riscv64-unknown-elf-gcc, rv32i) -> build/soc/firmware.hex, listing, sizes (~10 s)
+bash tb/regress_soc.sh                      # TRIAD-SoC scenarios S1-S5 + 20 random dies, cocotb + Icarus (~45 min; SOC_TESTS selects, SOC_DIES sets the die count)
+bash tb/mutation_soc.sh                     # 9 mutants of the new SoC files, private copies of rtl/, cheapest scenario first (~1 h, MUT_JOBS parallel)
+bash flow/yosys/synth_soc.sh                # TRIAD-SoC area (memories blackboxed) -> build/export/ppa/synth_soc.csv (~5 min; REPARSE=1 re-reads)
 PYTHONPATH=model python model/analysis/multimem_yield.py --trials 10000 --out build/export/multimem/yield.csv   # pooled vs independent spare words (~5 h on 6 cores)
 PYTHONPATH=model python model/analysis/oracle_sweep.py build/export/verification 100000 11   # solvers vs ILP oracle (~25 min)
 PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (copy it back to the repo)
@@ -158,6 +163,9 @@ python tools/check_claims.py                # claim register: evidence files and
 - TRIAD-L (`docs/10_infield.md`): `rtl/triad_life_top.v` = the single-memory wrapper with `triad_ldp` (copy of `triad_datapath` plus a scrub read
   port and a migration port), `scrub_ctrl` and `triad_mem2`; core files unchanged; the golden model of a quiet pass is `model/triad/scrub.py`; the
   lifetime model `model/triad/lifecycle.py` is independent of the RTL.
+- TRIAD-SoC (`docs/11_soc.md`): `rtl/triad_soc_top.v` = unmodified PicoRV32 (`third_party/picorv32`, pinned commit) + `soc_bridge` + `soc_csr` +
+  `soc_uart_tx` + `soc_bootmem` around `triad_life_top` (256 x 32); firmware in `fw/` (riscv64-unknown-elf-gcc 10.2.0, `-march=rv32i`); simulation only;
+  expected values of `tb/test_soc.py` come from `hwmodel` and `scrub`.
 - `tb/mass.sh` vectors depend on the shard count (4th argument, default 10): keep it to reproduce `results/`.
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.

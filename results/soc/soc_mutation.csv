@@ -1,0 +1,10 @@
+mutant,detected_by
+"partial write merges the wrong byte lane",s1_clean
+"partial write skips the read",s1_clean
+"mem_ready one cycle before rvalid",s1_clean
+"bridge does not wait for bist_busy",s3_rejected
+"cpu_ue sticky never set",s5_uncorrectable
+"event FIFO does not advance on a read",s4_infield
+"bist_start held as a level",s3_rejected
+"partial write on an uncorrectable word still writes",s5_uncorrectable
+"SIG rotation feeds 0 instead of sig_out",s4_infield

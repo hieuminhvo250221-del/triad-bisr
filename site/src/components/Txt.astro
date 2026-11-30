@@ -1,0 +1,7 @@
+---
+import { get } from "../lib/data";
+const { k } = Astro.props;
+const v = get(k);
+if (typeof v !== "string") throw new Error(`Txt: "${k}" is ${JSON.stringify(v)}, not a string`);
+---
+<code>{v}</code>

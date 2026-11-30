@@ -177,12 +177,12 @@ claims:
 
   - id: L3-soc
     level: 3
-    statement: "A RISC-V core running a program through the self-repaired memory."
+    statement: "A RISC-V core (unmodified PicoRV32) that controls self-test, repair and scrubbing through registers and runs a program from the self-repaired memory, in RTL simulation."
     nearest_prior: [automb]
-    evidence: []
-    reproduce: ""
-    status: planned
-    caveats: "Demonstration; autoMBIST has shown the same with PicoRV32."
+    evidence: [rtl/triad_soc_top.v, rtl/soc_bridge.v, rtl/soc_csr.v, fw/main.c, fw/payload.c, third_party/picorv32/VERSION, results/soc/soc_summary.csv, results/soc/soc_random.csv, results/soc/soc_mutation.csv, results/soc/s2_repaired.log, results/soc/s3_rejected.log, results/soc/s4_infield.log, results/soc/s5_uncorrectable.log, results/ppa/synth_soc.csv, docs/11_soc.md]
+    reproduce: "bash fw/build.sh; bash tb/regress_soc.sh; bash tb/mutation_soc.sh"
+    status: measured
+    caveats: "Demonstration; autoMBIST has shown the same with PicoRV32. RTL simulation only, behavioural memory model (no 41-bit macro), not placed and routed; the boot memory is unprotected."
 
   - id: L3-ebisr
     level: 3

@@ -1,0 +1,6 @@
+100001b4 B __payload_bss_end
+10000124 B __payload_image_end
+10000124 T __payload_text_end
+10000124 b arr
+100001a4 b buf
+10000000 T payload

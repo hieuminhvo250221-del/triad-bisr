@@ -15,9 +15,11 @@ import Window128 from "./Window128.astro";
 import References from "./References.astro";
 import MultiLayout from "./MultiLayout.astro";
 import LifeLayout from "./LifeLayout.astro";
+import Transcript from "./Transcript.astro";
+import Txt from "./Txt.astro";
 
 /** Components available inside MDX content without imports. */
 export const mdxComponents = {
   Num, Stat, StatRow, Status, DataTable, Figure, Note, Chart,
-  ArchDiagram, RepairStepper, Chip3D, LargeMemory, Commands, Window128, References, MultiLayout, LifeLayout,
+  ArchDiagram, RepairStepper, Chip3D, LargeMemory, Commands, Window128, References, MultiLayout, LifeLayout, Transcript, Txt,
 };

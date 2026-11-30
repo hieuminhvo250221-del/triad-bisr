@@ -1,0 +1,12 @@
+TRIAD-SoC boot
+BIST pass=1 code=0 ecc=0 spare=0 K=8
+SIG 0000000000000000000000000000000000000000000000000000000000000
+LOAD ok words=73
+BYTE ok
+RUN triad=63f46c98 ref=63f46c98 MATCH
+CPU corrected=0 uncorrectable=0
+UNCORRECTABLE scrub=1 addr=ff cpu=0
+CPU read addr=ff uncorrectable=1
+BYTE store to addr=ff: uncorrectable=1
+WORD store to addr=ff: uncorrectable=0
+HALT

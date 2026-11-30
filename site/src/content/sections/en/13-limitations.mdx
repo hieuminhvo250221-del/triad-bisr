@@ -1,7 +1,7 @@
 ---
 title: "Limitations"
 kicker: "LIMITS"
-order: 15
+order: 16
 id: limitations
 ---
 - No silicon. Every result is simulation, static analysis or layout.
@@ -22,3 +22,5 @@ id: limitations
 - The in-field lifetime comparison is a model with assumed rates, not tied to the RTL; the scrubber does not
   re-steer spare columns, intermittent faults and spare-word flip-flop failures are not modelled, and scrubbing
   exists for the single-memory wrapper only.
+- The processor demonstration is an RTL simulation with a behavioural memory model; it was not placed and routed, and the
+  boot memory is unprotected.

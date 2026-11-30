@@ -23,4 +23,6 @@ gates:
   - {id: life_mass, name: "TRIAD-L: Verilator scoreboard against the scrub model and the user-data invariants", command: "bash tb/mass_life.sh", result: "30,000 chips, 0 mismatches", status: ok}
   - {id: life_mutation, name: "TRIAD-L: injected bugs in the new modules detected", command: "bash tb/mutation_life.sh", result: "16 of 16", status: ok}
   - {id: life_gls, name: "TRIAD-L: post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls_life.sh p6_l2", result: "7 of 7 cases", status: warn}
+  - {id: soc_scenarios, name: "TRIAD-SoC: PicoRV32 on the repaired memory, five scenarios and random dies against the models", command: "bash fw/build.sh; bash tb/regress_soc.sh", result: "5 of 5 scenarios, 20 of 20 random dies agree with the model", status: warn}
+  - {id: soc_mutation, name: "TRIAD-SoC: injected bugs in the new files detected", command: "bash tb/mutation_soc.sh", result: "9 of 9", status: ok}
 system_configs: ["PBITS=4 R=2", "PBITS=2 R=1", "PBITS=3 R=4"]

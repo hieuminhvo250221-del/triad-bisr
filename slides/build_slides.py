@@ -497,6 +497,27 @@ text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.4),
 notes(s, "The comparison is a model; H is the expected number of new stuck cells over ten years. A second stuck cell in "
       "a word that relies on the ECC is counted when it arrives. The self-test can use the 32 steering entries as well.")
 
+# ============================ RISC-V core on the repaired memory ============================
+s = new_slide("A RISC-V core on the repaired memory", 0)
+SOC_SC = [("s1_clean", "S1 clean die", "program result = reference"),
+          ("s2_repaired", "S2 steered columns, 2 spare words, 1 ECC word", "reference result through the ECC"),
+          ("s3_rejected", "S3 the same die at K = 0", "rejected, program not started"),
+          ("s4_infield", "S4 scrubber under the CPU, 24 runs", "all correct, events reported"),
+          ("s5_uncorrectable", "S5 double error in one word", "reported with address, halt")]
+table(s, MARGIN, BODY_TOP, [3.0, 2.6, 0.9], ["Scenario", "Outcome", "Cycles"],
+      [[w, o, N(f"soc.sc.{n}.cycles")] for n, w, o in SOC_SC],
+      aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.RIGHT], row_h=Inches(0.62), size=12, head_size=11, mono_cols=(2,))
+s4 = (ROOT / "results" / "soc" / "s4_infield.log").read_text().splitlines()
+i0 = next(i for i, ln in enumerate(s4) if ln.startswith("EV "))
+tr = [ln for ln in s4[i0:] if ln.split()[0] in ("EV", "PASS", "SCRUB", "LOOP", "CPU")][:12]
+bullets(s, MARGIN + Inches(7.0), BODY_TOP, Inches(5.2), [("S4 transcript", "muted")] + [(ln, "mono small") for ln in tr], size=15)
+text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.4),
+     ["Demonstration in RTL simulation, behavioural memory; autoMBIST has shown PicoRV32 on self-repaired memory before"],
+     size=12, color=MUTED)
+notes(s, f"An unmodified PicoRV32 starts the self-test, loads a {N('soc.payload.bytes')}-byte program into the protected memory and "
+      f"runs it from there. {N('soc.rand.dies')} random dies agree with the model ({N('soc.rand.pass')} accepted, "
+      f"{N('soc.rand.fail')} rejected); {N('soc.mutants')} seeded bugs in the new files are detected.")
+
 # ============================ 11: evaluation setup ============================
 s = new_slide("Evaluation setup", 11)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [

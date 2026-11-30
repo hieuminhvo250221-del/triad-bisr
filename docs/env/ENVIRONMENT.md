@@ -29,6 +29,8 @@ Mọi thứ cài ở mức người dùng trong `~/work/eda-tools` và Docker; k
 | ngspice | 41 | `ngspice` | micromamba, conda-forge | Mô phỏng SPICE (bitcell, đường tới hạn) |
 | micromamba | 2.10.0 | `~/work/eda-tools/bin/micromamba` | GitHub, sha256 khớp file công bố `701f39c0...e8bd` | Quản lý 2 env trên |
 | Tectonic (LaTeX) | 0.17.0+20260731 | `tectonic -X compile x.tex` | GitHub, sha256 `9684093ea8a091be6bc2105cbb74ee7055798f2adc1b0ee3654cefa66d0d3834` | Paper IEEEtran |
+| Trình biên dịch RISC-V | gcc-riscv64-unknown-elf 10.2.0-0ubuntu1, binutils-riscv64-unknown-elf 2.35.1-0ubuntu1 | `riscv64-unknown-elf-gcc` (`-march=rv32i -mabi=ilp32 -ffreestanding -nostdlib`), `-objcopy`, `-objdump`, `-nm` | gói Ubuntu cài sẵn trên toàn hệ thống, không có libc | Firmware của TRIAD-SoC (`fw/build.sh`) |
+| PicoRV32 (vendored) | commit `ef203c2b0a3fb793280f5114941416c425c5b461` | `third_party/picorv32/picorv32.v` (không sửa), `LICENSE`, `VERSION` | GitHub YosysHQ/picorv32; sha256 của `picorv32.v`: `0836050971b3c6cdd28ac3b1e5719a67fb645161912bef1e472e63995ceb0622`; giấy phép ISC | CPU của TRIAD-SoC |
 | Lean 4 + Mathlib | elan 4.2.4, Lean 4.36.0, Mathlib `v4.36.0` (`lean/lake-manifest.json`) | `cd lean && lake build` | elan from GitHub, sha256 `42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63`; `tools/setup/07_lean.sh`; `ELAN_HOME=~/work/eda-tools/elan`; Mathlib cache about 7.4 GB in `lean/.lake` (mirror only) | Formalisation of the theory (phase 2) |
 | Python venv | 3.10.12 | `~/work/eda-tools/venv` | `requirements.txt` (ghim cứng) | Mô hình, kiểm chứng, hình, slide |
 | KLayout (native) | 0.30.7 | `klayout` | có sẵn (apt) | Xem GDS, xuất ảnh layout |

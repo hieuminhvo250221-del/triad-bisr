@@ -7,7 +7,7 @@ Prints one row per module type and a TOTAL row:  <prefix>,module,area_um2,cells,
   module     base name (the $paramod prefix, hash and parameter suffix yosys adds are stripped)
   area_um2   cell area of one instance without its submodules; -1 if yosys does not know it
              (triad_mem holds the SRAM macro or the behavioural memory, which have no liberty area)
-  cells,ffs  local cell and flip-flop count of one instance
+  cells,ffs  local cell and flip-flop count of one instance (dfxtp, dfrtp, dfstp and the enable flip-flops edfxtp)
   instances  how often the module occurs in the design
   TOTAL      the chip area, cell and flip-flop count of the whole hierarchy
 The script fails unless the sum of area x instances over the modules equals the TOTAL area.
@@ -30,7 +30,7 @@ def main() -> None:
         name = name.strip()
         area = re.search(r"Chip area for (?:module|top module) '.*':\s*([0-9.]+)\s*$", body, re.M)
         cells = re.search(r"^\s*(\d+)\s+[\d.E+-]*\s*cells$", body, re.M)
-        ffs = sum(int(n) for n, c in re.findall(r"^\s*(\d+)\s+[\d.E+-]*\s*(\S+)$", body, re.M) if "__df" in c)
+        ffs = sum(int(n) for n, c in re.findall(r"^\s*(\d+)\s+[\d.E+-]*\s*(\S+)$", body, re.M) if "__df" in c or "__edf" in c)
         if name == "design hierarchy":
             total = (float(area.group(1)), int(cells.group(1)), ffs)
             continue
