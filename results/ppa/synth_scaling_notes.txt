@@ -1,0 +1,12 @@
+synth_scaling.csv: logic area of triad_bisr_top (standard cells after Yosys + ABC, sky130_fd_sc_hd tt 25C 1.8V, memory
+blackboxed, NBG=6) for AW in 8 10 12, window (words per partition) 16 32 64, R in 2 8, DW in 24 32.
+Memory area is NOT part of that synthesis:
+  256 x 32 physical bits: real macro sky130_sram_1kbyte_1rw1r_32x256_8, LEF SIZE 479.78 x 397.5 um = 190713 um2 (source: macro)
+  512 x 32 physical bits: real macro sky130_sram_2kbyte_1rw1r_32x512_8, LEF SIZE 683.1 x 416.54 um = 284538 um2
+  per-bit value of the 512 x 32 macro: 17.3669 um2 per bit
+  every other (words, physical bits) is EXTRAPOLATED = words * physical bits * per-bit value (source: extrapolated).
+  Only the AW=8, DW=24 rows use a real macro. The extrapolated areas are estimates and must not be presented as
+  measured; the 512 x 32 macro is the reference for the per-bit value and is not itself a row (AW=9 is not in the grid).
+logic_over_mem = logic_area_um2 / mem_area_um2.
+top1..3: the three largest modules by area x instances in the synthesised hierarchy.
+synth_r_sweep.csv: AW=8 DW=24 PBITS=4, R in 1 2 4 8; R=1, 2, 4 equal the stored rows of results/ppa/synth_sweep.csv.
