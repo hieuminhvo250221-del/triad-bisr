@@ -1,0 +1,27 @@
+---
+import { getLang } from "../i18n";
+
+interface Props { run: "p4_ll8" | "p5_m3" | "p6_l2" }
+const { run } = Astro.props;
+const lang = getLang();
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const stages: [string, Record<string, string>][] = [
+  ["stage_floorplan", { en: "Floorplan: die, macro and cell rows", vi: "Floorplan: die, macro và hàng cell" }],
+  ["stage_pdn", { en: "Power grid", vi: "Lưới nguồn" }],
+  ["stage_place", { en: "Global placement: cells placed around the macro", vi: "Đặt cell toàn cục: các cell quanh macro" }],
+  ["stage_cts", { en: "After clock-tree synthesis", vi: "Sau khi tổng hợp cây clock" }],
+  ["stage_route", { en: "Detailed routing", vi: "Định tuyến chi tiết" }],
+  ["stage_final", { en: "Final GDS, as signed off", vi: "GDS cuối cùng" }],
+];
+const lead = { en: "Stages of the flow, rendered from the saved intermediate files of this run (KLayout, headless). Evidence that each step ran and what it produced.",
+  vi: "Các chặng của quy trình, dựng từ các tệp trung gian đã lưu của lần chạy này (KLayout, không cần màn hình). Bằng chứng rằng mỗi bước đã chạy và tạo ra gì." };
+---
+<p class="muted">{lead[lang]}</p>
+<div class="stagestrip" tabindex="0" role="region" aria-label={lead[lang]}>
+  {stages.map(([f, cap], i) => (
+    <figure>
+      <img src={`${base}/assets/demo/${run}/${f}.png`} width="1600" height="886" decoding="async" alt={`${i + 1}. ${cap[lang]}`} />
+      <figcaption>{i + 1}. {cap[lang]}</figcaption>
+    </figure>
+  ))}
+</div>

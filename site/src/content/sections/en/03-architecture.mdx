@@ -1,7 +1,7 @@
 ---
 title: "Architecture"
 kicker: "SYSTEM"
-order: 3
+order: 7
 id: architecture
 ---
 The macro stores 32 bits per word. Bits 0 to 29 hold a Hsiao SEC-DED codeword (24 data bits and 6 check
@@ -28,3 +28,17 @@ the configurations below. The layout uses `PBITS` = 4, `R` = 2 and six backgroun
 
 Because sky130 has no eFuse, the repair is soft. A serial port shifts the repair state out after a test
 and back in after reset, so the test need not run again at every power-up.
+
+## The controller as a state machine
+
+The sixteen states of `bisr_ctrl`, read from the RTL when this page is built (the build fails if the drawing and the RTL disagree).
+
+<FsmDiagram />
+
+## Timing of a user access
+
+<TimingDiagram />
+
+## Data flow of the analyser
+
+<BlockDiagram id="analyser" />

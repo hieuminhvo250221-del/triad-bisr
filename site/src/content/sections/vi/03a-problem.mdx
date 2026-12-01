@@ -1,0 +1,39 @@
+---
+title: "Bài toán, phát biểu chính xác"
+kicker: "Bài toán"
+order: 3
+id: problem
+---
+Bộ nhớ là một lưới: mỗi hàng là một từ và mỗi cột là một bit của từ. Các trang tiếp theo dùng một bộ nhớ nhỏ 8 từ nhân 8 bit
+để mọi bản đồ lỗi đều vẽ được và mọi khẳng định đều kiểm tra được bằng tay. Bản đồ lỗi liệt kê các ô lỗi dưới dạng cặp
+(từ, bit). Ba loại tài nguyên có thể che lỗi:
+
+- **R từ dự phòng**: cả một từ được thay bằng từ dự phòng.
+- **S cột dự phòng**: cùng một vị trí bit được thay ở mọi từ (hoặc, với phân vùng địa chỉ, ở mọi từ của một phân vùng).
+- **Ngân sách ECC K**: từ có đúng một bit lỗi vẫn đọc đúng nhờ mã sửa lỗi. Tối đa K từ được nhờ ECC, vì từ đã dùng khả năng
+  sửa cho lỗi cứng thì không còn gì cho lỗi mềm. E là số từ nhờ ECC.
+
+| Tài nguyên | Sửa được | Không sửa được | Chi phí |
+|---|---|---|---|
+| Từ dự phòng | Bao nhiêu bit lỗi cũng được trong một từ | Không gì khác; một từ dự phòng chỉ phủ một từ | Thêm một từ nhớ và một bộ so sánh |
+| Cột dự phòng | Một vị trí bit ở nhiều từ | Từ có lỗi ở nhiều cột | Thêm một cột bit và một mục lái cột |
+| ECC (ngân sách K) | Một bit lỗi mỗi từ | Từ có hai bit lỗi trở lên | Từ mất bảo vệ trước lỗi mềm |
+
+<ProblemGraph />
+
+**Phát biểu.** Chọn tập X gồm tối đa R từ (được thay bằng từ dự phòng) và tập Y gồm tối đa S cột (được thay bằng cột dự
+phòng) sao cho (i) mọi từ ngoài X có tối đa một bit lỗi ngoài Y, và (ii) tối đa K từ ngoài X có đúng một bit lỗi ngoài Y.
+Điều kiện (i) là phần mã nhận được; điều kiện (ii) là ngân sách. Với K = 0 đây là bài toán phân bổ phần tử dự phòng cổ điển;
+với K lớn thì ECC dùng tự do. Bản đồ lỗi ở trên là ca `abcd` của trang sau, vẽ dưới dạng đồ thị hai phía: từ ở một bên, cột
+ở bên kia, mỗi ô lỗi là một cạnh.
+
+**Cách kiểm tra một cách sửa đề xuất.**
+
+1. Bỏ các từ của X và các cột của Y khỏi bản đồ lỗi.
+2. Đếm số bit lỗi còn lại trong mỗi từ.
+3. Nếu có từ nào còn hai bit trở lên thì cách sửa sai.
+4. Nếu không thì E là số từ còn đúng một bit; cách sửa hợp lệ khi E ≤ K.
+
+**Vì sao ba tài nguyên phải chọn cùng lúc.** Xét từng tài nguyên một cho kết quả sai. Ở ca `abcd`, cách sửa hợp lệ duy nhất
+là thay cột 3 trước; rồi từ 2 lấy từ dự phòng và từ 3 nhờ ECC. Dùng từ dự phòng cho từ 2 trước khi xét cột thì có từ không
+còn lựa chọn hợp lệ, còn để hết cho ECC thì cần nhiều từ hơn K cho phép. Trang sau đi qua ca này và hai mươi mốt ca khác.

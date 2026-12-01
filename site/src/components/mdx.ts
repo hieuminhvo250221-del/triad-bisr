@@ -17,9 +17,19 @@ import MultiLayout from "./MultiLayout.astro";
 import LifeLayout from "./LifeLayout.astro";
 import Transcript from "./Transcript.astro";
 import Txt from "./Txt.astro";
+import CaseWalk from "./CaseWalk.astro";
+import BadSpare from "./BadSpare.astro";
+import ProblemGraph from "./ProblemGraph.astro";
+import MethodSteps from "./MethodSteps.astro";
+import Playground from "./Playground.astro";
+import BlockDiagram from "./BlockDiagram.astro";
+import FsmDiagram from "./FsmDiagram.astro";
+import TimingDiagram from "./TimingDiagram.astro";
+import ModuleMap from "./ModuleMap.astro";
+import StageStrip from "./StageStrip.astro";
 
 /** Components available inside MDX content without imports. */
 export const mdxComponents = {
   Num, Stat, StatRow, Status, DataTable, Figure, Note, Chart,
-  ArchDiagram, RepairStepper, Chip3D, LargeMemory, Commands, Window128, References, MultiLayout, LifeLayout, Transcript, Txt,
+  ArchDiagram, RepairStepper, Chip3D, LargeMemory, Commands, Window128, References, MultiLayout, LifeLayout, Transcript, Txt, CaseWalk, BadSpare, ProblemGraph, MethodSteps, Playground, BlockDiagram, FsmDiagram, TimingDiagram, ModuleMap, StageStrip,
 };

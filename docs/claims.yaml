@@ -110,7 +110,7 @@ claims:
     evidence: [results/reliability/fit_summary.csv, docs/07_reliability.md, model/triad/reliability.py]
     reproduce: "python model/analysis/fit_report.py"
     status: partial
-    caveats: "Raw soft-error rate is from the literature (mitra2005, autran2015), not measured on this macro; same-word double upsets are a sensitivity parameter only (results/reliability/fit_sensitivity.csv)."
+    caveats: "Raw soft-error rate is from the literature (mitra2005, autran2015), not measured on this macro; same-word double upsets are a sensitivity parameter only (results/reliability/fit_sensitivity.csv). The ceiling holds for faults that the per-partition passes observe; inter-partition coupling faults are corrected by the ECC without being counted (see L2-faultmodels)."
 
   - id: L2-area
     level: 2
@@ -147,6 +147,24 @@ claims:
     reproduce: "bash lean/check.sh"
     status: measured
     caveats: "19 theorems, no sorry, axioms propext / Classical.choice / Quot.sound only. Not claimed as the first formalisation of a redundancy-analysis algorithm; only two searches were made for earlier ones. The Lean definitions are not linked to the Python model or the RTL except through tests."
+
+  - id: L2-resources
+    level: 2
+    statement: "Exact repair rate over the number of spare words, spare columns and the ECC budget, with what each resource costs; absolute yield at low defect densities; logic area against memory size."
+    nearest_prior: [automb]
+    evidence: [results/explore/resource_n90.csv, results/explore/resource_sweep.csv, results/explore/resource_cost.csv, results/explore/yield_density.csv, results/ppa/synth_r_sweep.csv, results/ppa/synth_scaling.csv, results/ppa/synth_scaling_notes.txt, model/analysis/resource_sweep.py, model/analysis/yield_density.py, flow/yosys/scale.sh]
+    reproduce: "PYTHONPATH=model python model/analysis/resource_sweep.py --trials 400 --out build/export/explore && python model/analysis/yield_density.py results build/export/explore && bash flow/yosys/scale.sh"
+    status: measured
+    caveats: "400 maps per point (the protocol uses 10 000). Rows with S other than 2 are a model result: the hardware implements S = 2 only and the macro has 32 physical bits. The mean number of defects per memory is a swept parameter, not a process figure. Memory areas other than the 256 x 32 macro are extrapolated from the area per bit of the 512 x 32 macro. Findings that limit the design: with line defects more spare words help more than partitions (8 words without partitions tolerate more than 2 words with 16 partitions); at low defect density any repair suffices for one small memory."
+
+  - id: L2-faultmodels
+    level: 2
+    statement: "With transition, coupling and address-decoder faults in the simulation memory the RTL behaves as a functional reference of the three passes predicts; no die returned wrong data after a passing self-test."
+    nearest_prior: [automb]
+    evidence: [results/verification/rtl_fault_models.csv, results/verification/fault_models_model.csv, model/triad/faultsim.py, model/tests/test_faultsim.py, model/analysis/fault_model_sweep.py, model/analysis/rtl_fm_vectors.py, tb/mass_fm.sh, tb/verilator/mass_fm_main.cpp, tb/sram_fault_model.v]
+    reproduce: "bash tb/mass_fm.sh && PYTHONPATH=model python model/analysis/fault_model_sweep.py --dies 300 --out build/export/verification"
+    status: partial
+    caveats: "7 800 dies, 13 classes, 1 to 3 faults each, 0 mismatches between RTL and reference. OPEN GAP: a coupling fault between two address partitions mostly escapes the per-partition passes; the verification pass runs through the ECC, which corrects it, so the word relies on ECC without being counted against K. With K = 0, 102 to 175 of 300 such dies passed while exceeding the budget. The budget is a ceiling only for faults observed in passes 1 and 2. An RTL fix is planned as a separate phase. Fault models are functional (one aggressor, one victim); no electrical simulation."
 
   - id: L3-budget-idea
     level: 3

@@ -1,15 +1,14 @@
 ---
 title: "Limitations"
 kicker: "LIMITS"
-order: 16
+order: 21
 id: limitations
 ---
 - No silicon. Every result is simulation, static analysis or layout.
 - The memory is small (256 words). Repair logic that is modest for a megabit array dominates here.
 - The macro's timing model has one corner and is analytical, so the reported clock mainly reflects the
   wrapper logic. Gate-level simulation is functional; delay annotation did not work in the simulator.
-- Partitions are tested one at a time, so coupling faults between partitions and address-decoder faults
-  only show in the final verification pass, which reports failure instead of re-analysing.
+- Partitions are tested one at a time. Address-decoder faults that cross partitions show only in the final verification pass, which reports failure instead of re-analysing. Coupling faults between two partitions mostly escape the self-test: the ECC corrects the wrong bits, but those words are not counted against K, so at K = 0 the budget can be exceeded although the test passed (section Doubts). Not fixed in this version; a fix (the verification pass counting ECC-corrected words against K) is planned as the next step.
 - Spare words are flip-flops and are assumed fault-free.
 - Four of the six defect mixes take their percentages from published papers, but line length and cluster
   shape are our assumptions. Results are reported per mix because they depend on it.

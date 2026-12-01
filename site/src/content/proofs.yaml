@@ -1,0 +1,171 @@
+# Bilingual text of the section "Method and proofs". Source of the arguments: docs/04_theory.md (sections 2-6, 8).
+# No measured number appears here. Each proof is a list of paragraphs; maths is plain Unicode.
+intro:
+  en: "Seven steps lead from the problem to the circuit. Each step says what is done, gives the complete argument (open the proof), names the Lean theorems that check it, the Python test that exercises it, and where it lives in the hardware. The arguments have not been reviewed by a second person; the Lean statements listed are machine-checked."
+  vi: "Bảy bước dẫn từ bài toán tới mạch. Mỗi bước nói việc gì được làm, đưa lập luận đầy đủ (mở phần chứng minh), nêu các định lý Lean kiểm tra nó, bài test Python thực hiện nó, và nó nằm ở đâu trong phần cứng. Các lập luận chưa được người thứ hai xem xét; các phát biểu Lean được liệt kê đã được máy kiểm tra."
+labels:
+  proof: {en: "Proof", vi: "Chứng minh"}
+  lean: {en: "Lean 4", vi: "Lean 4"}
+  test: {en: "Test", vi: "Kiểm thử"}
+  hw: {en: "In the hardware", vi: "Trong phần cứng"}
+  notes: {en: "Not mechanised, and not reviewed", vi: "Chưa được máy kiểm tra, và chưa được xem xét"}
+steps:
+  - id: must
+    title: {en: "1. Must-repair rules", vi: "1. Quy tắc bắt buộc"}
+    what:
+      en: "Some choices are forced. A column that fails in too many words must be replaced; a word with too many faulty bits must take a spare word. Forcing one choice can force the next (case chain), so the rules are applied until nothing changes."
+      vi: "Một số lựa chọn là bắt buộc. Cột hỏng ở quá nhiều từ phải được thay; từ có quá nhiều bit lỗi phải lấy từ dự phòng. Một lựa chọn bắt buộc có thể kéo theo lựa chọn khác (ca chain), nên các quy tắc được áp dụng tới khi không đổi nữa."
+    statement:
+      en: "Lemma 2 (must-repair). Let R′ and S′ be the spare words and columns still unassigned and ε = 1 if K ≥ 1, else 0. In every repair (X, Y): (M1) a column c with deg(c) > R′ + K (counting only words not already forced into X) is in Y; (M2) a word w with deg(w) > S′ + ε (counting only bits not already forced into Y) is in X."
+      vi: "Bổ đề 2 (bắt buộc). Gọi R′ và S′ là số từ và cột dự phòng chưa được gán, ε = 1 nếu K ≥ 1, ngược lại ε = 0. Trong mọi cách sửa (X, Y): (M1) cột c có deg(c) > R′ + K (chỉ đếm các từ chưa bị bắt buộc vào X) thuộc Y; (M2) từ w có deg(w) > S′ + ε (chỉ đếm các bit chưa bị bắt buộc vào Y) thuộc X."
+    proof:
+      en:
+        - "(M1) If c is not in Y, each of its faulty words is in X or keeps the fault in c and is counted in E; that is at most R′ + K words."
+        - "(M2) If w is not in X, all but at most one of its faulty bits are in Y (none may remain if K = 0); that is at most S′ + ε bits. QED"
+        - "Reduction rule (D): after a column is forced into Y, delete its faults; a word left without faults is removed. Applying M1, M2 and D to a fixed point gives the kernel."
+      vi:
+        - "(M1) Nếu c không thuộc Y, mỗi từ lỗi của nó hoặc thuộc X, hoặc giữ lỗi ở cột c và bị tính vào E; như vậy tối đa R′ + K từ."
+        - "(M2) Nếu w không thuộc X, mọi bit lỗi của nó trừ nhiều nhất một bit đều thuộc Y (không được còn bit nào nếu K = 0); như vậy tối đa S′ + ε bit. Điều phải chứng minh."
+        - "Luật rút gọn (D): sau khi một cột bị bắt buộc vào Y, xoá các lỗi của nó; từ không còn lỗi thì bị bỏ. Áp dụng M1, M2 và D tới điểm cố định cho ra lõi."
+    lean: "col_must_repair, word_must_repair, word_must_repair_zero, IsRepair.delCol, IsRepair.of_delCol, IsRepair.delWord, IsRepair.of_delWord"
+    test: "model/tests/test_theory.py, model/tests/test_solver.py"
+    hw:
+      en: "The fault store of the analyser holds the kernel; rule D is the reclaim of store entries (rtl/alloc_enum.v, rtl/bisr_ctrl.v). Cases: heavy-word, must-col, chain."
+      vi: "Kho lỗi của bộ phân tích chứa lõi; luật D là việc thu hồi các mục trong kho (rtl/alloc_enum.v, rtl/bisr_ctrl.v). Các ca: heavy-word, must-col, chain."
+  - id: bound
+    title: {en: "2. The kernel is small: R + S(R + K) + K", vi: "2. Lõi nhỏ: R + S(R + K) + K"}
+    what:
+      en: "After the rules, a repairable memory has at most R + S(R + K) + K faulty words, and the bound can be reached. A larger kernel is rejected at once (case over-bound); a fault store of that size can never overflow on a repairable memory."
+      vi: "Sau các quy tắc, bộ nhớ sửa được có tối đa R + S(R + K) + K từ lỗi, và chặn này đạt được. Lõi lớn hơn bị từ chối ngay (ca over-bound); kho lỗi cỡ đó không bao giờ tràn trên bộ nhớ sửa được."
+    statement:
+      en: "Theorem 3 (kernel size). If the instance is repairable, its kernel has at most T(R′, S′, K) = R′ + S′(R′ + K) + K faulty words, hence at most T(R, S, K). For S ≥ 1 or K ≥ 1 the bound is attained."
+      vi: "Định lý 3 (cỡ lõi). Nếu bài toán sửa được thì lõi có tối đa T(R′, S′, K) = R′ + S′(R′ + K) + K từ lỗi, do đó tối đa T(R, S, K). Với S ≥ 1 hoặc K ≥ 1 chặn này đạt được."
+    proof:
+      en:
+        - "Take a repair (X, Y) of the kernel. A faulty kernel word is in X (at most R′ words), or has a fault in a column of Y (each such column is not must-repair, so has at most R′ + K faulty words: at most S′(R′ + K) words), or has all faults outside Y; then it has exactly one fault and is counted in E (at most K words)."
+        - "Tight instance: S columns with R + K single-fault words each; K further words with one fault each in private columns; R words with two faults each in private columns (one fault each if S = 0, or if S = 1 and K = 0). No rule fires; replace the R heavy words and the S columns. QED"
+        - "Remarks. (1) With K = 0 this is the word-count form of the classical 2·kA·kB kernel of constrained bipartite vertex cover, which is essentially optimal (Jansen, STACS 2016). (2) Dropping the S·K term is wrong (machine-checked). (3) A fault store with T(R, S, K) entries never overflows on a repairable memory, so overflow is a proof of unrepairability; this is the early-termination condition."
+      vi:
+        - "Lấy một cách sửa (X, Y) của lõi. Một từ lỗi của lõi hoặc thuộc X (tối đa R′ từ), hoặc có lỗi ở một cột của Y (mỗi cột như vậy không bị bắt buộc nên có tối đa R′ + K từ lỗi: tối đa S′(R′ + K) từ), hoặc có mọi lỗi nằm ngoài Y; khi đó nó có đúng một lỗi và bị tính vào E (tối đa K từ)."
+        - "Ví dụ đạt chặn: S cột, mỗi cột có R + K từ một lỗi; thêm K từ, mỗi từ một lỗi ở cột riêng; R từ, mỗi từ hai lỗi ở các cột riêng (mỗi từ một lỗi nếu S = 0, hoặc nếu S = 1 và K = 0). Không quy tắc nào kích hoạt; thay R từ nặng và S cột. Điều phải chứng minh."
+        - "Nhận xét. (1) Với K = 0 đây là dạng đếm theo từ của lõi 2·kA·kB cổ điển của bài toán phủ đỉnh hai phía có ràng buộc, về cơ bản là tối ưu (Jansen, STACS 2016). (2) Bỏ số hạng S·K là sai (đã được máy kiểm tra). (3) Kho lỗi có T(R, S, K) mục không bao giờ tràn trên bộ nhớ sửa được, nên tràn là bằng chứng không sửa được; đây là điều kiện kết thúc sớm."
+    lean: "card_words_le_of_cols, kernel_bound, Tight.bound_attained"
+    test: "model/tests/test_theory.py (bound never violated on repairable random maps; tight instances for 45 triples (R, S, K))"
+    hw:
+      en: "Fault-store overflow ends the analysis early as 'not repairable'. Cases: tight (exactly at the bound), over-bound, budget-edge."
+      vi: "Kho lỗi tràn thì phân tích kết thúc sớm với kết luận 'không sửa được'. Các ca: tight (đúng bằng chặn), over-bound, budget-edge."
+  - id: branch
+    title: {en: "3. Three-way branching", vi: "3. Rẽ nhánh ba hướng"}
+    what:
+      en: "A conflict word keeps two faults. Then the repair must contain that word, or the column of its first fault, or the column of its second. Following the three branches until no conflict remains reaches an optimal repair after at most 3^(R+S) leaves."
+      vi: "Từ xung đột còn hai lỗi. Khi đó cách sửa phải chứa chính từ đó, hoặc cột của lỗi thứ nhất, hoặc cột của lỗi thứ hai. Đi theo ba nhánh tới khi hết xung đột sẽ đến một cách sửa tối ưu sau tối đa 3^(R+S) lá."
+    statement:
+      en: "Lemma 4 (branching). If w is a conflict word (a word outside X with at least two faulty bits outside Y) with remaining faults b1, b2, every repair extending (X, Y) contains w, or column b1, or column b2. Theorem 6. Branching by Lemma 4 from the kernel and applying Lemma 5 at every conflict-free node returns an optimal repair for either objective, after at most 3^(R+S) leaves."
+      vi: "Bổ đề 4 (rẽ nhánh). Nếu w là từ xung đột (từ ngoài X còn ít nhất hai bit lỗi ngoài Y) với các lỗi còn lại b1, b2, mọi cách sửa mở rộng (X, Y) đều chứa w, hoặc cột b1, hoặc cột b2. Định lý 6. Rẽ nhánh theo Bổ đề 4 từ lõi và áp dụng Bổ đề 5 ở mọi nút hết xung đột cho ra cách sửa tối ưu theo cả hai mục tiêu, sau tối đa 3^(R+S) lá."
+    proof:
+      en:
+        - "Lemma 4. Otherwise w keeps both faults, violating (i). QED"
+        - "Theorem 6. Every branch spends one spare, so the depth is at most R + S. Let (X*, Y*) be optimal. By Lemma 4 one can follow, at every conflict, a branch whose choice lies in X* or Y*; the leaf (X0, Y0) reached is contained in (X*, Y*). The spares of (X*, Y*) outside (X0, Y0) are one feasible buy-back at that leaf, and Lemma 5 (next step) does at least as well. QED"
+      vi:
+        - "Bổ đề 4. Nếu không, w giữ cả hai lỗi, vi phạm (i). Điều phải chứng minh."
+        - "Định lý 6. Mỗi nhánh tiêu một phần tử dự phòng nên độ sâu tối đa R + S. Gọi (X*, Y*) là cách sửa tối ưu. Theo Bổ đề 4, tại mỗi xung đột có thể đi theo một nhánh mà lựa chọn nằm trong X* hoặc Y*; lá (X0, Y0) đạt được nằm trong (X*, Y*). Các phần tử dự phòng của (X*, Y*) ngoài (X0, Y0) là một cách mua lại khả thi tại lá đó, và Bổ đề 5 (bước sau) làm không kém hơn. Điều phải chứng minh."
+    lean: "branching, leaf_complete, exists_leaf, Leaf.card_le"
+    test: "model/tests/test_solver.py (equal to exhaustive search on 9 000 random maps for both objectives; five seeded bugs caught)"
+    hw:
+      en: "The software solver uses this search; the hardware chooses the enumeration of step 5 instead, because it needs no stack."
+      vi: "Bộ giải phần mềm dùng phép tìm kiếm này; phần cứng chọn phép liệt kê của bước 5 vì không cần ngăn xếp."
+  - id: buyback
+    title: {en: "4. Buy-back by decreasing gain", vi: "4. Mua lại theo lợi ích giảm dần"}
+    what:
+      en: "When no conflict word remains, every faulty word has exactly one fault. Spending the remaining spares in order of how many such words each removes is optimal, whether the goal is the fewest ECC words or the fewest spares."
+      vi: "Khi không còn từ xung đột, mỗi từ lỗi có đúng một lỗi. Dùng các phần tử dự phòng còn lại theo thứ tự số từ mỗi phần tử loại được là tối ưu, dù mục tiêu là ít từ nhờ ECC nhất hay ít phần tử dự phòng nhất."
+    statement:
+      en: "Lemma 5 (buy-back). If there is no conflict word, let U be the set of remaining faulty words (one fault each) and n_c the number of them whose fault is in column c. Spending the remaining spares in order of decreasing gain (a column gains n_c, a spare word gains 1) is optimal both for 'minimise E' and for 'reach E ≤ K with the fewest spares'."
+      vi: "Bổ đề 5 (mua lại). Nếu không còn từ xung đột, gọi U là tập các từ lỗi còn lại (mỗi từ một lỗi) và n_c là số từ trong đó có lỗi ở cột c. Dùng các phần tử dự phòng còn lại theo thứ tự lợi ích giảm dần (một cột có lợi n_c, một từ dự phòng có lợi 1) là tối ưu cho cả 'tối thiểu E' lẫn 'đạt E ≤ K với ít phần tử dự phòng nhất'."
+    proof:
+      en:
+        - "The words covered by different columns are disjoint, and a spare word covers one word of U, so the gain of a set of spares is the sum of its individual gains, capped at |U|. For additive gains the best set of any given size consists of the largest gains. QED"
+      vi:
+        - "Các từ được các cột khác nhau phủ là rời nhau, và một từ dự phòng phủ một từ của U, nên lợi ích của một tập phần tử dự phòng bằng tổng lợi ích từng phần tử, tối đa |U|. Với lợi ích cộng tính, tập tốt nhất ở mỗi cỡ cho trước gồm các lợi ích lớn nhất. Điều phải chứng minh."
+    lean: "eccWords_extend, ConflictFree.extend (what a completion removes); the last step, that largest-gain-first maximises an additive gain, is not mechanised"
+    test: "model/tests/test_solver.py, model/tests/test_theory.py"
+    hw:
+      en: "The spare words bought after the column set is fixed (rtl/alloc_enum.v). Case: ecc-first shows why ECC first wastes the budget."
+      vi: "Các từ dự phòng được mua sau khi đã cố định tập cột (rtl/alloc_enum.v). Ca ecc-first cho thấy vì sao ECC trước lãng phí ngân sách."
+  - id: enumerate
+    title: {en: "5. A fixed number of columns: enumerate (what the hardware does)", vi: "5. Số cột cố định: liệt kê (việc phần cứng làm)"}
+    what:
+      en: "A memory has only a few spare columns. Try every set of at most S faulty columns; the conflict words that remain must take spare words, and the other spare words buy back single-fault words. This is exact and polynomial in the word width."
+      vi: "Bộ nhớ chỉ có vài cột dự phòng. Thử mọi tập tối đa S cột lỗi; các từ xung đột còn lại phải lấy từ dự phòng, và các từ dự phòng còn lại mua lại các từ một lỗi. Cách này chính xác và đa thức theo bề rộng từ."
+    statement:
+      en: "Theorem 7 (fixed number of columns). TRR and both optimisation versions are solvable in O(W^S |F|) time: for every Y with |Y| ≤ S, all conflict words must be in X (reject if more than R), and the remaining R − |conflict words| spare words are spent on single-fault words, one each. Consequences: for W = 30, S = 2 there are 466 column sets; by Theorem 1(c) the exponent S cannot be removed in general, even for R = 0; hardware may choose between the search (few nodes, needs a stack) and the enumeration (no stack, fixed W^S passes over the fault store)."
+      vi: "Định lý 7 (số cột cố định). Bài toán TRR và hai dạng tối ưu giải được trong thời gian O(W^S |F|): với mỗi Y có |Y| ≤ S, mọi từ xung đột phải thuộc X (từ chối nếu nhiều hơn R), và R − |số từ xung đột| từ dự phòng còn lại dùng cho các từ một lỗi, mỗi từ một. Hệ quả: với W = 30, S = 2 có 466 tập cột; theo Định lý 1(c) không bỏ được số mũ S trong trường hợp tổng quát, kể cả khi R = 0; phần cứng có thể chọn giữa tìm kiếm (ít nút, cần ngăn xếp) và liệt kê (không ngăn xếp, W^S lượt cố định trên kho lỗi)."
+    proof:
+      en:
+        - "Given Y, a word outside X must not keep two faults outside Y, so every conflict word is in X; if there are more than R of them, Y is not part of any repair. With the conflict words in X, every other faulty word has exactly one fault outside Y. Spending a spare word on one of them removes exactly one counted word (Lemma 5 with only spare words), so the remaining spare words are spent one each, and E is what is left. Taking the best Y over all sets of at most S columns gives the optimum; the sets only need to contain columns that carry faults, which gives the O(W^S |F|) bound. QED"
+      vi:
+        - "Cho trước Y, một từ ngoài X không được giữ hai lỗi ngoài Y, nên mọi từ xung đột đều thuộc X; nếu có nhiều hơn R từ như vậy thì Y không thuộc cách sửa nào. Khi các từ xung đột đã thuộc X, mỗi từ lỗi khác có đúng một lỗi ngoài Y. Dùng một từ dự phòng cho một trong chúng loại đúng một từ bị tính (Bổ đề 5 chỉ với từ dự phòng), nên các từ dự phòng còn lại được dùng mỗi từ một, và E là phần còn lại. Lấy Y tốt nhất trên mọi tập tối đa S cột cho ra tối ưu; các tập chỉ cần chứa các cột có lỗi, nên có chặn O(W^S |F|). Điều phải chứng minh."
+    lean: "repairable_iff_enum, min_ecc_eq_enum"
+    test: "model/tests/test_solver.py (equal to the branching solver on 5 000 random maps); RTL against the model (tb/regress.sh, tb/mass.sh)"
+    hw:
+      en: "rtl/alloc_enum.v enumerates the column sets of a window and classifies every word (word_class); it needs no stack. Cases: abcd, all-three, greedy, vertex-cover."
+      vi: "rtl/alloc_enum.v liệt kê các tập cột của một cửa sổ và phân loại từng từ (word_class); không cần ngăn xếp. Các ca: abcd, all-three, greedy, vertex-cover."
+  - id: partition
+    title: {en: "6. Address partitions: a dynamic programme", vi: "6. Phân vùng địa chỉ: quy hoạch động"}
+    what:
+      en: "The words are split into partitions by the upper address bits, and a spare column may replace a different bit position in each partition. Partitions share neither words nor column choices, so only the spare words and the budget couple them, and a dynamic programme over the partitions is exact."
+      vi: "Các từ được chia thành phân vùng theo các bit địa chỉ cao, và cột dự phòng có thể thay một vị trí bit khác nhau ở mỗi phân vùng. Các phân vùng không chung từ cũng không chung lựa chọn cột, nên chỉ từ dự phòng và ngân sách nối chúng, và quy hoạch động trên các phân vùng là chính xác."
+    statement:
+      en: "Proposition 8. Let e_p(r, s) be the minimum of E for partition p alone with r spare words and s columns (Theorem 6 with K = ∞). The partitioned instance is repairable iff there are r_p with Σ r_p ≤ R and Σ_p e_p(r_p, S) ≤ K. The optimum is found by a dynamic programme over the partitions with state (spare words used, E)."
+      vi: "Mệnh đề 8. Gọi e_p(r, s) là giá trị nhỏ nhất của E cho riêng phân vùng p với r từ dự phòng và s cột (Định lý 6 với K = ∞). Bài toán có phân vùng sửa được khi và chỉ khi tồn tại r_p với Σ r_p ≤ R và Σ_p e_p(r_p, S) ≤ K. Tối ưu tìm được bằng quy hoạch động trên các phân vùng với trạng thái (số từ dự phòng đã dùng, E)."
+    proof:
+      en:
+        - "Faults of different partitions share neither words nor column choices, so E is additive and only R and K couple the partitions. QED"
+        - "The mechanism itself (a spare column steered differently per row partition) is due to Rab, Bawa and Touba, DFTS 2009; what is added here is the joint exact allocation with spare words and the ECC budget."
+      vi:
+        - "Các lỗi của những phân vùng khác nhau không chung từ cũng không chung lựa chọn cột, nên E cộng được và chỉ R và K nối các phân vùng. Điều phải chứng minh."
+        - "Cơ chế (cột dự phòng được lái khác nhau theo phân vùng hàng) là của Rab, Bawa và Touba, DFTS 2009; phần được thêm ở đây là phân bổ chính xác chung với từ dự phòng và ngân sách ECC."
+    lean: "prepairable_iff (with a column limit per part); the dynamic programme that searches the division is checked on the RTL (SymbiYosys, 4 and 8 partitions) and on the Python model"
+    test: "model/tests/test_partitioned.py (equal to exhaustive search for P = 2, 4; P = 1 equals the plain solver; finer P never worse)"
+    hw:
+      en: "rtl/alloc_dp.v is the dynamic programme; the steering table lives in rtl/triad_datapath.v. Cases: plain-columns, steered-columns, dp."
+      vi: "rtl/alloc_dp.v là quy hoạch động; bảng lái cột nằm ở rtl/triad_datapath.v. Các ca: plain-columns, steered-columns, dp."
+  - id: hard
+    title: {en: "7. Why nothing simpler works", vi: "7. Vì sao không có cách đơn giản hơn"}
+    what:
+      en: "The problem is NP-complete in three different ways, and the obvious greedy rule fails on a three-word example. So an exact method has to be exponential somewhere; the construction above moves the exponent to the number of spare columns, which is small."
+      vi: "Bài toán là NP-đầy-đủ theo ba cách khác nhau, và quy tắc tham lam hiển nhiên sai trên một ví dụ ba từ. Vì vậy phương pháp chính xác phải có phần mũ ở đâu đó; cách dựng ở trên đẩy phần mũ sang số cột dự phòng, vốn nhỏ."
+    statement:
+      en: "Theorem 1. TRR is NP-complete (a) for every fixed K ≥ 0, (b) for K = ∞, and (c) for K = ∞ even when R = 0. Greedy counterexample: R = 0, S = 1, K = 2, words with faulty bits {0}, {2}, {1, 2}: greedy replaces column 1 and is left with three ECC words; replacing column 2 leaves two (case greedy)."
+      vi: "Định lý 1. TRR là NP-đầy-đủ (a) với mọi K ≥ 0 cố định, (b) với K = ∞, và (c) với K = ∞ kể cả khi R = 0. Phản ví dụ của bộ tham lam: R = 0, S = 1, K = 2, các từ có bit lỗi {0}, {2}, {1, 2}: bộ tham lam thay cột 1 và còn ba từ nhờ ECC; thay cột 2 thì chỉ còn hai (ca greedy)."
+    proof:
+      en:
+        - "Membership in NP is clear."
+        - "(a) K = 0 is constrained bipartite vertex cover (CBVC). For K ≥ 1 reduce from CBVC: given (G, R, S) add K gadgets, each a new word with a single fault in a new private column, and keep R, S, K. If (X, Y) covers G, the K gadget words are the only words with a remaining fault, so E = K. Conversely let (X, Y) repair the padded instance and let t be the number of gadgets hit by X or Y. Each such spare covers nothing but its gadget. At least K − t gadgets are counted in E, so at most t words of G are counted in E; each of them has exactly one remaining fault. Move the t spares, one by one, from gadgets to these words (a spare word onto the word, a spare column onto the column of its remaining fault). Budgets are unchanged, the gadgets now account for E = K, and G is covered."
+        - "(b) Give every word w a pendant fault in a new private column p_w. A cover (X, Y) of G leaves exactly the pendant on every word outside X, which ECC absorbs. Conversely, if a repair contains a pendant column p_w with w not in X, then w has at most one other remaining fault; replace p_w in Y by the column of that fault (or drop p_w if there is none). After doing this for all pendants, every word outside X keeps its pendant, hence none of its original faults: (X, Y) covers G."
+        - "(c) Let H be any graph. Take one column per vertex and one word per edge {a, b} with faults in columns a and b. With R = 0 and K = ∞, Y repairs the memory iff Y hits every edge, i.e. iff Y is a vertex cover of H; VERTEX COVER is NP-complete. QED"
+        - "Consequence: ECC does not make spare allocation easy, not even without spare words. Greedy: on the three words above, ties on the conflict word {1, 2} are broken in favour of column 1; an exhaustive search over the single spare column finds column 2 better."
+      vi:
+        - "Thuộc NP là hiển nhiên."
+        - "(a) K = 0 chính là bài toán phủ đỉnh hai phía có ràng buộc (CBVC). Với K ≥ 1 quy dẫn từ CBVC: cho (G, R, S), thêm K gadget, mỗi gadget là một từ mới có một lỗi ở một cột riêng mới, và giữ R, S, K. Nếu (X, Y) phủ G thì K từ gadget là những từ duy nhất còn lỗi, nên E = K. Ngược lại, cho (X, Y) sửa bài toán đã đệm và gọi t là số gadget bị X hoặc Y chạm tới. Mỗi phần tử dự phòng như vậy chỉ phủ gadget của nó. Ít nhất K − t gadget bị tính vào E, nên tối đa t từ của G bị tính vào E; mỗi từ đó còn đúng một lỗi. Chuyển t phần tử dự phòng, từng cái một, từ gadget sang các từ này (từ dự phòng lên từ đó, cột dự phòng lên cột chứa lỗi còn lại của nó). Ngân sách không đổi, các gadget nay chiếm E = K, và G được phủ."
+        - "(b) Gắn cho mỗi từ w một lỗi treo ở một cột riêng mới p_w. Một phủ (X, Y) của G để lại đúng lỗi treo ở mỗi từ ngoài X, và ECC nhận được. Ngược lại, nếu một cách sửa chứa cột treo p_w mà w không thuộc X thì w còn tối đa một lỗi khác; thay p_w trong Y bằng cột của lỗi đó (hoặc bỏ p_w nếu không có). Làm vậy cho mọi lỗi treo, mỗi từ ngoài X giữ lỗi treo của nó, tức không còn lỗi gốc nào: (X, Y) phủ G."
+        - "(c) Cho H là đồ thị bất kỳ. Lấy một cột cho mỗi đỉnh và một từ cho mỗi cạnh {a, b} với lỗi ở các cột a và b. Với R = 0 và K = ∞, Y sửa được bộ nhớ khi và chỉ khi Y chạm mọi cạnh, tức Y là một phủ đỉnh của H; VERTEX COVER là NP-đầy-đủ. Điều phải chứng minh."
+        - "Hệ quả: ECC không làm việc phân bổ phần tử dự phòng trở nên dễ, kể cả khi không có từ dự phòng. Bộ tham lam: trên ba từ ở trên, hòa ở từ xung đột {1, 2} được phá theo hướng cột 1; tìm kiếm vét cạn trên một cột dự phòng cho thấy cột 2 tốt hơn."
+    lean: "pad_reduction, pend_reduction, vc_reduction"
+    test: "model/tests/test_theory.py (the three reductions agree with exhaustive search on random instances); greedy: model/triad/baselines.py"
+    hw:
+      en: "Nothing: this step explains why the hardware enumerates column sets and does not use a simple rule. Case: greedy."
+      vi: "Không có: bước này giải thích vì sao phần cứng liệt kê các tập cột chứ không dùng một quy tắc đơn giản. Ca: greedy."
+not_mechanised:
+  en:
+    - "The leaf count 3^(R+S) of Theorem 6."
+    - "The last step of Lemma 5: that largest-gain-first maximises an additive gain."
+    - "The complexity classes of Theorem 1: Lean proves that each reduction preserves the answer in both directions; that the maps are polynomial is evident from their definitions, and the NP-hardness of constrained bipartite vertex cover and of vertex cover is taken from the literature."
+    - "Nothing connects the Lean definitions to the Python model or the RTL other than the tests."
+    - "The arguments on this page have not been reviewed by a second person."
+  vi:
+    - "Số lá 3^(R+S) của Định lý 6."
+    - "Bước cuối của Bổ đề 5: lấy lợi ích lớn nhất trước thì cực đại hoá một lợi ích cộng tính."
+    - "Các lớp độ phức tạp của Định lý 1: Lean chứng minh mỗi phép quy dẫn giữ nguyên câu trả lời theo cả hai chiều; các ánh xạ là đa thức thì hiển nhiên từ định nghĩa, còn tính NP-khó của phủ đỉnh hai phía có ràng buộc và của phủ đỉnh lấy từ tài liệu."
+    - "Không gì nối các định nghĩa Lean với mô hình Python hay RTL ngoài các bài test."
+    - "Các lập luận ở trang này chưa được người thứ hai xem xét."

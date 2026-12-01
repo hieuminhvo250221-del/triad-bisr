@@ -43,3 +43,28 @@ mục đó, mở file kết quả trong `results/`.
 Nói thẳng là lệnh không chạy được trên máy lúc đó, rồi mở file kết quả đã lưu tương ứng trong `results/` (mỗi lệnh ở
 bảng trên đều có bản kết quả đã commit: `results/lean/axioms.txt`, `results/soc/s2_repaired.log`,
 `results/verification/summary.yaml`).
+
+## Bộ demo của pha 9 (bổ sung 2026-12-02)
+
+Chạy trong WSL từ `~/work/triad_bisr` sau `source tools/env.sh`. Thời gian đo khi máy rảnh.
+
+| Demo | Lệnh | Thời gian | Hội đồng thấy gì | Chứng minh điều gì |
+|---|---|---|---|---|
+| Die do giám khảo chọn | `bash tools/demo/die.sh "37:5,90:17,91:3,200:22" 0` (cú pháp `từ:bit[:0\|1]`, rồi K) | khoảng 50 giây | bản đồ lỗi → quyết định của mô hình → kết quả đọc từ RTL → bảng MATCH/DIFF từng dòng → quét ghi/đọc mọi từ → `RESULT: MATCH` | chính bài toán phân bổ, trên cấu hình của layout (256 × 24). Một die, lỗi stuck-at |
+| Như trên, có sóng | thêm `--waves` | khoảng 55 giây + mở GTKWave | các nhóm tín hiệu đặt sẵn: trạng thái `bisr_ctrl`, địa chỉ March, báo lỗi, phương án tốt nhất, `steer_we`/`spare_we` | phần cứng đi qua ba lượt như sơ đồ trạng thái trên web |
+| Die cần cả ba tài nguyên | `bash tools/demo/die.sh "10:1,10:2,10:3,10:4,120:5,120:6,120:7,120:8,50:1,51:2,52:3" 1` | khoảng 45 giây | 2 từ dự phòng (10, 120), lái cột, 1 từ nhờ ECC (52) | ba tài nguyên được chọn cùng lúc |
+| SoC | `bash tools/demo/soc.sh s3_rejected` (hoặc `s2_repaired`, `s4_infield`, …) | khoảng 2 phút | dòng UART hiện dần khi mô phỏng chạy | tích hợp với CPU thật; **không** phải bằng chứng cho thuật toán (bộ nhớ hành vi, cấu hình 256 × 32) |
+| Layout | `bash tools/demo/layout.sh p4_ll8 klayout` hoặc `... openroad` (`p5_m3`, `p6_l2` cho hai layout kia) | vài giây để mở | KLayout với các khung nhìn đặt tên; OpenROAD tô màu cell theo module | thiết kế đã qua place-and-route; chỉ thẳng vào chỗ chưa đạt |
+
+**Chưa được kiểm bằng mắt** (tôi không chụp được cửa sổ đồ hoạ từ phiên làm việc này): cả ba cửa sổ GTKWave, KLayout và
+OpenROAD mới được xác nhận là tiến trình còn sống sau khi mở. Trước buổi bảo vệ bạn phải tự mở từng cái và kiểm: tên trạng
+thái hiện đúng trong GTKWave (file `tools/demo/die.gtkw` dùng bộ lọc `bisr_state.filter`), các khung nhìn trong KLayout,
+màu theo module trong OpenROAD. `surfer` không chạy được trên máy này (thiếu GLIBC), dùng GTKWave.
+
+**Bản quay sẵn** nếu demo hỏng: `results/demo/die_log_*.txt` (hai nhật ký của `die.sh`), `results/demo/bist_wave.png`
+(sóng một lần BIST), `results/demo/<lần chạy>/` (bản đồ module và ảnh các bước của luồng); tất cả cũng nằm trên web ở mục
+Layout và Verification. Trên web còn có **Sân chơi**: bấm chọn ô lỗi trên bộ nhớ 8 × 8, chọn R, S, K và xem lời giải
+từng bước — dùng được ngay cả khi không có WSL.
+
+**Thứ tự diễn đề xuất (5 phút):** (1) Sân chơi trên web với ca "greedy" để thấy bộ tham lam sai; (2) `die.sh` với bản đồ
+giám khảo đọc cho; (3) mở KLayout chỉ macro và vùng logic; (4) nếu còn thời gian, `soc.sh s3_rejected`.

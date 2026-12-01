@@ -1,0 +1,41 @@
+---
+title: "The problem, stated exactly"
+kicker: "Problem"
+order: 3
+id: problem
+---
+A memory is a grid: each row is a word and each column is one bit of the word. The pages that follow use a toy memory of
+8 words by 8 bits, so that every fault map can be drawn and every claim checked by hand. A fault map lists the faulty
+cells as pairs (word, bit). Three kinds of resource can hide faults:
+
+- **R spare words**: a whole word is replaced by a spare word.
+- **S spare columns**: the same bit position is replaced in every word (or, with address partitions, in every word of a partition).
+- **An ECC budget K**: a word with exactly one faulty bit still reads correctly through the error-correcting code. At most K
+  words may rely on it, because a word that spends its correction on a hard fault has none left for a soft error.
+  E is the number of words that rely on the ECC.
+
+| Resource | What it repairs | What it cannot repair | What it costs |
+|---|---|---|---|
+| Spare word | Any number of faulty bits in one word | Nothing else; one spare word covers one word | One extra word of memory and a comparator |
+| Spare column | One bit position in many words | A word with faults in several columns | One extra bit column and a steering entry |
+| ECC (budget K) | One faulty bit per word | A word with two or more faulty bits | The word loses its protection against soft errors |
+
+<ProblemGraph />
+
+**Statement.** Choose a set X of at most R words (replaced by spare words) and a set Y of at most S columns (replaced by
+spare columns) such that (i) every word outside X has at most one faulty bit outside Y, and (ii) at most K words outside X
+have exactly one faulty bit outside Y. Condition (i) is what the code can absorb; condition (ii) is the budget. With K = 0
+this is the classical spare-allocation problem; with K large the ECC may be used freely. The fault map above is the case
+`abcd` of the next page, drawn as a bipartite graph: words on one side, columns on the other, an edge for every faulty cell.
+
+**How to check a proposed repair.**
+
+1. Remove the words of X and the columns of Y from the fault map.
+2. Count the faulty bits that remain in each word.
+3. If any word has two or more, the repair is wrong.
+4. Otherwise E is the number of words with exactly one; the repair is valid when E ≤ K.
+
+**Why the three must be chosen together.** Looking at one resource at a time gives the wrong answer. In case `abcd` the only
+valid repair replaces column 3 first; then word 2 takes the spare word and word 3 the ECC. Spending the spare word on word 2
+before looking at the column leaves a word without a valid choice, and leaving everything to the ECC needs more words than K
+allows. The next page walks through this and twenty-one other cases.

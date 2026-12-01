@@ -1,7 +1,7 @@
 ---
 title: "Layout"
 kicker: "GDS → 3D"
-order: 10
+order: 14
 id: layout
 ---
 Thiết kế sau định tuyến được dựng từ chính file DEF của nó: các hàng cell chuẩn, năm lớp kim loại và macro
@@ -11,3 +11,13 @@ dựng.
 <Chip3D />
 
 <DataTable id="physical" />
+
+## Các chặng của quy trình
+
+<StageStrip run="p4_ll8" />
+
+## Module nào sở hữu cell nào
+
+Netlist sau định tuyến đã phẳng và các cell logic tên là `_NNNN_`, nên quyền sở hữu được suy ra từ tên net rồi lan truyền qua các net chung. Diode chống antenna và buffer của cây clock, sửa timing, I/O là các loại riêng. Diện tích các module cộng lại bằng diện tích cell chuẩn đã đặt.
+
+<ModuleMap run="p4_ll8" />

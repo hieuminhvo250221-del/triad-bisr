@@ -76,8 +76,13 @@ Mã SEC-DED (30,24) và (39,32): chứng minh quy nạp. Ghi rồi đọc qua l�
 cho cấu hình nhỏ nhất. Quy hoạch động: mọi đầu vào ở 4 và 8 phân vùng; ở 16 phân vùng của layout bộ giải không xong
 trong 50 phút. Đường lái cột với lưu lượng tự do: chỉ chặn độ sâu 11. Nguồn: `formal/`, `docs/claims.yaml` (L2-formal).
 
-**13. Chỉ chèn lỗi stuck-at thì có đủ không?**
-Trong mô phỏng chỉ chèn stuck-at (và lật bit cho phần scrub). Thuật toán test là March C− với sáu nền dữ liệu. Giới hạn
+**13. Chỉ chèn lỗi stuck-at thì có đủ không?** *(cập nhật 2026-12-02 theo thí nghiệm E4; đoạn cũ bên dưới sai ở lỗi coupling)*
+Đã thử thêm lỗi transition, coupling và lỗi giải mã địa chỉ trên 7 800 die; RTL khớp mô hình chức năng ở mọi die và
+không die nào trả dữ liệu sai sau khi BIST báo đạt. Nhưng lỗi coupling giữa **hai phân vùng khác nhau** phần lớn không
+bị BIST thấy: lượt 3 chạy qua ECC nên lỗi bị che, và từ đó không được tính vào K (ở K = 0 có 102–175 trên 300 die vượt
+ngân sách mà vẫn đạt). Sửa RTL cho điểm này là việc của pha kế tiếp. Nguồn: `results/verification/rtl_fault_models.csv`,
+`06_phan_bien.md` mục C1.
+*Đoạn cũ:* Trong mô phỏng chỉ chèn stuck-at (và lật bit cho phần scrub). Thuật toán test là March C− với sáu nền dữ liệu. Giới hạn
 đã ghi: các phân vùng được test lần lượt, nên lỗi coupling giữa hai phân vùng và lỗi bộ giải mã địa chỉ chỉ lộ ra ở
 lượt kiểm cuối, và khi đó hệ báo hỏng chứ không phân tích lại.
 

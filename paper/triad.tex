@@ -277,9 +277,14 @@ with ECC; a mismatch or an uncorrectable error fails the repair.
 spare-word addresses form a 210-bit shift chain that is exported after the test and reloaded after
 reset.
 
-\emph{Limits of the scheme.} Partitions are tested one at a time, so coupling faults between
-partitions and address-decoder faults appear only in the third pass, which reports failure rather
-than re-analysing. Spare words are assumed fault-free. The hardware minimises $E$ and then the number
+\emph{Limits of the scheme.} Partitions are tested one at a time. An address-decoder fault that crosses partitions appears only in
+the third pass, which reports failure rather than re-analysing. A coupling fault between two partitions
+mostly escapes the per-partition passes, and the third pass runs through the ECC, which corrects the
+disturbed bit, so the word relies on ECC without being counted against $K$. With stuck-at, transition, coupling and address-decoder
+faults injected into the simulation memory (\num{fm.dies} dies in \num{fm.classes} classes, the RTL agreeing with a functional
+reference on all of them), no die returned wrong data after a passing test, but with $K=0$ between
+\num{fm.over.lo} and \num{fm.over.hi} of \num{fm.per} dies with inter-partition coupling faults passed while exceeding the
+budget. The budget is therefore a ceiling only for faults that the per-partition passes observe. Spare words are assumed fault-free. The hardware minimises $E$ and then the number
 of spare words.
 
 \section{Evaluation}\label{sec:eval}

@@ -1,0 +1,33 @@
+---
+import { data } from "../lib/data";
+import { t } from "../i18n";
+
+const c = data.cases.cases.find((x) => x.id === "abcd")!;
+const faults = c.faults as number[][];
+const words = [...new Set(faults.map((f) => f[0]!))].sort((a, b) => a - b);
+const cols = [...new Set(faults.map((f) => f[1]!))].sort((a, b) => a - b);
+const X0 = 70, X1 = 270, DY = 44, TOP = 30;
+const yw = (w: number) => TOP + words.indexOf(w) * DY;
+const yc = (b: number) => TOP + cols.indexOf(b) * DY * (words.length - 1) / Math.max(1, cols.length - 1);
+const H = TOP + (words.length - 1) * DY + 30;
+---
+<figure class="figgraph">
+  <svg style="max-width:360px" viewBox={`0 0 340 ${H}`} role="img" aria-label={t("pgAlt")}>
+    <text class="glab" x={X0} y="14" text-anchor="middle">{t("pgWords")}</text>
+    <text class="glab" x={X1} y="14" text-anchor="middle">{t("pgCols")}</text>
+    {faults.map(([w, b]) => <line class="gline" x1={X0} y1={yw(w!)} x2={X1} y2={yc(b!)} />)}
+    {words.map((w) => (
+      <>
+        <circle class="gnode" cx={X0} cy={yw(w)} r="13" />
+        <text class="glab" x={X0} y={yw(w) + 4} text-anchor="middle">w{w}</text>
+      </>
+    ))}
+    {cols.map((b) => (
+      <>
+        <circle class="gnode" cx={X1} cy={yc(b)} r="13" />
+        <text class="glab" x={X1} y={yc(b) + 4} text-anchor="middle">c{b}</text>
+      </>
+    ))}
+  </svg>
+  <figcaption class="gcap">{t("pgCaption")}</figcaption>
+</figure>

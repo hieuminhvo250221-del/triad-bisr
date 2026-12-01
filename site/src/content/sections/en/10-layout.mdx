@@ -1,7 +1,7 @@
 ---
 title: "Layout"
 kicker: "GDS → 3D"
-order: 10
+order: 14
 id: layout
 ---
 The routed design drawn from its own DEF: standard-cell rows, the five metal layers, and the OpenRAM
@@ -10,3 +10,13 @@ macro. The macro is shown as the abstract block the flow sees; its internals are
 <Chip3D />
 
 <DataTable id="physical" />
+
+## Stages of the flow
+
+<StageStrip run="p4_ll8" />
+
+## Which module owns which cells
+
+The routed netlist is flat and its logic cells are named `_NNNN_`, so ownership is recovered from net names and propagated through shared nets. Antenna diodes and clock-tree, timing-repair and I/O buffers are classes of their own. The module areas add up to the placed standard-cell area.
+
+<ModuleMap run="p4_ll8" />

@@ -1,0 +1,35 @@
+---
+import { data } from "../lib/data";
+import { getLang } from "../i18n";
+import { SPECS } from "../lib/diagramSpecs";
+
+interface Props { id: "analyser" | "multi" | "life" | "soc" }
+const { id } = Astro.props;
+const lang = getLang();
+const spec = SPECS[id]!(data.fsm.scrub_states);
+const uid = `bd-${id}`;
+const lines = (s: string) => s.split("\n");
+---
+<div class="diagramwrap" tabindex="0" role="region" aria-label={spec.title[lang]}>
+  <svg class="archsvg bdsvg" viewBox={`0 0 ${spec.w} ${spec.h}`} role="img" aria-labelledby={`${uid}-t ${uid}-d`} style={`min-width:${Math.min(spec.w, 760)}px`}>
+    <title id={`${uid}-t`}>{spec.title[lang]}</title>
+    <desc id={`${uid}-d`}>{spec.desc[lang]}</desc>
+    <defs>
+      <marker id={`${uid}-arr`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" class="arr" /></marker>
+    </defs>
+    {spec.boxes.map((b) => (
+      <g>
+        <rect class={b.accent ? "blk blk-acc" : "blk"} x={b.x} y={b.y} width={b.w} height={b.h} />
+        {lines(b.t[lang]).map((ln, i, all) => (
+          <text class={i === 0 ? "nm" : "lb"} x={b.x + b.w / 2} y={b.y + b.h / 2 + (i - (all.length - 1) / 2) * 15 + 4} text-anchor="middle">{ln}</text>
+        ))}
+      </g>
+    ))}
+    {spec.arrows.map((ar) => (
+      <g>
+        <polyline class="arr-line" fill="none" points={ar.pts.map((p) => p.join(",")).join(" ")} marker-end={`url(#${uid}-arr)`} />
+        {ar.label && <text class="lb" x={ar.lx} y={ar.ly}>{ar.label[lang]}</text>}
+      </g>
+    ))}
+  </svg>
+</div>

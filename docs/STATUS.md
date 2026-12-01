@@ -2,6 +2,50 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-02 — Pha 9: bài toán – ví dụ – chứng minh trên web, sân chơi, bộ demo, và bốn thí nghiệm "nghi ngờ"
+
+**Bốn thí nghiệm** (commit `a6756e6`; số liệu ở `results/explore/`, `results/ppa/synth_scaling.csv`, `synth_r_sweep.csv`,
+`results/verification/rtl_fault_models.csv`; tóm tắt và nhãn mức trả lời ở `docs/defense/06_phan_bien.md`)
+- **E1, quét R/S/K** (bộ giải chính xác, 400 bản đồ mỗi điểm; S ≠ 2 chỉ là mô hình): có lỗi đường thì cột và K bão hoà,
+  chỉ từ dự phòng còn giúp (Öhler d2, 16 phân vùng, K = 8: R = 2 → 4 → 8 cho n90 = 4,4 → 6,9 → 9,1); không lỗi đường thì
+  cột theo phân vùng đáng giá nhất nhưng S = 3 không vừa macro 32 bit. **8 từ dự phòng không phân vùng thắng 2 từ + 16
+  phân vùng khi có lỗi đường** (8,5 so với 4,4), thua khi không có (12,9 so với 18,3).
+- **E2, yield ở mật độ thấp:** một bộ nhớ 256 từ ở λ = 0,1 khuyết tật: 0,9998 (sửa 2D) so với 0,9999 (đề tài) và 0,905
+  (không sửa). Khác biệt chỉ rõ ở λ ≈ 1 hoặc chip nhiều bộ nhớ (64 bộ nhớ, λ = 1: 0,129 so với 0,605).
+- **E3, diện tích theo kích thước:** logic / bộ nhớ = 0,55 ở 256 từ (macro thật), 0,27 ở 1 024 từ, 0,12–0,15 ở 4 096 từ
+  (hai số sau dùng diện tích bộ nhớ ngoại suy).
+- **E4, lỗi ngoài stuck-at** (transition, coupling, giải mã địa chỉ): RTL khớp mô hình chức năng `model/triad/faultsim.py`
+  ở cả 7 800 die; không die nào trả dữ liệu sai sau khi BIST đạt. **Lỗ hổng:** coupling giữa hai phân vùng phần lớn
+  không bị thấy, ECC sửa khi dùng, và từ đó không được tính vào K (K = 0: 102–175/300 die vượt ngân sách mà vẫn đạt).
+  Mô hình bộ nhớ mô phỏng được mở rộng, mặc định tắt; hồi quy stuck-at 20 000 bản đồ cho lại đúng số chu kỳ.
+
+**Quyết định của người dùng:** (1) lỗ hổng K được ghi là giới hạn trong pha này và **sẽ sửa RTL ở pha kế tiếp** (lượt 3
+đếm số từ được ECC sửa và so với K; phải chạy lại hồi quy, lỗi chèn, tổng hợp, layout); (2) sửa ngay câu sai trong paper.
+
+**Paper:** đoạn "Limits of the scheme" viết lại theo E4 (trước đó ghi sai rằng lỗi coupling giữa các phân vùng lộ ra ở
+lượt 3). Vẫn 10 trang, 0 overfull.
+
+**Web** (trang chính nay 23 mục)
+- *Bài toán*; *Các ca ví dụ* (22 ca trên bộ nhớ 8 × 8, từng bước, sinh bởi `tools/site_cases.py` và kiểm với bộ giải chính
+  xác + vét cạn); *Cách giải từng bước, có chứng minh* (7 bước, chứng minh đầy đủ, tên định lý Lean, test, vị trí trong
+  phần cứng); *Sân chơi* (bộ giải TypeScript, so với mô hình Python trên 3 000 bài toán ở mỗi lần build; đã thử chèn 2
+  lỗi và bị bắt); *Nghi ngờ và số liệu trả lời*.
+- Sơ đồ mới: máy trạng thái `bisr_ctrl` (tên trạng thái đọc từ RTL khi build), giản đồ định thời, luồng bộ phân tích, sơ
+  đồ khối TRIAD-M / TRIAD-L / TRIAD-SoC, bản đồ "module nào chiếm cell nào", ảnh các bước của luồng.
+- Bản đồ module cho thấy **diode antenna chiếm 37 % diện tích cell đã đặt** của layout một bộ nhớ (30 693 cell).
+
+**Bộ demo:** `tools/demo/die.sh` (die do giám khảo chọn: mô hình ↔ RTL, khoảng 50 giây, có `--waves`), `soc.sh`,
+`layout.sh`; bản quay sẵn ở `results/demo/`. Hướng dẫn ở `docs/defense/04_demo.md`.
+
+**Chưa làm được / phải nói rõ**
+- Cửa sổ GTKWave, KLayout, OpenROAD chỉ được xác nhận là tiến trình còn sống, **chưa ai nhìn thấy trên màn hình**.
+- Ảnh các bước của luồng (KLayout headless) tối và khó đọc.
+- Bản đồ module suy quyền sở hữu cell từ tên net (netlist phẳng, cell tên `_NNNN_`); hơn một nửa là lan truyền.
+- PicoRV32 không phải bằng chứng cho bài toán phân bổ (bộ nhớ hành vi, cấu hình 256 × 32).
+
+### Việc tiếp theo
+Pha 10: sửa RTL cho lỗ hổng ngân sách K, rồi chạy lại hồi quy 182 000 bản đồ, lỗi chèn, E4, tổng hợp và layout.
+
 ## 2026-12-01 — Pha 8: bản cuối của paper, slide, web; giấy phép; tài liệu chuẩn bị bảo vệ
 
 **Cổng tính mới lần cuối** (6 truy vấn, chỉ đọc tóm tắt; dòng 2026-12-01 ở mục 5 của `docs/08_prior_art_survey.md`):

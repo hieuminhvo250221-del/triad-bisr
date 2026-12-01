@@ -1,0 +1,27 @@
+(a) fault map: 11 faulty cell(s) in 5 word(s), budget K = 1
+      word  10 bit  1 stuck-at-0  (code bit)
+      word  10 bit  2 stuck-at-0  (code bit)
+      word  10 bit  3 stuck-at-1  (code bit)
+      word  10 bit  4 stuck-at-0  (code bit)
+      word 120 bit  5 stuck-at-1  (code bit)
+      word 120 bit  6 stuck-at-1  (code bit)
+      word 120 bit  7 stuck-at-1  (code bit)
+      word 120 bit  8 stuck-at-1  (code bit)
+      word  50 bit  1 stuck-at-0  (code bit)
+      word  51 bit  2 stuck-at-0  (code bit)
+      word  52 bit  3 stuck-at-1  (code bit)
+(b) golden model (triad.hwmodel.allocate):
+      repairable: True
+      ECC words 1; spare words [10, 120]; steering entries set: partition 3 spare col 0 -> bit 1, partition 3 spare col 1 -> bit 2
+(c) RTL result and comparison:
+      item                   model                        RTL                          result
+      bist_pass              1                            1                            MATCH
+      fail code              0                            0                            MATCH
+      stat_ecc_words         1                            1                            MATCH
+      stat_spare_words       2                            2                            MATCH
+      steering table         [(3, 0, 1), (3, 1, 2)]       [(3, 0, 1), (3, 1, 2)]       MATCH
+      spare word addresses   [10, 120]                    [10, 120]                    MATCH
+(d) write/read sweep of all 256 words: 0 wrong value(s), 0 uncorrectable, 0 read(s) corrected by the ECC
+(e) BIST took 147236 clock cycles
+RESULT: MATCH
+wall time: 43.6 s

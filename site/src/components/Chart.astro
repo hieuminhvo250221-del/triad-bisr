@@ -117,15 +117,18 @@ const payload = JSON.stringify({ data: pdata, defaults: DEFAULT_SEL, strings: {
         if (key === "k") setIfValid(k, v);
       }
     }
-    function render() {
+    function render(write = true) {
       const sel = { mix: mix.value, r: Number(r.value), k: Number(k.value) };
       svg!.innerHTML = chartSvg(cfg.data, sel, cfg.strings);
-      history.replaceState(null, "", `#${id}?mix=${sel.mix}&r=${sel.r}&k=${sel.k}`);
+      if (write) history.replaceState(null, "", `#${id}?mix=${sel.mix}&r=${sel.r}&k=${sel.k}`);
     }
     applyHash();
-    render();
-    for (const el of [mix, r, k]) el.addEventListener("change", render);
-    window.addEventListener("hashchange", () => { applyHash(); render(); });
+    render(false);
+    for (const el of [mix, r, k]) el.addEventListener("change", () => render());
+    window.addEventListener("hashchange", () => {
+      if (!location.hash.includes(`${id}?`)) return;
+      applyHash(); render(false);
+    });
   }
   init("repair-rate");
 </script>

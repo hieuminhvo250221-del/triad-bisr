@@ -45,7 +45,10 @@ from files under `results/`.
 | Synthesis area and sweeps | `flow/yosys/`; results in `results/ppa` |
 | RTL to GDS (LibreLane, 20 ns target) | `flow/librelane/`; results in `results/asic` and `results/chip3d` |
 | Test time of the BIST | `tb/bist_time.sh`; results in `results/verification/bist_time.csv` |
-| Paper, slides, website | `paper/`, `slides/`, `site/` (sections 1 to 18 of the website) |
+| Worked cases and playground on the website: 22 cases on an 8 x 8 memory, and a TypeScript solver cross-checked against the Python solvers at every build | `tools/site_cases.py`, `site/src/lib/miniSolver.ts`, `tools/site_playground_vectors.py`, `site/scripts/check_solver.mjs` (run in `npm run build`) |
+| Experiments on resources, yield by defect density, logic against memory size, faults beyond stuck-at (RTL against the functional reference) | `results/explore/`, `results/ppa/synth_scaling.csv`, `results/verification/rtl_fault_models.csv` |
+| Demo kit: a die chosen by the examiner, the SoC scenarios, layout views, recorded backup | `tools/demo/`, `results/demo/` |
+| Paper, slides, website | `paper/`, `slides/`, `site/` (sections 1 to 23 of the website) |
 
 ## Limits
 
@@ -58,6 +61,7 @@ from files under `results/`.
 - Defect mixes and the soft-error rate are assumptions or taken from the literature; most related work was
   available to us as abstracts only.
 - TRIAD-M closes timing at 21 ns, not 20 ns; TRIAD-L and TRIAD-SoC are verified in simulation only (TRIAD-L is also placed and routed; TRIAD-SoC is not), and the lifetime comparison is a model with assumed rates.
+- The budget K is enforced only for faults observed by the per-partition passes; inter-partition coupling faults are corrected by the ECC without being counted (`results/verification/rtl_fault_models.csv`). A fix is planned.
 
 ## Licence
 

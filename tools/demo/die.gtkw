@@ -1,0 +1,59 @@
+[*] gtkwave save file for tools/demo/die.sh (BIST of one die); the dump file is given on the command line
+[timestart] 0
+@200
+-Top level
+@28
+top_tb.clk
+top_tb.rst_n
+top_tb.bist_start
+top_tb.bist_busy
+top_tb.bist_done
+top_tb.bist_pass
+@200
+-Controller (bisr_ctrl, state shown by name)
+@28
+^1 tools/demo/bisr_state.filter
+top_tb.dut.u_ctrl.state[3:0]
+@22
+top_tb.dut.u_ctrl.part[3:0]
+@200
+-March (element, address, background)
+@22
+top_tb.dut.u_march.elem[2:0]
+top_tb.dut.u_march.idx[8:0]
+top_tb.dut.u_march.bg[2:0]
+@200
+-Fault reports
+@28
+top_tb.dut.u_march.f_valid
+@22
+top_tb.dut.u_march.f_addr[7:0]
+top_tb.dut.u_march.f_diff[31:0]
+@200
+-Analyser (enumerator best option, dynamic programme totals)
+@22
+top_tb.dut.u_enum.best0[5:0]
+top_tb.dut.u_enum.best1[5:0]
+top_tb.dut.u_enum.best_nm[6:0]
+top_tb.dut.u_dp.best_total[5:0]
+@200
+-Repair configuration writes
+@28
+top_tb.dut.u_ctrl.steer_we
+top_tb.dut.u_ctrl.spare_we
+@22
+top_tb.dut.u_ctrl.spare_addr[7:0]
+@200
+-User port
+@28
+top_tb.req_en
+top_tb.req_we
+@22
+top_tb.req_addr[7:0]
+top_tb.req_wdata[23:0]
+top_tb.rdata[23:0]
+@28
+top_tb.rvalid
+top_tb.rd_ce
+top_tb.rd_ue
+[pattern_trace] 1

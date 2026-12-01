@@ -1,0 +1,73 @@
+---
+title: "Doubts and what the data says"
+kicker: "Doubts"
+order: 20
+id: doubts
+---
+The questions a sceptical reader asks, each with one of three labels:
+<span class="sbadge sok">answered with data</span> <span class="sbadge">argument only</span>
+<span class="sbadge swarn">not answered</span>. Every number below is read from the result files; the sweeps use
+<Num k="doubts.trials" /> fault maps per point on a 256-word memory with the exact solver. Rows with S other than 2 are
+model results: the hardware has S = 2.
+
+## About the problem
+
+**Why not simply add many more spare words, columns or ECC?** <span class="sbadge sok">answered with data</span>
+Each resource repairs one kind of fault, the gain saturates, and each has its own price.
+
+<DataTable id="doubts-a1S" />
+<DataTable id="doubts-a1R" />
+<DataTable id="doubts-a1K" />
+
+- With line defects (Öhler d2) the columns saturate and so does K; only spare words still help, and fewer than two are almost useless because one word-line fault breaks two words.
+- Without line defects the steered column is the most valuable resource, but S = 3 no longer fits the 32-bit macro.
+- Letting the ECC be used freely (large K) does not improve the repair rate beyond K = 32 while the soft-error ceiling grows.
+
+**Drop the partitions and put everything into spare words?** <span class="sbadge sok">answered with data</span>
+It depends on the defect mix: partitions win only when there are no line defects. This is a real weakness of choosing R = 2.
+
+<DataTable id="doubts-a2" />
+
+**Why R = 2 and S = 2?** <span class="sbadge">argument only</span> S = 2 because the macro has 32 physical bits and the code uses 30;
+R = 2 is the smallest number that survives one word-line fault. It fits the macro; it is not a proved optimum.
+
+**Would a stronger ECC (two-bit correction) need this problem?** <span class="sbadge swarn">not answered</span> The problem and the
+proofs are written for a single-error-correcting code.
+
+**What is the bound R + S(R + K) + K for, if the hardware does not use such a fault store?**
+<span class="sbadge">argument only</span> The RTL uses a bitmap per partition and needs no bound. The bound matters for
+architectures that store faults in a CAM; it is a theoretical result and not what makes this hardware work.
+
+**What if the repair logic itself is faulty?** <span class="sbadge swarn">not answered</span> Not modelled: spare words, the steering
+table and the analyser are ordinary logic assumed fault-free.
+
+## About realism
+
+**Is a 256-word memory realistic?** <span class="sbadge sok">answered with data</span> Not by itself. Poisson defects with mean lambda
+per memory (a sweep parameter, not factory data):
+
+<DataTable id="doubts-b1" />
+
+For one small memory at low density every method suffices; the advantage shows when each memory carries about one defect or more,
+or when a chip has many memories. The 256-word size demonstrates the method; it is not the size at which it pays off.
+
+**Logic is half the macro: who would use that, and what about larger memories?** <span class="sbadge sok">answered with data</span>
+Partly extrapolated: only the 256-word row uses the real macro area, the others use the area per bit of the 512 x 32 macro.
+
+<DataTable id="doubts-b2" />
+
+**The macro has no real spare columns, so what are they?** <span class="sbadge">argument only</span> The two spare physical bits of
+the 32-bit macro (the code uses 30). The wrapper copies the bit to be replaced there on a write and brings it back on a read.
+
+## About fault models
+
+**Is stuck-at enough?** <span class="sbadge sok">answered with data</span> <span class="sbadge swarn">one gap</span>
+The RTL and the functional model agree on all <Num k="doubts.c1_dies" /> dies of the table; each class has 300 dies per K and 1 to 3 faults per die.
+
+<DataTable id="doubts-c1" />
+
+- Stuck-at, transition and coupling inside one word or one partition are always found and repaired correctly; address-decoder faults are always found (repaired or rejected).
+- **Coupling between two different partitions is not seen by the self-test.** The ECC then corrects the wrong bits, so no wrong data was returned, but those words are not counted against K: at K = 0 many dies exceed the budget although the test said pass. Not fixed in this version; a fix (the verification pass counting ECC-corrected words against K) is planned as the next step.
+
+**Where does the defect mix come from?** <span class="sbadge">argument only</span> The percentages come from two papers; the length of a line
+defect and the shape of a cluster are assumptions. There is no factory data.

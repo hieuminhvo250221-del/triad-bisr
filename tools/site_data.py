@@ -437,6 +437,14 @@ def chip3d_json() -> dict:
                             if k.startswith(("wires_", "swires_")))}
 
 
+def proofs_json() -> dict:
+    p = need(ROOT / "site" / "src" / "content" / "proofs.yaml", "bilingual proofs")
+    data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or len(data.get("steps", [])) != 7:
+        die("proofs.yaml: expected seven steps")
+    return data
+
+
 def static_json() -> dict:
     p = ROOT / "site" / "src" / "content" / "tables" / "static.yaml"
     if not p.is_file():
@@ -877,6 +885,117 @@ def soc_json() -> dict:
     }
 
 
+def doubts_json() -> dict:
+    """Doubts and what the data says: sweeps, yield by density, scaling, fault classes (results/explore, ppa, verification)."""
+    n90 = read_csv(need(RESULTS / "explore" / "resource_n90.csv", "resource sweep"))
+    cost = read_csv(need(RESULTS / "explore" / "resource_cost.csv", "resource cost"))
+    rsw = {int(r["r"]): r for r in read_csv(need(RESULTS / "ppa" / "synth_r_sweep.csv", "R sweep"))}
+    mixes = ("oehler_d2", "date06_logic", "mixed")
+
+    def v(mix, P, Rr, S, K):
+        hit = [float(x["n90"]) for x in n90 if x["mix"] == mix and x["P"] == str(P) and x["R"] == str(Rr) and x["S"] == str(S) and x["K"] == str(K)]
+        if len(hit) != 1:
+            die(f"resource_n90.csv: {len(hit)} rows for {mix} P={P} R={Rr} S={S} K={K}")
+        return None if hit[0] == float("inf") else hit[0]   # inf: 90 % not reached within the largest tested defect count
+
+    gt = max(int(x["defects"]) for x in read_csv(need(RESULTS / "explore" / "resource_sweep.csv", "resource sweep counts")))
+    cb = {(c["resource"], int(c["value"])): c for c in cost}
+    a1 = {"S": [{"v": s, "n90": {m: v(m, 16, 2, s, 8) for m in mixes[:2]}, "column_sets": int(cb["S", s]["column_sets"]),
+                 "phys_bits": int(cb["S", s]["physical_bits"]), "fits": cb["S", s]["fits_macro"] == "1"} for s in range(5)],
+          "R": [{"v": r_, "n90": {m: v(m, 16, r_, 2, 8) for m in mixes[:2]}, "ffs_p16": int(cb["R", r_]["flipflops_p16"]),
+                 "logic_um2": int(rsw[r_]["total_um2"]) if r_ in rsw else None} for r_ in (0, 1, 2, 4, 8)],
+          "K": [{"v": k_, "n90": {m: v(m, 16, 2, 2, k_) for m in mixes[:2]}, "fit_ceiling": float(cb["K", k_]["fit_ceiling"])} for k_ in (0, 2, 8, 32, 256)]}
+    a2 = [{"mix": m, "plain_r8": v(m, 1, 8, 2, 8), "part_r2": v(m, 16, 2, 2, 8)} for m in mixes]
+    yd = read_csv(need(RESULTS / "explore" / "yield_density.csv", "yield by density"))
+
+    def y(algo, K, lam, col):
+        hit = [float(x[col]) for x in yd if x["mix"] == "oehler_d2" and x["algo"] == algo and x["K"] == str(K) and x["dist"] == "poisson"
+               and x["R"] == "2" and x["S"] == "2" and float(x["lam"]) == lam]
+        if len(hit) != 1:
+            die(f"yield_density.csv: {len(hit)} rows for {algo} K={K} lam={lam}")
+        return hit[0]
+
+    b1 = []
+    for lam in (0.1, 1.0):
+        b1.append({"lam": lam,
+                   "single": {"none": y("exact_2d", 0, lam, "yield_no_repair"), "exact2d": y("exact_2d", 0, lam, "yield"),
+                              "triad": y("triad_p16", 8, lam, "yield")},
+                   "chip64": {"none": y("exact_2d", 0, lam, "no_repair_m64"), "exact2d": y("exact_2d", 0, lam, "yield_m64"),
+                              "triad": y("triad_p16", 8, lam, "yield_m64")}})
+    sc = read_csv(need(RESULTS / "ppa" / "synth_scaling.csv", "scaling"))
+    b2 = [{"words": int(r["words"]), "window": int(r["window"]), "ratio": float(r["logic_over_mem"]), "logic": int(r["logic_area_um2"]),
+           "source": r["mem_area_source"]} for r in sc if r["dw"] == "24" and r["r"] == "2"]
+    fm = read_csv(need(RESULTS / "verification" / "rtl_fault_models.csv", "RTL fault models"))
+    fmm = read_csv(need(RESULTS / "verification" / "fault_models_model.csv", "model fault models"))
+    if sum(int(r["mismatches"]) for r in fm):
+        die("rtl_fault_models.csv has mismatches")
+    c1 = [{k: (r[k] if k == "fault_class" else int(r[k])) for k in ("fault_class", "K", "dies", "clean_pass", "repaired", "rejected_1",
+                                                                      "rejected_2", "escape", "leak", "over_budget")} for r in fm]
+    return {"a1": a1, "a2": a2, "b1": b1, "b2": b2, "c1": c1, "c1_dies": sum(r["dies"] for r in c1),
+            "c1_model_rows": len(fmm), "n90_gt": gt, "trials": int(n90[0]["trials"])}
+
+
+FSM_LANES = {
+    "analyse": ["IDLE", "P1_GO", "P1_MARCH", "P1_ENS", "P1_ENUM", "P1_UPD", "DECIDE"],
+    "allocate": ["P2_GO", "P2_MARCH", "P2_ENS", "P2_ENUM", "P2_STEER", "P2_SCAN_M", "P2_SCAN_S"],
+    "verify": ["P3_GO", "P3_MARCH"],
+}
+# (from, to, condition key) read off the case statement of rtl/bisr_ctrl.v; "" = unconditional
+FSM_EDGES = [
+    ("IDLE", "P1_GO", "start"), ("P1_GO", "P1_MARCH", ""), ("P1_MARCH", "P1_ENS", "m_done"), ("P1_ENS", "P1_ENUM", ""),
+    ("P1_ENUM", "P1_UPD", "en_done"), ("P1_UPD", "P1_GO", "not last_part"), ("P1_UPD", "DECIDE", "last_part"),
+    ("DECIDE", "P3_GO", "not any_fault"), ("DECIDE", "IDLE", "best_total > K"), ("DECIDE", "P2_GO", "else"),
+    ("P2_GO", "P2_MARCH", ""), ("P2_MARCH", "P2_ENS", "m_done"), ("P2_ENS", "P2_ENUM", ""), ("P2_ENUM", "P2_STEER", "en_done"),
+    ("P2_STEER", "IDLE", "e_q == 63"), ("P2_STEER", "P2_SCAN_M", "else"), ("P2_SCAN_M", "P2_SCAN_S", "last_idx"),
+    ("P2_SCAN_S", "P2_GO", "last_idx, part != 0"), ("P2_SCAN_S", "P3_GO", "last_idx, part == 0"), ("P3_GO", "P3_MARCH", ""),
+    ("P3_MARCH", "IDLE", "m_done"),
+]
+
+
+def fsm_json() -> dict:
+    """State names of rtl/bisr_ctrl.v and rtl/scrub_ctrl.v; the build fails if the diagram layout and the RTL disagree."""
+    text = (ROOT / "rtl" / "bisr_ctrl.v").read_text(encoding="utf-8")
+    m = re.search(r"localparam \[3:0\]\s*(IDLE\s*=.*?);", text, re.S)
+    if not m:
+        die("rtl/bisr_ctrl.v: state localparams not found")
+    rtl = [(n, int(v)) for n, v in re.findall(r"(\w+)\s*=\s*4'd(\d+)", m.group(1))]
+    laid = [s for lane in FSM_LANES.values() for s in lane]
+    if sorted(n for n, _ in rtl) != sorted(laid):
+        die(f"FSM diagram and rtl/bisr_ctrl.v disagree: only in RTL {sorted(set(n for n, _ in rtl) - set(laid))}, "
+            f"only in diagram {sorted(set(laid) - set(n for n, _ in rtl))}")
+    for a, b, _ in FSM_EDGES:
+        if a not in laid or b not in laid:
+            die(f"FSM edge {a}->{b}: unknown state")
+    sc = (ROOT / "rtl" / "scrub_ctrl.v").read_text(encoding="utf-8")
+    m2 = re.search(r"localparam \[2:0\]\s*(S_IDLE\s*=.*?);", sc, re.S)
+    if not m2:
+        die("rtl/scrub_ctrl.v: state localparams not found")
+    scrub = [n for n, _ in re.findall(r"(S_\w+)\s*=\s*3'd(\d+)", m2.group(1))]
+    return {"states": [{"name": n, "code": v} for n, v in rtl], "lanes": FSM_LANES,
+            "edges": [{"from": a, "to": b, "cond": c} for a, b, c in FSM_EDGES], "scrub_states": scrub}
+
+
+def layout_demo_json() -> dict:
+    """Module maps and stage images of the demo kit (results/demo/<run>/); the module areas must add up to the placed cell area."""
+    runs = {}
+    for tag in ("p4_ll8", "p5_m3", "p6_l2"):
+        p = RESULTS / "demo" / tag / "module_map.json"
+        if not p.is_file():
+            return {"available": False}
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if abs(sum(m["area_um2"] for m in d["modules"]) - d["placed_cell_area_um2"]) > 1.0:
+            die(f"{p}: module areas do not add up to the placed cell area")
+        for f in ("stage_floorplan", "stage_pdn", "stage_place", "stage_cts", "stage_route", "stage_final"):
+            src = RESULTS / "demo" / tag / f"{f}.png"
+            if not src.is_file():
+                die(f"missing {src}")
+            dst = ROOT / "site" / "public" / "assets" / "demo" / tag
+            dst.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst / f"{f}.png")
+        runs[tag] = d
+    return {"available": True, "runs": runs}
+
+
 def main() -> None:
     gen = {
         "asic": asic_json,
@@ -896,6 +1015,10 @@ def main() -> None:
         "multimem": multimem_json,
         "infield": infield_json,
         "soc": soc_json,
+        "proofs": proofs_json,
+        "doubts": doubts_json,
+        "fsm": fsm_json,
+        "layout_demo": layout_demo_json,
     }
     if "--check" in sys.argv:
         a = gen["asic"]()
@@ -913,6 +1036,22 @@ def main() -> None:
     if r.returncode:
         sys.stderr.write(r.stderr)
         die("site_traces.py failed")
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "site_cases.py")],
+        env=env, capture_output=True, text=True,
+    )
+    if r.returncode:
+        sys.stderr.write(r.stdout + r.stderr)
+        die("site_cases.py failed")
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "site_playground_vectors.py")],
+        env=env, capture_output=True, text=True,
+    )
+    sys.stdout.write(r.stdout)
+    if r.returncode:
+        sys.stderr.write(r.stdout + r.stderr)
+        die("site_playground_vectors.py failed")
+    print(f"wrote {OUT.relative_to(ROOT)}/cases.json ({len(json.loads((OUT / 'cases.json').read_text(encoding='utf-8'))['cases'])} cases)")
     for name, fn in gen.items():
         data = fn()
         (OUT / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n")

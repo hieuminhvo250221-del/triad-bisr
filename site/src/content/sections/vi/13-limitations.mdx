@@ -1,15 +1,14 @@
 ---
 title: "Giới hạn"
 kicker: "GIỚI HẠN"
-order: 16
+order: 21
 id: limitations
 ---
 - Chưa có silicon. Mọi kết quả là mô phỏng, phân tích tĩnh hoặc layout.
 - Bộ nhớ nhỏ (256 từ). Logic sửa lỗi vốn khiêm tốn với mảng megabit lại chiếm phần lớn ở đây.
 - Mô hình timing của macro chỉ có một góc và là mô hình giải tích, nên tần số báo cáo chủ yếu phản ánh
   logic lớp vỏ. Mô phỏng mức cổng chỉ kiểm chức năng; chú giải trễ không chạy được trên trình mô phỏng.
-- Các phân vùng được kiểm tra lần lượt, nên lỗi ghép cặp giữa các phân vùng và lỗi bộ giải mã địa chỉ chỉ
-  lộ ra ở lượt kiểm tra cuối, và khi đó mạch báo thất bại chứ không phân tích lại.
+- Các phân vùng được kiểm tra lần lượt. Lỗi bộ giải mã địa chỉ nằm giữa các phân vùng chỉ lộ ra ở lượt kiểm tra cuối, và khi đó mạch báo thất bại chứ không phân tích lại. Coupling giữa hai phân vùng phần lớn lọt qua tự kiểm: ECC sửa các bit sai nhưng các từ đó không được tính vào K, nên ở K = 0 ngân sách có thể bị vượt dù bài kiểm báo đạt (phần Nghi ngờ). Chưa được sửa ở phiên bản này; cách sửa (lượt kiểm tra cuối đếm các từ được ECC sửa và so với K) được lên kế hoạch ở bước tiếp theo.
 - Từ dự phòng là flip-flop và được coi là không lỗi.
 - Bốn trong sáu hỗn hợp khuyết tật lấy tỉ lệ phần trăm từ bài báo đã công bố, nhưng độ dài đoạn lỗi và
   hình dạng cụm là giả định của đề tài. Kết quả được báo theo từng hỗn hợp vì phụ thuộc vào nó.

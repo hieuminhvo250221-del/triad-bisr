@@ -16,10 +16,16 @@ import window128 from "../data/generated/window128.json";
 import multimem from "../data/generated/multimem.json";
 import infield from "../data/generated/infield.json";
 import soc from "../data/generated/soc.json";
+import cases from "../data/generated/cases.json";
+import proofs from "../data/generated/proofs.json";
+import doubts from "../data/generated/doubts.json";
+import fsm from "../data/generated/fsm.json";
+import layout_demo from "../data/generated/layout_demo.json";
+import playground_vectors from "../data/generated/playground_vectors.json";
 
 export const data = {
   asic, verification, ppa, protocol, reliability, automb,
-  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128, multimem, infield, soc,
+  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128, multimem, infield, soc, cases, proofs, doubts, fsm, layout_demo, playground_vectors,
 };
 
 type Files = keyof typeof data;

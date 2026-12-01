@@ -1,0 +1,40 @@
+[*] gtkwave save file for tools/demo/soc.sh (TRIAD-SoC); the dump file is given on the command line
+[timestart] 0
+@200
+-CPU bus
+@28
+soc_tb.clk
+soc_tb.dut.mem_valid
+soc_tb.dut.mem_ready
+@22
+soc_tb.dut.mem_addr[31:0]
+soc_tb.dut.mem_wdata[31:0]
+@200
+-Bridge to the TRIAD memory
+@22
+soc_tb.dut.u_bridge.state[2:0]
+@200
+-Self-test, repair, scrub
+@28
+soc_tb.dut.bist_start
+soc_tb.dut.bist_busy
+soc_tb.dut.bist_done
+soc_tb.dut.bist_pass
+soc_tb.dut.scrub_busy
+@200
+-Scrub events and corrections
+@28
+soc_tb.dut.ev_valid
+@22
+soc_tb.dut.ev_kind[1:0]
+soc_tb.dut.ev_addr[7:0]
+@28
+soc_tb.dut.budget_alarm
+soc_tb.dut.cpu_ce
+soc_tb.dut.cpu_ue
+@200
+-UART
+@28
+soc_tb.uart_tx
+soc_tb.trap
+[pattern_trace] 1

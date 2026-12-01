@@ -3,6 +3,7 @@
 Run python paper/gen_tables.py first, then (with python-pptx installed), from anywhere: paths are resolved relative to
 this file's location (slides/), i.e. the repo root is its parent.
 """
+import csv
 import re
 from pathlib import Path
 
@@ -752,7 +753,11 @@ if HAS_WINDOW:
 lim.append("The proofs have not been reviewed by a second person.")
 lim.append("In-field and lifetime results: simulation and a model with assumed rates; no re-steering of spare columns in the field.")
 lim.append("RISC-V demonstration: RTL simulation with a behavioural memory, not placed and routed.")
-bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=14)
+FM = list(csv.DictReader(open(ROOT / "results" / "verification" / "rtl_fault_models.csv", encoding="utf-8")))
+_oth = [int(r["over_budget"]) for r in FM if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
+lim.append(f"The budget K bounds only faults seen by the per-partition passes: inter-partition coupling faults are corrected by the ECC "
+           f"without being counted ({min(_oth)}–{max(_oth)} of 300 dies over budget at K = 0); RTL fix planned.")
+bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=13)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")
 
@@ -772,6 +777,62 @@ notes(s, "Treating ECC as a budgeted repair resource and steering spare columns 
       "depends on the defect mix. The complete design, models, results and this deck's sources are in the "
       "repository and on the project site.")
 
+
+# ============================ backup: why not simply add more spares or ECC ============================
+s = new_slide("Why not simply add more spares or more ECC?", 0)
+_n90 = list(csv.DictReader(open(ROOT / "results" / "explore" / "resource_n90.csv", encoding="utf-8")))
+_cost = {(r["resource"], int(r["value"])): r for r in csv.DictReader(open(ROOT / "results" / "explore" / "resource_cost.csv", encoding="utf-8"))}
+_rsw = {int(r["r"]): r for r in csv.DictReader(open(ROOT / "results" / "ppa" / "synth_r_sweep.csv", encoding="utf-8"))}
+_trials = {r["trials"] for r in _n90}
+assert len(_trials) == 1, _trials
+
+
+def _n90v(mix, R_, S_, K_=8):
+    hit = [x["n90"] for x in _n90 if x["mix"] == mix and x["P"] == "16" and x["R"] == str(R_) and x["S"] == str(S_) and x["K"] == str(K_)]
+    assert len(hit) == 1, (mix, R_, S_)
+    return ">30" if hit[0] == "inf" else f"{float(hit[0]):.2f}"
+
+
+rows_a = []
+for S_ in range(5):
+    c = _cost["S", S_]
+    rows_a.append([f"S = {S_}  (R = 2)", _n90v("oehler_d2", 2, S_), _n90v("date06_logic", 2, S_),
+                   f"{int(c['column_sets']):,} column sets, {c['physical_bits']} bits" + ("" if c["fits_macro"] == "1" else "  (macro: 32)")])
+for R_ in (0, 1, 2, 4, 8):
+    rows_a.append([f"R = {R_}  (S = 2)", _n90v("oehler_d2", R_, 2), _n90v("date06_logic", R_, 2),
+                   f"logic {int(_rsw[R_]['total_um2']):,} µm²" if R_ in _rsw else "–"])
+table(s, MARGIN, BODY_TOP, [3.0, 2.0, 2.0, 4.9], ["Resource", "Öhler d2", "DATE'06", "Cost"], rows_a,
+      aligns=[L, R, R, L], row_h=Inches(0.33), size=13, head_size=11)
+text(s, MARGIN, Inches(5.85), CONTENT_W, Inches(0.3),
+     [f"Defects tolerated at 90 % repair, 16 partitions, K = 8; {_trials.pop()} maps per point; rows with S ≠ 2 are model results, the hardware has S = 2 and the macro 32 bits."],
+     size=11, color=MUTED)
+text(s, MARGIN, Inches(6.25), CONTENT_W, Inches(0.4),
+     ["With line defects only spare words still help; without them steered columns do, but S = 3 does not fit the macro."], size=14, color=ACCENT)
+notes(s, "Each resource repairs one kind of fault, the gain saturates, and each has its own price. The columns are model results for S other than 2.")
+
+# ============================ backup: faults beyond stuck-at ============================
+s = new_slide("Faults beyond stuck-at", 0)
+GROUPS = [("Stuck-at and transition", lambda c: c in ("stuck_at", "transition")),
+          ("Coupling inside a word or a partition", lambda c: c.startswith("cf_") and not c.endswith("_other")),
+          ("Coupling across partitions", lambda c: c.startswith("cf_") and c.endswith("_other")),
+          ("Address decoder (alias)", lambda c: c.startswith("alias_"))]
+rows_b, tot = [], 0
+for name, f in GROUPS:
+    rs = [r for r in FM if f(r["fault_class"])]
+    tot += sum(int(r["dies"]) for r in rs)
+    rows_b.append([name, f"{sum(int(r['dies']) for r in rs):,}", f"{sum(int(r['clean_pass']) + int(r['repaired']) for r in rs):,}",
+                   f"{sum(int(r['rejected_1']) + int(r['rejected_2']) for r in rs):,}", f"{sum(int(r['escape']) for r in rs):,}",
+                   f"{sum(int(r['over_budget']) for r in rs if r['K'] == '0'):,}"])
+assert tot == sum(int(r["dies"]) for r in FM) and not sum(int(r["mismatches"]) for r in csv.DictReader(open(ROOT / "results" / "verification" / "rtl_fault_models.csv", encoding="utf-8")))
+table(s, MARGIN, BODY_TOP, [3.9, 1.0, 2.2, 1.4, 2.0, 1.7], ["Fault class", "Dies", "Repaired or passed", "Rejected", "Wrong data after pass", "Over budget, K=0"],
+      rows_b, aligns=[L, R, R, R, R, R], row_h=Inches(0.5), size=15, head_size=11)
+text(s, MARGIN, Inches(4.5), CONTENT_W, Inches(0.4),
+     [f"{tot:,} dies, RTL equal to the functional reference on all; no wrong data after a passing test."], size=15)
+text(s, MARGIN, Inches(5.1), CONTENT_W, Inches(0.8),
+     [f"The budget K bounds only faults seen by the per-partition passes: inter-partition coupling faults are corrected by the ECC without being counted ({min(_oth)}–{max(_oth)} of 300 dies over budget at K = 0); RTL fix planned."],
+     size=14, color=ACCENT)
+notes(s, "Experiment E4: transition, coupling and address-alias faults injected in the simulation memory, 300 dies per class and per K, RTL compared with the functional model of the same faults.")
+
 ds = new_slide(None, 0)
 text(ds, MARGIN, Inches(3.0), CONTENT_W, Inches(1.0), ["Backup"], font=TITLE_F, size=44, color=MUTED)
 TITLES[ds.slide_id] = "Backup"
@@ -782,7 +843,7 @@ MAIN = ["title", "The problem", "What is new and what is not", "Formulation", "W
         "Lifetime: which policy removes the risk?", "A RISC-V core on the repaired memory", "Limitations", "Conclusion"]
 BACKUP = ["Backup", "What exists, what is added", "Mechanised in Lean 4", "Evaluation setup", "Against autoMBIST",
           "Timing in every corner", "Cost of the pipeline", "Test time", "Several memories behind one analyser",
-          "Three-memory layout"]
+          "Three-memory layout", "Why not simply add more spares or more ECC?", "Faults beyond stuck-at"]
 ORDER = MAIN + BACKUP
 by_title = {t: i for i, t in TITLES.items()}
 if sorted(ORDER) != sorted(by_title) or len(by_title) != len(TITLES):

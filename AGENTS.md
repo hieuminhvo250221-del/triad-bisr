@@ -137,6 +137,12 @@ bash lean/check.sh                          # Lean: build, no sorry, axiom audit
 bash tb/bist_time.sh                        # BIST time in clock cycles per configuration and for the phase-1 RTL (git archive of bfc05d1)
 python tools/sta_summaries.py results/asic/p4_ll8   # check counts per corner and macro-path slacks from the stored STA reports (cross-checked with metrics.json)
 REPARSE=1 bash flow/yosys/sweep.sh build/tmp/s.csv  # re-read the synthesis reports in build/yosys/ without synthesising
+PYTHONPATH=model python model/analysis/resource_sweep.py --trials 400 --out build/export/explore   # exact repair rate over R, S, K (~50 min on 8 cores)
+python model/analysis/yield_density.py results build/export/explore   # yield at low defect densities from the stored repair rates
+bash flow/yosys/scale.sh                    # logic area against memory size (40 syntheses, ~11 min) -> build/export/ppa/synth_scaling.csv, synth_r_sweep.csv
+PYTHONPATH=model python model/analysis/fault_model_sweep.py --dies 300 --out build/export/verification   # faults beyond stuck-at, functional reference (model/triad/faultsim.py)
+bash tb/mass_fm.sh                          # the same fault classes on the RTL (Verilator) against faultsim; ~45 min
+PYTHONPATH=model python tools/site_cases.py # worked examples of the site (8 x 8 toy memory), checked against the solvers and brute force
 python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)
 ```
 

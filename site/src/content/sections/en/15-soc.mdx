@@ -1,7 +1,7 @@
 ---
 title: "A RISC-V core on the repaired memory (TRIAD-SoC)"
 kicker: "TRIAD-SoC"
-order: 15
+order: 19
 id: soc
 ---
 An unmodified PicoRV32 starts the self-test, reads the repair result, loads a program into the protected memory and
@@ -52,3 +52,7 @@ PicoRV32 is used at commit <Txt k="soc.picorv32.commit7" /> without changes.
 <p class="note"><strong>Limits.</strong> RTL simulation only. The TRIAD memory is a behavioural model, because the PDK has
 no 41-bit macro, and the system was not placed and routed. The boot memory is unprotected. Firmware and scenarios are a
 demonstration, not a verification of the processor.</p>
+
+## Block diagram and address map
+
+<BlockDiagram id="soc" />

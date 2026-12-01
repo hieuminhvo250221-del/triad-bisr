@@ -1,7 +1,7 @@
 ---
 title: "Sửa khi vận hành (TRIAD-L)"
 kicker: "TRIAD-L"
-order: 14
+order: 18
 id: infield
 ---
 Scrub qua cổng đọc thứ hai của macro tìm ra những từ đã phải nhờ ECC và chuyển chúng sang từ dự phòng còn trống.
@@ -69,3 +69,11 @@ ra lần tự kiểm loại những die vượt ngân sách, nếu không chúng
 cho macro này. Mô hình vòng đời chỉ có bằng Python và không gắn với RTL. Cột dự phòng không được lái lại khi vận
 hành. Lỗi chập chờn và hỏng flip-flop của từ dự phòng không được mô hình hoá. Scrub chỉ được hiện thực cho wrapper
 một bộ nhớ.</p>
+
+## Sơ đồ khối
+
+<BlockDiagram id="life" />
+
+## Logic nằm ở đâu trong layout
+
+<ModuleMap run="p6_l2" />

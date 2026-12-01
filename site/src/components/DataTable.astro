@@ -499,6 +499,49 @@ function tbl(): Tbl {
         })),
       };
     }
+    case "doubts-a1S":
+    case "doubts-a1R":
+    case "doubts-a1K": {
+      const A = data.doubts.a1;
+      const f2 = (x: number | null) => (x === null ? ">" + fmt(A_GT) : fmt(x, 2));
+      const A_GT = data.doubts.n90_gt;
+      const key = id === "doubts-a1S" ? "S" : id === "doubts-a1R" ? "R" : "K";
+      const lab = key === "S" ? "S" : key === "R" ? "R" : "K";
+      const rows = (A[key] as unknown as Record<string, any>[]).map((r): Row => {
+        let cost = "";
+        if (key === "S") cost = t("dbSets").replace("{n}", fmt(r.column_sets)).replace("{b}", fmt(r.phys_bits)) + (r.fits ? "" : "; " + t("dbFitsNo"));
+        else if (key === "R") cost = t("dbFfs").replace("{n}", fmt(r.ffs_p16)) + (r.logic_um2 ? "; " + t("dbLogic").replace("{n}", fmt(r.logic_um2)) : "");
+        else cost = t("dbFit").replace("{n}", fmt(r.fit_ceiling, 3));
+        return { cells: [{ v: String(r.v), cls: "numcol" }, { v: f2(r.n90.oehler_d2), cls: "numcol" }, { v: f2(r.n90.date06_logic), cls: "numcol" }, { v: cost }] };
+      });
+      return { compact: true, caption: t(("dbCap_a1" + key) as K), cols: [lab, "Öhler d2", "DATE'06", t("dbCost")], rows };
+    }
+    case "doubts-a2": {
+      const lab = (m: string) => (m === "oehler_d2" ? "Öhler d2" : m === "date06_logic" ? "DATE'06" : t("dbMixOwn"));
+      return { compact: true, caption: t("dbCap_a2"), cols: [t("dbMix"), t("dbNoPart"), t("dbPart")],
+        rows: data.doubts.a2.map((r): Row => ({ cells: [{ v: lab(r.mix) }, { v: fmt(r.plain_r8, 1), cls: "numcol" }, { v: fmt(r.part_r2, 1), cls: "numcol" }] })) };
+    }
+    case "doubts-b1": {
+      const f3 = (x: number) => fmt(x, 3);
+      const rows: Row[] = [];
+      for (const r of data.doubts.b1) {
+        for (const [lbl, g] of [["dbOne", r.single], ["db64", r.chip64]] as const) {
+          rows.push({ cells: [{ v: fmt(r.lam, 1), cls: "numcol" }, { v: t(lbl) }, { v: f3(g.none), cls: "numcol" }, { v: f3(g.exact2d), cls: "numcol" }, { v: f3(g.triad), cls: "numcol" }] });
+        }
+      }
+      return { compact: true, caption: t("dbCap_b1"), cols: [t("dbLam"), "", t("dbNone"), t("dbExact2d"), t("dbTriad")], rows };
+    }
+    case "doubts-b2": {
+      return { compact: true, caption: t("dbCap_b2"), cols: [t("dbWords"), t("dbWindow"), t("dbRatio"), t("dbSrc")],
+        rows: data.doubts.b2.map((r): Row => ({ cells: [{ v: fmt(r.words), cls: "numcol" }, { v: String(r.window), cls: "numcol" },
+          { v: fmt(r.ratio, 2), cls: "numcol" }, { v: r.source === "macro" ? t("dbSrcMacro") : t("dbSrcExtra") }] })) };
+    }
+    case "doubts-c1": {
+      return { compact: true, caption: t("dbCap_c1"), cols: [t("dbClass"), "K", t("dbClean"), t("dbRepaired"), t("dbRej"), t("dbEscape"), t("dbLeak"), t("dbOver")],
+        rows: data.doubts.c1.map((r): Row => ({ cells: [{ v: t(("dbFc_" + r.fault_class) as K) }, { v: String(r.K), cls: "numcol" }, { v: String(r.clean_pass), cls: "numcol" },
+          { v: String(r.repaired), cls: "numcol" }, { v: String(r.rejected_1 + r.rejected_2), cls: "numcol" }, { v: String(r.escape), cls: "numcol" },
+          { v: String(r.leak), cls: "numcol" }, { v: String(r.over_budget), cls: "numcol" }] })) };
+    }
     case "life-checks": {
       const I = data.infield;
       const row = (label: string, value: string): Row => ({ cells: [{ v: label }, { v: value, cls: "numcol" }] });

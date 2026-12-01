@@ -1,0 +1,72 @@
+---
+title: "Nghi ngờ và số liệu trả lời"
+kicker: "Nghi ngờ"
+order: 20
+id: doubts
+---
+Những câu hỏi một người đọc đa nghi sẽ đặt ra, mỗi câu có một trong ba nhãn:
+<span class="sbadge sok">đã trả lời bằng số liệu</span> <span class="sbadge">chỉ có lập luận</span>
+<span class="sbadge swarn">chưa trả lời</span>. Mọi số bên dưới đọc từ các tệp kết quả; bảng quét dùng
+<Num k="doubts.trials" /> bản đồ lỗi mỗi điểm trên bộ nhớ 256 từ với bộ giải chính xác. Các dòng có S khác 2 là kết quả
+mô hình: phần cứng chỉ có S = 2.
+
+## Về chính bài toán
+
+**Sao không tăng thật nhiều từ dự phòng, cột dự phòng hay ECC?** <span class="sbadge sok">đã trả lời bằng số liệu</span>
+Mỗi loại chữa một kiểu lỗi, lợi ích bão hoà, và mỗi loại có giá riêng.
+
+<DataTable id="doubts-a1S" />
+<DataTable id="doubts-a1R" />
+<DataTable id="doubts-a1K" />
+
+- Có lỗi đường (Öhler d2) thì cột bão hoà và K cũng bão hoà; chỉ từ dự phòng còn giúp, và dưới hai từ thì gần như vô dụng vì một lỗi word-line làm hỏng hai từ.
+- Không có lỗi đường thì cột lái theo phân vùng là thứ đáng giá nhất, nhưng S = 3 đã không vừa macro 32 bit.
+- Cho ECC dùng thoải mái (K lớn) không cải thiện tỉ lệ sửa quá K = 32 mà trần lỗi mềm tăng lên.
+
+**Bỏ phân vùng, dồn hết vào từ dự phòng thì sao?** <span class="sbadge sok">đã trả lời bằng số liệu</span>
+Tuỳ hỗn hợp lỗi: phân vùng chỉ thắng khi không có lỗi đường. Đây là điểm yếu thật của lựa chọn R = 2.
+
+<DataTable id="doubts-a2" />
+
+**Vì sao chọn R = 2, S = 2?** <span class="sbadge">chỉ có lập luận</span> S = 2 vì macro có 32 bit vật lý và mã dùng 30; R = 2 là
+số nhỏ nhất chịu được một lỗi word-line. Vừa với macro, không phải điểm tối ưu đã chứng minh.
+
+**ECC mạnh hơn (sửa hai bit) có cần bài toán này không?** <span class="sbadge swarn">chưa trả lời</span> Bài toán và các chứng minh viết cho mã sửa một bit.
+
+**Chặn R + S(R + K) + K để làm gì khi phần cứng không dùng bộ lưu lỗi kiểu đó?**
+<span class="sbadge">chỉ có lập luận</span> RTL dùng bitmap mỗi phân vùng nên không cần chặn. Chặn có giá trị cho kiến trúc dùng CAM; đó là
+kết quả lý thuyết, không phải thứ làm nên phần cứng này.
+
+**Nếu chính logic sửa lỗi bị hỏng?** <span class="sbadge swarn">chưa trả lời</span> Không mô hình hoá: từ dự phòng, bảng lái cột và bộ
+phân tích là logic thường, được coi là không lỗi.
+
+## Về tính thực tế
+
+**256 từ đã thực tế chưa?** <span class="sbadge sok">đã trả lời bằng số liệu</span> Tự nó thì chưa. Khuyết tật Poisson với trung bình
+lambda mỗi bộ nhớ (tham số quét, không phải số liệu nhà máy):
+
+<DataTable id="doubts-b1" />
+
+Với một bộ nhớ nhỏ ở mật độ lỗi thấp, cách sửa nào cũng đủ; phần hơn chỉ lộ ra khi mỗi bộ nhớ cỡ một khuyết tật trở lên, hoặc khi chip có
+nhiều bộ nhớ. Cỡ 256 từ để chứng minh cách làm, không phải cỡ mà nó sinh lợi.
+
+**Logic bằng nửa macro thì ai dùng, và bộ nhớ lớn hơn thì sao?** <span class="sbadge sok">đã trả lời bằng số liệu</span>
+Một phần là ngoại suy: chỉ dòng 256 từ dùng diện tích macro thật, các dòng khác dùng diện tích mỗi bit của macro 512 × 32.
+
+<DataTable id="doubts-b2" />
+
+**Macro không có cột dự phòng thật, vậy chúng là gì?** <span class="sbadge">chỉ có lập luận</span> Là hai bit vật lý thừa của macro 32 bit
+(mã dùng 30). Wrapper chép bit cần thay sang đó khi ghi và đưa về khi đọc.
+
+## Về mô hình lỗi
+
+**Chỉ stuck-at có đủ không?** <span class="sbadge sok">đã trả lời bằng số liệu</span> <span class="sbadge swarn">còn một lỗ hổng</span>
+RTL và mô hình chức năng khớp trên cả <Num k="doubts.c1_dies" /> die của bảng; mỗi lớp 300 die cho mỗi K, mỗi die 1 đến 3 lỗi.
+
+<DataTable id="doubts-c1" />
+
+- Stuck-at, transition và coupling trong cùng một từ hoặc một phân vùng luôn được phát hiện và sửa đúng; lỗi giải mã địa chỉ luôn được phát hiện (sửa được hoặc bị loại).
+- **Coupling giữa hai phân vùng khác nhau thì tự kiểm không thấy.** ECC sửa các bit sai nên không có dữ liệu sai, nhưng các từ đó không được tính vào K: ở K = 0 nhiều die vượt ngân sách mà bài kiểm vẫn báo đạt. Chưa được sửa ở phiên bản này; cách sửa (lượt kiểm tra cuối đếm các từ được ECC sửa và so với K) được lên kế hoạch ở bước tiếp theo.
+
+**Hỗn hợp lỗi lấy ở đâu?** <span class="sbadge">chỉ có lập luận</span> Phần trăm lấy từ hai bài báo; độ dài lỗi đường và hình dạng cụm là giả định.
+Không có dữ liệu nhà máy.

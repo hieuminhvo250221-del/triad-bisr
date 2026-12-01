@@ -1,0 +1,49 @@
+---
+import { data } from "../lib/data";
+import { getLang, fmt } from "../i18n";
+
+interface Props { run: "p4_ll8" | "p5_m3" | "p6_l2" }
+const { run } = Astro.props;
+const lang = getLang();
+const L = data.layout_demo as unknown as { available: boolean; runs?: Record<string, any> };
+const d = L.available ? L.runs![run] : null;
+const T: Record<string, Record<string, string>> = {
+  mod: { en: "Module", vi: "Module" }, cells: { en: "Cells", vi: "Số cell" }, area: { en: "Area (µm²)", vi: "Diện tích (µm²)" }, pct: { en: "Share", vi: "Tỉ lệ" },
+  basis: { en: "How assigned", vi: "Cách gán" },
+  total: { en: "Placed standard-cell area (fill and tap cells excluded)", vi: "Diện tích cell chuẩn đã đặt (không tính fill và tap)" },
+  named: { en: "named", vi: "theo tên" }, propagated: { en: "propagated", vi: "lan truyền" }, class: { en: "by cell class", vi: "theo loại cell" }, unassigned: { en: "unassigned", vi: "chưa gán" },
+  alt: { en: "Map of the placed design: for each bin the module with the most placed cell area", vi: "Bản đồ thiết kế đã đặt: mỗi ô là module có nhiều diện tích cell nhất" },
+};
+---
+{d && (
+  <figure class="figgraph modmap">
+    <div class="diagramwrap" tabindex="0" role="region" aria-label={T.alt![lang]}>
+      <svg viewBox={`0 0 ${d.grid[0]} ${d.grid[1]}`} role="img" aria-label={T.alt![lang]} style="min-width:560px;width:100%;height:auto" shape-rendering="crispEdges">
+        {(d.bins as number[][]).map((row, y) => {
+          const out: any[] = [];
+          let s = 0;
+          for (let xx = 1; xx <= row.length; xx++) {
+            if (xx === row.length || row[xx] !== row[s]) {
+              if (row[s]! >= 0) out.push(<rect x={s} y={y} width={xx - s} height="1.02" fill={d.modules[row[s]!].colour} />);
+              s = xx;
+            }
+          }
+          return out;
+        })}
+      </svg>
+    </div>
+    <table>
+      <caption>{d.title}: {T.total![lang]}: {fmt(d.placed_cell_area_um2)} µm²</caption>
+      <thead><tr><th scope="col">{T.mod![lang]}</th><th scope="col">{T.cells![lang]}</th><th scope="col">{T.area![lang]}</th><th scope="col">{T.pct![lang]}</th><th scope="col">{T.basis![lang]}</th></tr></thead>
+      <tbody>
+        {d.modules.map((m: any) => (
+          <tr>
+            <td><span class="swatch" style={`background:${m.colour}`} aria-hidden="true"></span> <span translate="no">{m.name}</span></td>
+            <td class="numcol">{fmt(m.cells)}</td><td class="numcol">{fmt(m.area_um2)}</td><td class="numcol">{fmt(m.pct, 1)} %</td>
+            <td>{Object.entries(m.basis).map(([k, v]) => `${T[k]?.[lang] ?? k} ${fmt(v as number)}`).join(", ")}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </figure>
+)}

@@ -1,0 +1,52 @@
+---
+import { getLang } from "../i18n";
+
+const lang = getLang();
+type L = Record<string, string>;
+const T: Record<string, L> = {
+  title: { en: "User write and read: timing in clock cycles", vi: "Ghi và đọc của người dùng: thời gian theo chu kỳ clock" },
+  desc: { en: "A write is one request cycle. A read: the request in cycle 0, the macro samples the address on the next rising edge and drives dout after the falling edge, the datapath registers it, steering, spare words and ECC decode follow, and rdata with rvalid are valid three clock edges after the request.",
+    vi: "Ghi mất một chu kỳ yêu cầu. Đọc: yêu cầu ở chu kỳ 0, macro lấy mẫu địa chỉ ở sườn lên kế tiếp và đưa dout ra sau sườn xuống, datapath chốt lại, rồi lái cột, từ dự phòng và giải mã ECC; rdata cùng rvalid hợp lệ sau ba sườn clock kể từ yêu cầu." },
+  clk: { en: "clk", vi: "clk" },
+  wreq: { en: "write request\n(req_en, req_we, addr, wdata)", vi: "yêu cầu ghi\n(req_en, req_we, addr, wdata)" },
+  wmac: { en: "macro writes (falling edge)", vi: "macro ghi (sườn xuống)" },
+  rreq: { en: "read request\n(req_en, req_addr)", vi: "yêu cầu đọc\n(req_en, req_addr)" },
+  rsamp: { en: "macro samples address (rising edge)", vi: "macro lấy mẫu địa chỉ (sườn lên)" },
+  rdout: { en: "dout valid (after falling edge)", vi: "dout hợp lệ (sau sườn xuống)" },
+  rreg: { en: "datapath register", vi: "thanh ghi datapath" },
+  rdec: { en: "steer, spare words,\nECC decode", vi: "lái cột, từ dự phòng,\ngiải mã ECC" },
+  rrdy: { en: "rdata, rvalid, rd_ce, rd_ue", vi: "rdata, rvalid, rd_ce, rd_ue" },
+  cyc: { en: "cycle", vi: "chu kỳ" },
+  src: { en: "Checked against rtl/triad_datapath.v and the cocotb helper user_check (reads rdata three falling edges after the request).",
+    vi: "Đã đối chiếu với rtl/triad_datapath.v và hàm user_check của cocotb (đọc rdata sau ba sườn xuống kể từ yêu cầu)." },
+};
+const X0 = 230, CW = 110, N = 5, RH = 44;
+// [row label key, start cycle (fractional), end cycle, text]
+const rows: [string, number, number, string][] = [
+  ["wreq", 0, 1, "W"], ["wmac", 1.5, 2.5, "write"],
+  ["rreq", 0, 1, "A"], ["rsamp", 1, 1.12, "↑"], ["rdout", 1.5, 3, "dout"], ["rreg", 2, 2.12, "↑"], ["rdec", 2, 3, "decode"], ["rrdy", 3, 4, "valid"],
+];
+const W = X0 + N * CW + 20, H = 40 + rows.length * RH + 30;
+const x = (c: number) => X0 + c * CW;
+const lines = (s: string) => s.split("\n");
+---
+<div class="diagramwrap" tabindex="0" role="region" aria-label={T.title![lang]}>
+  <svg class="archsvg bdsvg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="tm-t tm-d" style="min-width:760px">
+    <title id="tm-t">{T.title![lang]}</title>
+    <desc id="tm-d">{T.desc![lang]}</desc>
+    {Array.from({ length: N + 1 }, (_, c) => (
+      <g>
+        <line x1={x(c)} y1="28" x2={x(c)} y2={H - 26} stroke="var(--line)" stroke-width="1" />
+        {c < N && <text class="lb" x={x(c) + CW / 2} y="20" text-anchor="middle">{T.cyc![lang]} {c}</text>}
+      </g>
+    ))}
+    {rows.map(([k, s, e, txt], i) => (
+      <g>
+        {lines(T[k]![lang]!).map((ln, j, all) => <text class={j === 0 ? "nm" : "lb"} x="8" y={40 + i * RH + RH / 2 + (j - (all.length - 1) / 2) * 13 + 4}>{ln}</text>)}
+        <rect class={e - s < 0.2 ? "blk blk-acc" : "blk"} x={x(s)} y={40 + i * RH + 6} width={Math.max(8, (e - s) * CW)} height={RH - 12} />
+        <text class="lb" x={x(s) + Math.max(8, (e - s) * CW) / 2} y={40 + i * RH + RH / 2 + 4} text-anchor="middle">{txt}</text>
+      </g>
+    ))}
+  </svg>
+</div>
+<p class="muted">{T.src![lang]}</p>

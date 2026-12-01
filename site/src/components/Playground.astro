@@ -1,0 +1,196 @@
+---
+import { data } from "../lib/data";
+import { t, getLang } from "../i18n";
+
+const lang = getLang();
+const cases = data.cases.cases as unknown as { id: string; title: Record<string, string>; faults: number[][]; R: number; S: number; K: number; P: number }[];
+const keys = [
+  "cwStart", "cwTwoParts", "cwMustWord", "cwMustCol", "cwKernel0", "cwKernel", "cwEnum", "cwBudgetOk", "cwBudgetBad",
+  "cwReject_bound", "cwReject_words", "cwReject_cols", "cwReject_conflict", "cwPart", "cwDp", "cwAlloc", "cwVerdictOk", "cwVerdictBad",
+  "cwBaselines", "cwExhaustive", "cwFails", "cwEccN", "cwNone", "cwTagForced", "cwTagForcedShort", "cwTagSpare", "cwTagEcc",
+  "cwSet1", "cwSetN", "cwInfeasible", "cwChosen", "cwEnumCaption", "cwColSet", "cwConflict", "cwSingle", "cwBought",
+  "pyVerdictOk", "pyVerdictBad", "pyAgree", "pyDisagree", "pyBaseOne", "pyBaseNone", "pyCell", "pyFaulty", "pyGood", "pyGridLabel",
+] as const;
+const T = Object.fromEntries(keys.map((k) => [k, t(k)]));
+const preset = Object.fromEntries(cases.map((c) => [c.id, { f: c.faults, R: c.R, S: c.S, K: c.K, P: c.P }]));
+const ui = { lang, ok: t("statusOk"), open: t("statusWarn") };
+const n = data.playground_vectors.count;
+const title = (c: (typeof cases)[number]) => c.title[lang] ?? c.title.en;
+const stepper = (id: string, label: string, min: number, max: number) => ({ id, label, min, max });
+const steppers = [stepper("R", t("pyR"), 0, 3), stepper("S", t("pyS"), 0, 2), stepper("K", t("pyK"), 0, 8)];
+---
+<div class="stepper playground" id="playground" data-playground data-i18n={JSON.stringify(T)} data-ui={JSON.stringify(ui)}>
+  <script type="application/json" class="py-presets" is:inline set:html={JSON.stringify(preset)} />
+  <div class="py-top">
+    <div class="py-gridcol">
+      <div class="py-grid" role="group" aria-label={t("pyGridLabel")}>
+        <span class="py-corner" aria-hidden="true"></span>
+        {Array.from({ length: 8 }, (_, b) => <span class="py-hdr mono" aria-hidden="true">{b}</span>)}
+        {Array.from({ length: 8 }, (_, w) => (
+          <>
+            <span class="py-rowlab mono" aria-hidden="true">w{w}</span>
+            {Array.from({ length: 8 }, (_, b) => (
+              <button type="button" class="py-cell" data-w={w} data-b={b} aria-pressed="false" tabindex={w === 0 && b === 0 ? 0 : -1}
+                      aria-label={t("pyCell").replace("{w}", String(w)).replace("{b}", String(b)).replace("{s}", t("pyGood"))}></button>
+            ))}
+          </>
+        ))}
+      </div>
+      <p class="muted py-hint">{t("pyHint")}</p>
+    </div>
+    <div class="py-ctl">
+      {steppers.map((s) => (
+        <div class="py-step" data-stepper-id={s.id} data-min={s.min} data-max={s.max}>
+          <span class="py-lab">{s.label}</span>
+          <button type="button" class="py-dec" aria-label={`${s.label} −1`}>−</button>
+          <output class="mono py-val" aria-live="off">0</output>
+          <button type="button" class="py-inc" aria-label={`${s.label} +1`}>+</button>
+        </div>
+      ))}
+      <div class="py-step">
+        <span class="py-lab">{t("pyP")}</span>
+        <button type="button" class="py-p" data-p="1" aria-pressed="true">1</button>
+        <button type="button" class="py-p" data-p="2" aria-pressed="false">2</button>
+      </div>
+      <div class="py-step py-actions">
+        <button type="button" class="py-clear">{t("pyClear")}</button>
+        <button type="button" class="py-random">{t("pyRandom")}</button>
+      </div>
+      <label class="py-preset-l">{t("pyPreset")}
+        <select class="py-preset" translate="no">
+          <option value="">–</option>
+          {cases.map((c) => <option value={c.id}>{title(c)}</option>)}
+        </select>
+      </label>
+    </div>
+  </div>
+  <p class="scap" aria-live="polite" role="status">
+    <span class="sbadge" hidden></span>
+    <span class="py-verdict"></span>
+  </p>
+  <p class="py-result"></p>
+  <p class="py-base"></p>
+  <p class="py-agree mono"></p>
+  <div class="py-out">
+    <div class="cw-gridwrap"><svg class="cw-svg py-svg" role="img" aria-label={t("cwGridLabel")}></svg></div>
+    <ol class="py-steps"></ol>
+  </div>
+  <p class="muted py-note">{t("pyNote").replace("{n}", n.toLocaleString(lang === "vi" ? "vi-VN" : "en-US"))}</p>
+</div>
+<script>
+  import { trace, bruteForce, greedy, eccFirst, type Faults } from "../lib/miniSolver";
+  import { caseSVG, caseCaption, enumTable, stepCount, CW_W, CW_H, type CaseText, type CaseData } from "../lib/caseTrace";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-playground]")) {
+    const T = JSON.parse(root.dataset.i18n!) as CaseText;
+    const ui = JSON.parse(root.dataset.ui!) as { lang: string; ok: string; open: string };
+    const presets = JSON.parse(root.querySelector(".py-presets")!.textContent!) as
+      Record<string, { f: number[][]; R: number; S: number; K: number; P: number }>;
+    const cells = [...root.querySelectorAll<HTMLButtonElement>(".py-cell")];
+    const out = {
+      verdict: root.querySelector<HTMLElement>(".py-verdict")!, badge: root.querySelector<HTMLElement>(".sbadge")!,
+      result: root.querySelector<HTMLElement>(".py-result")!, base: root.querySelector<HTMLElement>(".py-base")!,
+      agree: root.querySelector<HTMLElement>(".py-agree")!, svg: root.querySelector<SVGSVGElement>(".py-svg")!,
+      steps: root.querySelector<HTMLElement>(".py-steps")!,
+    };
+    const st = { f: new Array(8).fill(0) as Faults, R: 1, S: 1, K: 1, P: 1 };
+    const vals: Record<string, HTMLOutputElement> = {};
+    for (const el of root.querySelectorAll<HTMLElement>("[data-stepper-id]")) vals[el.dataset.stepperId!] = el.querySelector("output")!;
+    const sel = root.querySelector<HTMLSelectElement>(".py-preset")!;
+    out.svg.setAttribute("viewBox", `0 0 ${CW_W} ${CW_H}`);
+
+    const hex = () => st.f.map((m) => m.toString(16).padStart(2, "0")).join("");
+    function readHash() {
+      const m = location.hash.match(/playground\?(.+)/);
+      if (!m) return false;
+      const q = new URLSearchParams(m[1]);
+      const f = q.get("f") ?? "";
+      if (/^[0-9a-f]{16}$/.test(f)) st.f = Array.from({ length: 8 }, (_, w) => parseInt(f.slice(2 * w, 2 * w + 2), 16));
+      const num = (k: string, lo: number, hi: number, d: number) => { const v = Number(q.get(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
+      st.R = num("r", 0, 3, st.R); st.S = num("s", 0, 2, st.S); st.K = num("k", 0, 8, st.K);
+      st.P = q.get("p") === "2" ? 2 : 1;
+      return true;
+    }
+    const writeHash = () => history.replaceState(null, "", `#playground?f=${hex()}&r=${st.R}&s=${st.S}&k=${st.K}&p=${st.P}`);
+
+    function syncControls() {
+      cells.forEach((c) => {
+        const w = Number(c.dataset.w), b = Number(c.dataset.b);
+        const on = !!(st.f[w]! >> b & 1);
+        c.setAttribute("aria-pressed", String(on));
+        c.setAttribute("aria-label", T.pyCell!.replace("{w}", String(w)).replace("{b}", String(b)).replace("{s}", on ? T.pyFaulty! : T.pyGood!));
+      });
+      vals.R!.textContent = String(st.R); vals.S!.textContent = String(st.S); vals.K!.textContent = String(st.K);
+      for (const b of root.querySelectorAll<HTMLButtonElement>(".py-p")) b.setAttribute("aria-pressed", String(Number(b.dataset.p) === st.P));
+      for (const el of root.querySelectorAll<HTMLElement>("[data-stepper-id]")) {
+        const id = el.dataset.stepperId as "R" | "S" | "K";
+        el.querySelector<HTMLButtonElement>(".py-dec")!.disabled = st[id] <= Number(el.dataset.min);
+        el.querySelector<HTMLButtonElement>(".py-inc")!.disabled = st[id] >= Number(el.dataset.max);
+      }
+    }
+    function solve() {
+      const tr = trace(st.f, st.R, st.S, st.K, st.P);
+      const bf = bruteForce(st.f, st.R, st.S, st.K, st.P);
+      const faults: number[][] = [];
+      st.f.forEach((m, w) => { for (let b = 0; b < 8; b++) if (m >> b & 1) faults.push([w, b]); });
+      const c = { faults, R: st.R, S: st.S, K: st.K, P: st.P, steps: tr.steps, result: tr.result, exhaustive: bf.candidates,
+        baselines: st.P === 1 ? { greedy: greedy(st.f, st.R, st.S, st.K), ecc_first: eccFirst(st.f, st.R, st.S, st.K) } : {} } as unknown as CaseData;
+      const n = stepCount(c);
+      const verdict = tr.result.repairable;
+      out.badge.hidden = false;
+      out.badge.className = `sbadge ${verdict ? "sok" : "swarn"}`;
+      out.badge.textContent = verdict ? ui.ok : ui.open;
+      out.verdict.textContent = verdict ? T.pyVerdictOk!.replace("{e}", String(tr.result.ecc)) : T.pyVerdictBad!;
+      out.result.textContent = caseCaption(c, n - 1, T, false).text;
+      out.base.textContent = st.P === 1
+        ? T.pyBaseOne!.replace("{g}", fmtBase(c.baselines as { greedy: number | null }, "greedy")).replace("{f}", fmtBase(c.baselines as { ecc_first: number | null }, "ecc_first"))
+        : T.pyBaseNone!;
+      const agrees = bf.repairable === verdict && (!verdict || bf.ecc === tr.result.ecc);
+      out.agree.textContent = (agrees ? T.pyAgree! : T.pyDisagree!).replace("{n}", String(bf.candidates));
+      out.svg.innerHTML = caseSVG(c, n - 1, T);
+      out.steps.innerHTML = Array.from({ length: n - 1 }, (_, i) =>
+        `<li>${esc(caseCaption(c, i, T).text)}${enumTable(c, i, T)}</li>`).join("");
+    }
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const fmtBase = (o: Record<string, number | null>, k: string) => (o[k] == null ? T.cwFails! : T.cwEccN!.replace("{e}", String(o[k])));
+    function update(write: boolean) { syncControls(); solve(); if (write) writeHash(); }
+
+    function move(c: HTMLButtonElement, dw: number, db: number) {
+      const w = Math.max(0, Math.min(7, Number(c.dataset.w) + dw)), b = Math.max(0, Math.min(7, Number(c.dataset.b) + db));
+      const n = cells[w * 8 + b]!;
+      cells.forEach((x) => x.tabIndex = -1);
+      n.tabIndex = 0; n.focus();
+    }
+    for (const c of cells) {
+      c.addEventListener("click", () => { const w = Number(c.dataset.w); st.f[w] = st.f[w]! ^ (1 << Number(c.dataset.b)); update(true); });
+      c.addEventListener("keydown", (e) => {
+        const d: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+        const m = d[e.key];
+        if (m) { move(c, m[0], m[1]); e.preventDefault(); }
+      });
+    }
+    for (const el of root.querySelectorAll<HTMLElement>("[data-stepper-id]")) {
+      const id = el.dataset.stepperId as "R" | "S" | "K";
+      el.querySelector(".py-dec")!.addEventListener("click", () => { st[id]--; update(true); });
+      el.querySelector(".py-inc")!.addEventListener("click", () => { st[id]++; update(true); });
+    }
+    for (const b of root.querySelectorAll<HTMLButtonElement>(".py-p")) b.addEventListener("click", () => { st.P = Number(b.dataset.p); update(true); });
+    root.querySelector(".py-clear")!.addEventListener("click", () => { st.f = new Array(8).fill(0); sel.value = ""; update(true); });
+    root.querySelector(".py-random")!.addEventListener("click", () => {
+      st.f = new Array(8).fill(0);
+      for (let i = 0, n = 2 + Math.floor(Math.random() * 7); i < n; i++) st.f[Math.floor(Math.random() * 8)]! |= 1 << Math.floor(Math.random() * 8);
+      sel.value = ""; update(true);
+    });
+    sel.addEventListener("change", () => {
+      const p = presets[sel.value];
+      if (!p) return;
+      st.f = new Array(8).fill(0);
+      for (const [w, b] of p.f) st.f[w!]! |= 1 << b!;
+      st.R = p.R; st.S = p.S; st.K = p.K; st.P = p.P;
+      update(true);
+    });
+    if (!readHash()) { const p = presets.abcd!; for (const [w, b] of p.f) st.f[w!]! |= 1 << b!; st.R = p.R; st.S = p.S; st.K = p.K; st.P = p.P; }
+    update(false);
+    window.addEventListener("hashchange", () => { if (location.hash.includes("playground?") && readHash()) update(false); });
+  }
+</script>

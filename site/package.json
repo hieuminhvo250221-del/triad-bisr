@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "astro dev",
     "data": "python ../tools/site_data.py",
-    "build": "npm run data && astro check && astro build",
+    "build": "npm run data && node scripts/check_solver.mjs && astro check && astro build",
     "check": "astro check",
+    "check-solver": "node scripts/check_solver.mjs",
     "preview": "astro preview",
     "screens": "node scripts/screens.mjs"
   },

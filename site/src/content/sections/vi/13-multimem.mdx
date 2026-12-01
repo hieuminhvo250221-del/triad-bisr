@@ -1,7 +1,7 @@
 ---
 title: "Nhiều bộ nhớ, một bộ phân tích"
 kicker: "TRIAD-M"
-order: 13
+order: 17
 id: multimem
 ---
 Dùng chung một bộ phân tích cho nhiều bộ nhớ và dùng chung phần tử dự phòng giữa các bộ nhớ đều là
@@ -56,3 +56,11 @@ clock, như một bộ đồng bộ reset chạy ở sườn xuống tạo ra. L
 
 Như layout một bộ nhớ, đây chưa phải kết quả sạch sign-off: vẫn còn vi phạm slew,
 fanout và điện dung tối đa, và mô hình timing của macro chỉ có ở góc điển hình.
+
+## Sơ đồ khối
+
+<BlockDiagram id="multi" />
+
+## Logic nằm ở đâu trong layout
+
+<ModuleMap run="p5_m3" />

@@ -1,7 +1,7 @@
 ---
 title: "Verification"
 kicker: "VERIFICATION"
-order: 9
+order: 13
 id: verification
 ---
 The RTL is checked against a Python model that follows the hardware algorithm step by step, including
@@ -18,3 +18,7 @@ reading back from any starting state. The dynamic programme is checked for every
 listed, 4 and 8 partitions; at the 16 partitions of the layout the solver did not finish in 50 minutes. Two entries are marked open on purpose. Free-form traffic on the steering datapath is checked to
 11 cycles only. The gate-level simulation of the routed netlist is functional,
 without back-annotated delays.
+
+## A BIST run, annotated
+
+<Figure src="/assets/demo/bist_wave.png" alt="Waveform of one BIST run: the bisr_ctrl state by name over time, the fault reports, the writes of the steering table and spare words, and bist_done" caption="Evidence that the controller runs the three passes in order: simulation of a die with three faulty cells (tools/demo/die.sh --waves, rendered by tools/demo/wave_png.py). Pass 1 steps through the partitions, pass 2 writes the steering table, pass 3 verifies; bist_done rises once at the end." width={1320} height={770} />

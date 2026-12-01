@@ -1,7 +1,7 @@
 ---
 title: "Lõi RISC-V chạy trên bộ nhớ đã sửa (TRIAD-SoC)"
 kicker: "TRIAD-SoC"
-order: 15
+order: 19
 id: soc
 ---
 Một PicoRV32 không sửa đổi khởi động tự kiểm, đọc kết quả sửa, nạp một chương trình vào bộ nhớ được bảo vệ và chạy
@@ -50,3 +50,7 @@ sẵn ở bộ nhớ TRIAD; PicoRV32 dùng ở commit <Txt k="soc.picorv32.commi
 <p class="note"><strong>Giới hạn.</strong> Chỉ mô phỏng RTL. Bộ nhớ TRIAD là mô hình hành vi vì PDK không có macro 41 bit,
 và hệ thống chưa được place-and-route. Bộ nhớ khởi động không được bảo vệ. Firmware và các kịch bản là trình diễn,
 không phải kiểm chứng bộ xử lý.</p>
+
+## Sơ đồ khối và bản đồ địa chỉ
+
+<BlockDiagram id="soc" />

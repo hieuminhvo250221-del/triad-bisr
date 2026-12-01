@@ -1,7 +1,7 @@
 ---
 title: "In-field repair (TRIAD-L)"
 kicker: "TRIAD-L"
-order: 14
+order: 18
 id: infield
 ---
 Scrubbing through the macro's second read port finds words that have come to rely on ECC and moves them to
@@ -72,3 +72,11 @@ unnoticed: <Num k="infield.table_od.1.rejected.2" /> of 100 000 dies at H = 2 wi
 macro. The lifetime model is Python only and not tied to the RTL. Spare columns are not re-steered in the field.
 Intermittent faults and failures of spare-word flip-flops are not modelled. Scrubbing is implemented for the
 single-memory wrapper only.</p>
+
+## Block diagram
+
+<BlockDiagram id="life" />
+
+## Where the logic sits in the layout
+
+<ModuleMap run="p6_l2" />

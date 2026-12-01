@@ -30,6 +30,10 @@
 6. Hệ ba bộ nhớ đạt 21 ns chứ không phải 20 ns. Phần RISC-V chỉ là mô phỏng với bộ nhớ hành vi.
 7. Mô hình vòng đời dùng tốc độ lỗi giả định.
 8. Chứng minh chưa có người thứ hai rà soát; Lean gắn với mã chỉ qua test.
+9. Ngân sách K chỉ là trần với lỗi mà lượt 1–2 nhìn thấy: lỗi coupling giữa hai phân vùng được ECC sửa mà không bị đếm
+   (thí nghiệm E4). Chưa sửa trong phiên bản này.
+10. Với lỗi đường, thêm từ dự phòng hiệu quả hơn phân vùng; ở mật độ lỗi thấp, một bộ nhớ nhỏ sửa kiểu nào cũng đủ
+    (`06_phan_bien.md` mục A2, B1).
 
 ## Trạng thái các tuyên bố (từ `python tools/check_claims.py --strict`)
 

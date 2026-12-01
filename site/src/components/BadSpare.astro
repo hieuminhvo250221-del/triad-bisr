@@ -1,0 +1,37 @@
+---
+import { data } from "../lib/data";
+import { t } from "../i18n";
+import { CELL, ML as CML, MT as CMT } from "../lib/caseTrace";
+
+const b = data.cases.bad_spare;
+const CS = CELL, ML = CML, MT = CMT;
+const faults = new Set((b.raw as number[][]).map(([w, c]) => `${w},${c}`));
+const steered = (b.steer as (number | null)[]).map((c, sp) => (c == null ? null : [c, 8 + sp] as [number, number]));
+const W = ML + 10 * CS + 8, H = MT + 8 * CS + 8;
+---
+<figure class="figgraph">
+  <svg style={`max-width:${W}px`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("cwBadCaption")}>
+    {Array.from({ length: 10 }, (_, c) => (
+      <text class="glab" x={ML + c * CS + CS / 2} y={MT - 10} text-anchor="middle">{c}</text>
+    ))}
+    {Array.from({ length: 8 }, (_, w) => (
+      <text class="glab" x={ML - 8} y={MT + w * CS + CS / 2 + 4} text-anchor="end">w{w}</text>
+    ))}
+    {Array.from({ length: 8 }, (_, w) => Array.from({ length: 10 }, (_, c) => (
+      <rect x={ML + c * CS + 1} y={MT + w * CS + 1} width={CS - 2} height={CS - 2}
+            fill={c >= 8 ? "var(--raised)" : "none"} stroke="var(--line)" />
+    )))}
+    {[...faults].map((k) => {
+      const [w, c] = k.split(",").map(Number) as [number, number];
+      return <circle cx={ML + c! * CS + CS / 2} cy={MT + w! * CS + CS / 2} r="7" fill="var(--ink)" />;
+    })}
+    {steered.map((s) => s && (
+      <>
+        <rect x={ML + s[1] * CS + 2} y={MT + 2} width={CS - 4} height={8 * CS - 4} fill="none" stroke="var(--accent)" stroke-width="1.6" />
+        <rect x={ML + s[0] * CS + 2} y={MT + 2} width={CS - 4} height={8 * CS - 4} fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 2" />
+      </>
+    ))}
+  </svg>
+  <figcaption class="gcap">{t("cwBadCaption")}</figcaption>
+  <p>{t("cwBadText")}</p>
+</figure>

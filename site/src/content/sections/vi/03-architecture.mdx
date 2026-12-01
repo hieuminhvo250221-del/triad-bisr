@@ -1,7 +1,7 @@
 ---
 title: "Kiến trúc"
 kicker: "HỆ THỐNG"
-order: 3
+order: 7
 id: architecture
 ---
 Macro lưu 32 bit mỗi từ. Bit 0 đến 29 chứa từ mã Hsiao SEC-DED (24 bit dữ liệu và 6 bit kiểm tra); bit 30
@@ -26,3 +26,17 @@ bản đồ lỗi ngẫu nhiên ở các cấu hình dưới đây. Layout dùng
 
 Sky130 không có eFuse nên đây là sửa mềm. Một cổng nối tiếp dịch trạng thái sửa ra ngoài sau khi kiểm tra
 và nạp lại sau reset, nhờ đó không phải chạy lại phép kiểm tra mỗi lần cấp nguồn.
+
+## Bộ điều khiển như một máy trạng thái
+
+Mười sáu trạng thái của `bisr_ctrl`, đọc từ RTL khi dựng trang (bản dựng thất bại nếu hình và RTL không khớp).
+
+<FsmDiagram />
+
+## Thời gian của một truy cập người dùng
+
+<TimingDiagram />
+
+## Luồng dữ liệu của bộ phân tích
+
+<BlockDiagram id="analyser" />

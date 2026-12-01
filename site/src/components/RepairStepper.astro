@@ -77,7 +77,7 @@ const ui = { stepOf: t("stepOfLabel"), scNames, pass: t("statusOk"), open: t("st
     function writeHash() {
       history.replaceState(null, "", `#repair-walk?s=${sc.id}&p=${pos}`);
     }
-    function render() {
+    function render(write = true) {
       const steps = stepIds(sc);
       pos = Math.max(0, Math.min(pos, steps.length - 1));
       const step = steps[pos]!;
@@ -93,7 +93,7 @@ const ui = { stepOf: t("stepOfLabel"), scNames, pass: t("statusOk"), open: t("st
       }
       prev.disabled = pos === 0;
       next.disabled = pos === steps.length - 1;
-      writeHash();
+      if (write) writeHash();
     }
     sel.addEventListener("change", () => {
       sc = scenarios.find((s) => s.id === sel.value) ?? sc;
@@ -102,7 +102,7 @@ const ui = { stepOf: t("stepOfLabel"), scNames, pass: t("statusOk"), open: t("st
     prev.addEventListener("click", () => { pos--; render(); });
     next.addEventListener("click", () => { pos++; render(); });
     applyHash();
-    if (stepIds(sc)[pos] !== 0 || sc.id !== "mixed") render();
+    if (stepIds(sc)[pos] !== 0 || sc.id !== "mixed") render(false);
     else { prev.disabled = true; prog.textContent = ui.stepOf.replace("{n}", "1").replace("{m}", String(stepIds(sc).length)); }
     void SVG_W; void SVG_H;
   }

@@ -1,0 +1,34 @@
+---
+import { data } from "../lib/data";
+import { getLang } from "../i18n";
+
+type L = Record<string, string>;
+type Lm = Record<string, string[]>;
+const lang = getLang() as "en" | "vi";
+const P = data.proofs as unknown as {
+  intro: L; labels: Record<string, L>; not_mechanised: Lm;
+  steps: { id: string; title: L; what: L; statement: L; proof: Lm; lean: string; test: string; hw: L }[];
+};
+const lab = (k: string) => P.labels[k]![lang]!;
+---
+<div class="method">
+  <p>{P.intro[lang]}</p>
+  {P.steps.map((s) => (
+    <section class="method-step" id={`method-${s.id}`}>
+      <h3>{s.title[lang]}</h3>
+      <p>{s.what[lang]}</p>
+      <p class="method-meta">{s.statement[lang]}</p>
+      <details class="proof">
+        <summary>{lab("proof")}</summary>
+        <div class="proof-body">{s.proof[lang]!.map((para) => <p>{para}</p>)}</div>
+      </details>
+      <p class="method-meta"><strong>{lab("lean")}:</strong> <code translate="no">{s.lean}</code></p>
+      <p class="method-meta"><strong>{lab("test")}:</strong> <code translate="no">{s.test}</code></p>
+      <p class="method-meta"><strong>{lab("hw")}:</strong> {s.hw[lang]}</p>
+    </section>
+  ))}
+  <section class="method-step">
+    <h3>{lab("notes")}</h3>
+    <ul>{P.not_mechanised[lang]!.map((x) => <li>{x}</li>)}</ul>
+  </section>
+</div>

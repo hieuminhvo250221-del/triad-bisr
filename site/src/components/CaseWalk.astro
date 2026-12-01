@@ -1,0 +1,143 @@
+---
+import { data } from "../lib/data";
+import { t, getLang } from "../i18n";
+import { caseSVG, caseCaption, enumTable, stepCount, CW_W, CW_H, type CaseText, type CaseData } from "../lib/caseTrace";
+
+const lang = getLang();
+const cases = data.cases.cases as unknown as (CaseData & { title: Record<string, string>; point: Record<string, string> })[];
+const GROUPS = ["basic", "must", "joint", "others", "reject", "special", "partition"] as const;
+const keys = [
+  "cwStart", "cwTwoParts", "cwMustWord", "cwMustCol", "cwKernel0", "cwKernel", "cwEnum", "cwBudgetOk", "cwBudgetBad",
+  "cwReject_bound", "cwReject_words", "cwReject_cols", "cwPart", "cwDp", "cwAlloc", "cwVerdictOk", "cwVerdictBad",
+  "cwBaselines", "cwExhaustive", "cwFails", "cwEccN", "cwNone", "cwTagForced", "cwTagForcedShort", "cwTagSpare", "cwTagEcc",
+  "cwSet1", "cwSetN", "cwInfeasible", "cwChosen", "cwEnumCaption", "cwColSet", "cwConflict", "cwSingle", "cwBought",
+] as const;
+const T = Object.fromEntries(keys.map((k) => [k, t(k)])) as CaseText;
+const first = cases.find((c) => c.id === "abcd")!;
+const ui = {
+  stepOf: t("cwStepOf"), ok: t("statusOk"), open: t("statusWarn"),
+  groups: Object.fromEntries(GROUPS.map((g) => [g, t(`cwGroup_${g}` as never)])),
+  lang,
+};
+const title = (c: (typeof cases)[number]) => c.title[lang] ?? c.title.en;
+---
+<div class="stepper casewalk" id="case-walk" data-casewalk data-i18n={JSON.stringify(T)} data-ui={JSON.stringify(ui)}>
+  <script type="application/json" class="case-data" is:inline set:html={JSON.stringify(cases.map((c) => ({ ...c, bad: undefined })))} />
+  <div class="cw-tabs" role="group" aria-label={t("cwGroups")}>
+    {GROUPS.map((g) => (
+      <button type="button" class="cw-tab" data-group={g} aria-pressed={g === first.group ? "true" : "false"}>
+        {t(`cwGroup_${g}` as never)}
+      </button>
+    ))}
+  </div>
+  <div class="stepper-ctl">
+    <label>{t("cwCase")}
+      <select class="cw-sel" translate="no">
+        {cases.filter((c) => c.group === first.group).map((c) => <option value={c.id} selected={c.id === first.id}>{title(c)}</option>)}
+      </select>
+    </label>
+    <span class="stepper-btns">
+      <button type="button" class="cprev" disabled>{t("stepPrev")}</button>
+      <button type="button" class="cnext">{t("stepNext")}</button>
+    </span>
+    <span class="sprog mono cprog">{t("cwStepOf").replace("{n}", "1").replace("{m}", String(stepCount(first)))}</span>
+  </div>
+  <p class="cw-point muted"></p>
+  <p class="scap" aria-live="polite">
+    <span class="sbadge" hidden></span>
+    <span class="ccaptxt">{caseCaption(first, 0, T).text}</span>
+  </p>
+  <div class="cw-body">
+    <div class="cw-gridwrap" tabindex="0" role="region" aria-label={t("cwGridLabel")}>
+      <svg class="cw-svg" viewBox={`0 0 ${CW_W} ${CW_H}`} role="img" aria-label={t("cwGridLabel")} set:html={caseSVG(first, 0, T)} />
+    </div>
+    <div class="cw-enumwrap" set:html={enumTable(first, 0, T)} />
+  </div>
+  <p class="cw-legend mono">
+    <span><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="cfault" cx="7" cy="7" r="5"/></svg>{t("cwLegFault")}</span>
+    <span><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="cfault-h" cx="7" cy="7" r="5"/></svg>{t("cwLegGone")}</span>
+    <span><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="ccol" x="3" y="1" width="8" height="12"/></svg>{t("cwLegCol")}</span>
+    <span><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="cspare" x="0" y="3" width="14" height="8"/></svg>{t("cwLegSpare")}</span>
+    <span><svg viewBox="0 0 14 14" aria-hidden="true"><rect class="cecc" x="1" y="3" width="12" height="8"/></svg>{t("cwLegEcc")}</span>
+  </p>
+</div>
+<script>
+  import { caseSVG, caseCaption, enumTable, stepCount, type CaseText, type CaseData } from "../lib/caseTrace";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-casewalk]")) {
+    const T = JSON.parse(root.dataset.i18n!) as CaseText;
+    const ui = JSON.parse(root.dataset.ui!) as { stepOf: string; ok: string; open: string; lang: string };
+    type C = CaseData & { title: Record<string, string>; point: Record<string, string> };
+    const cases = JSON.parse(root.querySelector(".case-data")!.textContent!) as C[];
+    const sel = root.querySelector<HTMLSelectElement>(".cw-sel")!;
+    const prev = root.querySelector<HTMLButtonElement>(".cprev")!;
+    const next = root.querySelector<HTMLButtonElement>(".cnext")!;
+    const prog = root.querySelector<HTMLElement>(".cprog")!;
+    const cap = root.querySelector<HTMLElement>(".ccaptxt")!;
+    const badge = root.querySelector<HTMLElement>(".sbadge")!;
+    const svg = root.querySelector<SVGSVGElement>(".cw-svg")!;
+    const enumWrap = root.querySelector<HTMLElement>(".cw-enumwrap")!;
+    const point = root.querySelector<HTMLElement>(".cw-point")!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".cw-tab")];
+    const wrap = root.querySelector<HTMLElement>(".cw-gridwrap")!;
+    const titleOf = (c: C) => c.title[ui.lang] ?? c.title.en!;
+
+    let cur = cases.find((c) => c.id === "abcd")!;
+    let pos = 0;
+
+    function fillSelect() {
+      sel.innerHTML = "";
+      for (const c of cases.filter((x) => x.group === cur.group)) {
+        const o = document.createElement("option");
+        o.value = c.id; o.textContent = titleOf(c); o.selected = c.id === cur.id;
+        sel.append(o);
+      }
+      for (const b of tabs) b.setAttribute("aria-pressed", String(b.dataset.group === cur.group));
+    }
+    function applyHash() {
+      const m = location.hash.match(/case-walk\?(.+)/);
+      if (!m) return;
+      const q = new URLSearchParams(m[1]);
+      const f = cases.find((c) => c.id === q.get("c"));
+      if (f) cur = f;
+      const p = Number(q.get("p") ?? 0);
+      if (Number.isFinite(p)) pos = p;
+    }
+    function render(write = true) {
+      const n = stepCount(cur);
+      pos = Math.max(0, Math.min(pos, n - 1));
+      svg.innerHTML = caseSVG(cur, pos, T);
+      const c = caseCaption(cur, pos, T);
+      cap.textContent = c.text;
+      enumWrap.innerHTML = enumTable(cur, pos, T);
+      point.textContent = cur.point[ui.lang] ?? cur.point.en!;
+      prog.textContent = ui.stepOf.replace("{n}", String(pos + 1)).replace("{m}", String(n));
+      if (c.verdict) {
+        badge.hidden = false;
+        badge.className = `sbadge ${c.verdict === "ok" ? "sok" : "swarn"}`;
+        badge.textContent = c.verdict === "ok" ? ui.ok : ui.open;
+      } else badge.hidden = true;
+      prev.disabled = pos === 0;
+      next.disabled = pos === n - 1;
+      if (write) history.replaceState(null, "", `#case-walk?c=${cur.id}&p=${pos}`);
+    }
+    for (const b of tabs) b.addEventListener("click", () => {
+      cur = cases.find((c) => c.group === b.dataset.group)!;
+      pos = 0; fillSelect(); render();
+    });
+    sel.addEventListener("change", () => { cur = cases.find((c) => c.id === sel.value) ?? cur; pos = 0; render(); });
+    prev.addEventListener("click", () => { pos--; render(); });
+    next.addEventListener("click", () => { pos++; render(); });
+    wrap.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { pos++; render(); e.preventDefault(); }
+      else if (e.key === "ArrowLeft") { pos--; render(); e.preventDefault(); }
+    });
+    applyHash();
+    fillSelect();
+    render(false);
+    window.addEventListener("hashchange", () => {
+      if (!location.hash.includes("case-walk?")) return;
+      applyHash(); fillSelect(); render();
+    });
+  }
+</script>

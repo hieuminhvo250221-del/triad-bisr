@@ -421,6 +421,123 @@ table td .mono { font-family: var(--mono); font-size: 14px; }
 .sbadge.sok { color: var(--ok); border-color: var(--ok); }
 .sbadge.swarn { color: var(--warn); border-color: var(--warn); }
 
+/* ---------- worked cases ---------- */
+.cw-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.cw-tab {
+  font-family: var(--mono); font-size: 13px; padding: 6px 12px; min-height: 32px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+  cursor: pointer; touch-action: manipulation;
+  transition: border-color 0.15s ease-out, transform 0.12s ease-out;
+}
+.cw-tab[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+@media (hover: hover) and (pointer: fine) { .cw-tab:hover { border-color: var(--accent); } }
+.cw-tab:active { transform: scale(0.97); }
+.cw-tab:focus-visible, .cw-gridwrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cw-point { margin: 0 0 8px; font-size: 14px; }
+.cw-body { display: grid; gap: 16px; grid-template-columns: minmax(0, 492px) minmax(0, 1fr); align-items: start; }
+.cw-gridwrap { border: 1px solid var(--line); overflow-x: auto; }
+.cw-svg { display: block; width: 100%; max-width: 492px; height: auto; }
+.cw-svg .clab { font-family: var(--mono); font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.cw-svg .ctag { font-family: var(--mono); font-size: 10px; fill: var(--accent); }
+.cw-svg .ccell { fill: none; stroke: var(--line); stroke-width: 1; }
+.cw-svg .cspare, .cw-legend .cspare { fill: var(--raised); }
+.cw-svg .ccol, .cw-legend .ccol { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.cw-svg .cecc, .cw-legend .cecc { fill: none; stroke: var(--warn); stroke-width: 1.4; stroke-dasharray: 4 2; }
+.cw-svg .cfault, .cw-legend .cfault { fill: var(--ink); }
+.cw-svg .cfault-h, .cw-legend .cfault-h { fill: var(--paper); stroke: var(--muted); stroke-width: 1.2; }
+.cw-svg .cpart { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; }
+.cw-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.cw-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cw-legend svg { width: 14px; height: 14px; }
+.cw-enumwrap { overflow-x: auto; }
+.cw-enum { border-collapse: collapse; font-size: 13px; width: 100%; }
+.cw-enum caption { text-align: left; font-family: var(--mono); font-size: 12px; color: var(--muted); padding-bottom: 4px; }
+.cw-enum th, .cw-enum td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.cw-enum td.numcol { font-variant-numeric: tabular-nums; }
+.cw-enum tr.cw-best { background: var(--raised); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.casewalk .stepper-ctl label { max-width: 100%; flex-wrap: wrap; }
+.cw-sel { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+@media (max-width: 720px) {
+  .cw-body { grid-template-columns: minmax(0, 1fr); }
+  .cw-tab { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .cw-tab { transition: none; } }
+
+/* ---------- method and proofs ---------- */
+.method-step { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+.method-step h3 { margin: 0 0 6px; }
+.method-meta { font-size: 14px; color: var(--muted); margin: 6px 0; }
+.method-meta code { font-size: 13px; }
+details.proof { margin: 8px 0 10px; }
+details.proof summary { cursor: pointer; font-family: var(--mono); font-size: 13px; padding: 4px 0; }
+details.proof summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details.proof .proof-body { border-left: 2px solid var(--line); padding-left: 14px; overflow-x: auto; }
+details.proof .proof-body p { margin: 0 0 8px; font-size: 15px; }
+.figgraph { margin: 16px 0; }
+.figgraph svg { max-width: 100%; height: auto; }
+.figgraph .gline { stroke: var(--ink); stroke-width: 1.2; }
+.figgraph .gnode { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.figgraph .glab { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+.figgraph .gcap { font-size: 13px; color: var(--muted); }
+
+/* ---------- playground ---------- */
+.py-top { display: grid; gap: 20px; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; margin-bottom: 12px; }
+.py-grid { display: grid; grid-template-columns: 30px repeat(8, minmax(0, 1fr)); gap: 3px; max-width: 450px; }
+.py-hdr, .py-rowlab { font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.py-hdr { min-height: 18px; }
+.py-rowlab { justify-content: flex-end; padding-right: 6px; }
+.py-cell {
+  min-height: 44px; padding: 0; background: var(--paper); border: 1px solid var(--line); cursor: pointer;
+  touch-action: manipulation; transition: background-color 0.12s ease-out, transform 0.1s ease-out;
+}
+.py-cell[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
+.py-cell[aria-pressed="true"]::after { content: "×"; color: var(--paper); font-family: var(--mono); }
+@media (hover: hover) and (pointer: fine) { .py-cell:hover { border-color: var(--accent); } }
+.py-cell:active { transform: scale(0.96); }
+.py-cell:focus-visible, .py-ctl button:focus-visible, .py-preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.py-hint { font-size: 13px; margin: 8px 0 0; }
+.py-ctl { display: flex; flex-direction: column; gap: 10px; }
+.py-step { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.py-lab { font-family: var(--mono); font-size: 13px; color: var(--muted); min-width: 130px; }
+.py-ctl button {
+  font-family: var(--mono); font-size: 14px; min-width: 36px; min-height: 36px; padding: 4px 12px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); cursor: pointer; touch-action: manipulation;
+  transition: border-color 0.15s ease-out, transform 0.12s ease-out;
+}
+.py-ctl button:disabled { color: var(--pend); cursor: default; }
+.py-ctl button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+@media (hover: hover) and (pointer: fine) { .py-ctl button:hover:not(:disabled) { border-color: var(--accent); } }
+.py-ctl button:active:not(:disabled) { transform: scale(0.97); }
+.py-val { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.py-preset-l { font-family: var(--mono); font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.py-preset { font-family: var(--mono); font-size: 14px; padding: 6px 8px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); max-width: 100%; }
+.py-result, .py-base { margin: 4px 0; font-size: 15px; }
+.py-agree { font-size: 13px; color: var(--muted); margin: 4px 0 12px; }
+.py-out { display: grid; gap: 16px; grid-template-columns: minmax(0, 492px) minmax(0, 1fr); align-items: start; }
+.py-steps { margin: 0; padding-left: 20px; font-size: 14px; }
+.py-steps li { margin-bottom: 8px; }
+.py-note { font-size: 13px; }
+@media (max-width: 720px) {
+  .py-top, .py-out { grid-template-columns: minmax(0, 1fr); }
+  .py-ctl button { min-height: 44px; min-width: 44px; }
+  .py-preset { min-height: 44px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .py-cell, .py-ctl button { transition: none; } }
+
+/* ---------- demo-kit diagrams ---------- */
+.archsvg .blk-acc { stroke: var(--accent); stroke-width: 1.6; }
+.bdsvg { width: 100%; height: auto; }
+.swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--ink); vertical-align: -1px; }
+.modmap table { font-size: 13px; }
+.stagestrip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.stagestrip figure { margin: 0; flex: 0 0 min(560px, 86vw); }
+.stagestrip img { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+.stagestrip figcaption { font-size: 13px; color: var(--muted); }
+.stagestrip:focus-visible, .diagramwrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fsm-other { font-size: 14px; columns: 2; }
+@media (max-width: 720px) { .fsm-other { columns: 1; } }
+
 /* ---------- chip3d ---------- */
 .chip3d { margin: 20px 0 32px; }
 .chip3d-stage {
