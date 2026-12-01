@@ -993,6 +993,10 @@ def layout_demo_json() -> dict:
             dst.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst / f"{f}.png")
         runs[tag] = d
+    wave = RESULTS / "demo" / "bist_wave.png"
+    if not wave.is_file():
+        die(f"missing {wave}")
+    shutil.copy2(wave, ROOT / "site" / "public" / "assets" / "demo" / "bist_wave.png")
     return {"available": True, "runs": runs}
 
 
