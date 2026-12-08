@@ -125,11 +125,15 @@ def extra(nums: dict[str, str], allow_missing_bist: bool) -> dict:
     for key, mod in (("enum", "alloc_enum"), ("dpath", "triad_datapath"), ("march", "mbist_march"),
                      ("dp", "alloc_dp"), ("ctrl", "bisr_ctrl"), ("top", "triad_bisr_top")):
         nums[f"area.{key}"] = thin(sweep_row(sweep, mod, **where)["area_um2"])
-    wc = sweep_row(sweep, "word_class", **where)
-    nums["area.wc.n"], nums["area.wc.each"] = wc["instances"], thin(wc["area_um2"])
-    nums["area.wc.ext"] = thin(int(wc["area_um2"]) * int(wc["instances"]))
+    wcs = [r for r in sweep if r["module"] == "word_class" and all(r[k] == str(v) for k, v in where.items())]
+    if not wcs or len({r["area_um2"] for r in wcs}) != 1:
+        sys.exit("gen_tables: word_class rows differ in area")
+    wc_n = sum(int(r["instances"]) for r in wcs)   # 17 partition classifiers + 1 audit classifier
+    nums["area.wc.n"], nums["area.wc.each"] = str(wc_n), thin(wcs[0]["area_um2"])
+    nums["area.wc.ext"] = thin(int(wcs[0]["area_um2"]) * wc_n)
     nums["area.codec"] = thin(int(sweep_row(sweep, "ecc30_24_dec", **where)["area_um2"])
                               + int(sweep_row(sweep, "ecc30_24_enc", **where)["area_um2"]))
+    nums["area.audit"] = thin(sweep_row(sweep, "ecc_audit", **where)["area_um2"])
     for pb in (1, 2, 3, 4):
         nums[f"area.sweep.p{pb}"] = thin(sweep_row(sweep, "TOTAL", pbits=pb, r=2)["area_um2"])
     ph1 = read(RES / "ppa" / "synth_sweep_phase1.csv")
@@ -451,9 +455,13 @@ def multilayout(nums: dict[str, str]) -> None:
     nums["ml.gls"] = g.group(1)
 
     runs = read(RES / "asic" / "librelane_multi_run_table.csv")
-    if runs[-1]["run_tag"] != tag or len(runs) != 3:
-        sys.exit("gen_tables: the paper describes three runs of which the last is CURRENT_MULTI")
+    if len(runs) < 3 or runs[2]["run_tag"] != tag:
+        sys.exit("gen_tables: the paper describes three runs of which the third is CURRENT_MULTI")
     first, second = runs[0], runs[1]
+    p10m = [r for r in runs if r["run_tag"].startswith("p10_")]
+    if not p10m or any(r["flow_status"] == "completed" and r["setup_wns_max_ss_ns"] and float(r["setup_wns_max_ss_ns"]) >= 0
+                       and float(r["hold_wns"]) >= 0 for r in p10m):
+        sys.exit("gen_tables: the paper says no phase-10 multi-memory layout meets timing")
     if not (first["clock_period_ns"] == second["clock_period_ns"] == "20" and float(first["setup_wns_max_ss_ns"]) < 0
             and float(second["setup_wns_max_ss_ns"]) < 0 and float(first["hold_wns"]) < 0 <= float(second["hold_wns"])
             and all(float(r[k]) >= 0 for r in (first, second) for k in ("setup_wns_nom_ss_ns", "setup_wns_min_ss_ns"))):
@@ -570,7 +578,8 @@ def infield(nums: dict[str, str]) -> None:
         sys.exit(f"gen_tables: no Total row in the nom_tt power report of {tag}")
     nums["lf.ly.power.mw"] = rd(float(pm.group(1)) * 1000)
     runs = read(RES / "asic" / "librelane_life_run_table.csv")
-    if runs[0]["run_tag"] != "p6_l1" or runs[-1]["run_tag"] != tag or float(runs[0]["setup_wns_max_ss_ns"]) >= 0:
+    tags = [r["run_tag"] for r in runs]
+    if runs[0]["run_tag"] != "p6_l1" or tag not in tags or float(runs[0]["setup_wns_max_ss_ns"]) >= 0:
         sys.exit("gen_tables: the paper describes a failed first run p6_l1 followed by the selected run")
     nums["lf.ly.run1.viol"] = rd(-float(runs[0]["setup_wns_max_ss_ns"]), 2)
     nums["lf.gls"] = g.group(1)
@@ -580,9 +589,9 @@ def soc(nums: dict[str, str]) -> None:
     """TRIAD-SoC: the five scenarios, the random dies, the mutants and the firmware size (results/soc)."""
     S = RES / "soc"
     rows = {r["scenario"]: r for r in read(S / "soc_summary.csv")}
-    need = ("s1_clean", "s2_repaired", "s3_rejected", "s4_infield", "s5_uncorrectable")
+    need = ("s1_clean", "s2_repaired", "s3_rejected", "s4_infield", "s5_uncorrectable", "s6_coupling", "s7_late_ecc")
     if tuple(rows) != need or any(r["result"] != "PASS" for r in rows.values()):
-        sys.exit("gen_tables: soc_summary.csv is not S1-S5 with every scenario passing")
+        sys.exit("gen_tables: soc_summary.csv is not S1-S7 with every scenario passing")
     s2, s3, s4 = rows["s2_repaired"], rows["s3_rejected"], rows["s4_infield"]
     if not (s2["bist_pass"] == "1" and int(s2["ecc"]) >= 1 and s2["spare"] == "2" and s2["run_match"] == "MATCH"
             and int(s2["cpu_corrected"]) > 0 and s2["cpu_uncorrectable"] == "0"):
@@ -628,12 +637,29 @@ def fault_models(nums: dict[str, str]) -> None:
     nums["fm.dies"] = thin(sum(int(r["dies"]) for r in rows))
     nums["fm.classes"] = str(len({r["fault_class"] for r in rows}))
     nums["fm.per"] = str(int(rows[0]["dies"]))
-    nums["fm.escape"] = str(sum(int(r["escape"]) for r in rows))
-    other = [r for r in rows if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_")]
-    over = [int(r["over_budget"]) for r in other if r["K"] == "0"]
-    nums["fm.over.lo"], nums["fm.over.hi"] = str(min(over)), str(max(over))
-    if any(int(r["leak"]) for r in rows if r not in other):
+    if sum(int(r["escape"]) for r in rows):
+        sys.exit("gen_tables: rtl_fault_models.csv has escapes")
+    if sum(int(r["leak"]) for r in rows if r["fault_class"] != "cf_other"):
         sys.exit("gen_tables: a fault class other than inter-partition coupling leaks; the paper text assumes none does")
+    if sum(int(r["over_budget"]) for r in rows if r["K"] == "8"):
+        sys.exit("gen_tables: over budget at K = 8")
+    nums["fm.escape"] = "0"
+    # inter-partition coupling ranges across the three "*_other" classes
+    for cls in ("cf_st_other", "cf_in_other", "cf_id_other"):
+        if cls not in {r["fault_class"] for r in rows}:
+            sys.exit(f"gen_tables: {cls} missing from rtl_fault_models.csv")
+    other0 = [r for r in rows if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
+    other8 = [r for r in rows if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "8"]
+    c3 = [int(r["rejected_3"]) for r in other0]
+    un = [int(r["passed_unplanned"]) for r in other8]
+    nums["fm.rej3.lo"], nums["fm.rej3.hi"] = str(min(c3)), str(max(c3))
+    nums["fm.unpl.lo"], nums["fm.unpl.hi"] = str(min(un)), str(max(un))
+    before = read(RES / "verification" / "rtl_fault_models_before_fix.csv")
+    bef = [int(r["over_budget"]) for r in before
+           if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
+    if not bef:
+        sys.exit("gen_tables: no coupling rows in rtl_fault_models_before_fix.csv")
+    nums["fm.before.lo"], nums["fm.before.hi"] = str(min(bef)), str(max(bef))
     alias = [r for r in rows if r["fault_class"].startswith("alias")]
     if any(int(r["clean_pass"]) or int(r["escape"]) for r in alias):
         sys.exit("gen_tables: an address-decoder fault passed unseen; the paper text assumes none does")

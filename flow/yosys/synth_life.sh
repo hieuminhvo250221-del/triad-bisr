@@ -11,7 +11,7 @@ cd "$TRIAD_ROOT"
 mkdir -p "$(dirname "$out_csv")"
 echo "config,design,pbits,r,module,area_um2,cells,ffs,instances" > "$out_csv"
 ecc="rtl/ecc30_24.v rtl/ecc39_32.v"
-core="rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v"
+core="rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v"
 for pr in "4 2" "3 4"; do
   set -- $pr
   for design in triad_bisr_top triad_life_top; do

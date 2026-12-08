@@ -67,3 +67,58 @@ def test_alias_reaches_the_other_row():
     m = Memory(4, 8, Faults(alias={1: 2}))
     m.write(1, 0xAA)
     assert m.read(2) == 0xAA and m.mem[1] == 0
+
+
+# ---- audit pass and pass-3 counting (phase 10)
+
+def test_stuck_at_only_counts_exactly_the_planned_ecc_words():
+    rng = random.Random(11)
+    geom = Geometry(CFG.words, PW, 2)
+    for _ in range(120):
+        raw = sample(rng, geom, rng.randrange(1, 9), MIXES["mixed"])
+        f = Faults()
+        for w, m in raw.items():
+            pol = rng.getrandbits(PW)
+            f.sa0[w], f.sa1[w] = m & pol, m & ~pol
+        k = rng.choice([0, 2, 8])
+        ref = hwmodel.allocate(raw, CFG, k)
+        res, _ = run_bist(Memory(CFG.words, PW, f), CFG, 24, k, nbg=2)
+        assert res.passed == ref.repairable and res.code == (0 if ref.repairable else 1)
+        assert res.ecc_words == ref.ecc_words and res.planned == ref.ecc_words
+        if ref.repairable:
+            assert res.counted == ref.ecc_words and not res.audit_multi
+            planned = {w for w, m in raw.items() if w not in ref.spare_words
+                       and hwmodel.effective(m, ref.steer[w // CFG.win], CFG.code_bits)}
+            assert set(res.store) == planned
+
+
+INTER = Coupling("in", 3, 5, 1, 40, 9)     # aggressor in window 0, victim in window 2: unseen by passes 1 and 2
+
+
+def test_inter_partition_coupling_is_rejected_at_k0_and_counted_at_k8():
+    res, dp = run_bist(Memory(CFG.words, PW, Faults(coupling=[INTER])), CFG, 24, 0, nbg=2)
+    assert res.observed1 == {} and not res.passed and res.code == 3 and res.counted == 1 and res.store == (40,)
+    res, dp = run_bist(Memory(CFG.words, PW, Faults(coupling=[INTER])), CFG, 24, 8, nbg=2)
+    assert res.passed and res.code == 0 and res.planned == 0 and res.ecc_words == 1 and res.store == (40,)
+    t = traffic(dp, random.Random(1), 3000)
+    assert t["wrong"] == 0 and t["uncorrectable"] == 0 and set(t["corrected"]) <= set(res.store)
+
+
+def test_victim_in_a_word_that_has_a_spare_word_is_not_counted():
+    f = Faults(sa1={40: 0b111 << 3}, coupling=[INTER])     # word 40 is a conflict word: it takes a spare word
+    res, _ = run_bist(Memory(CFG.words, PW, f), CFG, 24, 0, nbg=2)
+    assert res.passed and res.spare_order == (40,) and res.counted == 0
+
+
+def test_two_new_faulty_bits_in_one_read_fail_the_audit():
+    f = Faults(coupling=[Coupling("in", 3, 5, 1, 40, 9), Coupling("in", 3, 5, 1, 40, 20)])
+    res, _ = run_bist(Memory(CFG.words, PW, f), CFG, 24, 8, nbg=2)
+    assert not res.passed and res.code == 2 and res.audit_multi
+
+
+def test_unplanned_words_add_to_the_planned_ones():
+    f = Faults(sa0={7: 1 << 2, 20: 1 << 4, 33: 1 << 6}, coupling=[INTER])
+    res, _ = run_bist(Memory(CFG.words, PW, f), CFG, 24, 8, nbg=2)
+    assert res.passed and res.ecc_words == res.planned + 1 == res.counted and 40 in res.store
+    res0, _ = run_bist(Memory(CFG.words, PW, f), CFG, 24, res.planned, nbg=2)
+    assert not res0.passed and res0.code == 3

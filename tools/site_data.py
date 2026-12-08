@@ -278,10 +278,22 @@ def ppa_json() -> dict:
     if "CLOCK_PERIOD" not in cfg15:
         die("try15 config.json has no CLOCK_PERIOD")
     ws15 = min(float(r["setup_slack_ns"]) for r in read_csv(t15 / "timing_corners.csv"))
+    pre = read_csv(need(RESULTS / "ppa" / "synth_sweep_before_audit.csv", "pre-audit synthesis snapshot"))
+    _int_cols(pre, "results/ppa/synth_sweep_before_audit.csv", ("pbits", "r", "area_um2", "cells", "ffs"))
+    pre_p4 = next((r for r in pre if (r["pbits"], r["r"], r["module"]) == (4, 2, "TOTAL")), None)
+    if pre_p4 is None:
+        die("synth_sweep_before_audit.csv has no TOTAL row for pbits 4, r 2")
+    aud = next((r for r in rows if (r["pbits"], r["r"], r["module"]) == (4, 2, "ecc_audit")), None)
+    if aud is None:
+        die("synth_sweep.csv has no ecc_audit row for pbits 4, r 2")
+    delta = cur["area_um2"] - pre_p4["area_um2"]
     return {"rows": rows, "large": large, "phase1_total": p4,
             "area_pct": round(100 * (cur["area_um2"] / p4["area_um2"] - 1), 1),
             "ffs_pct": round(100 * (cur["ffs"] / p4["ffs"] - 1), 1),
-            "phase1_clock_ns": float(cfg15["CLOCK_PERIOD"]), "phase1_ws_min": ws15}
+            "phase1_clock_ns": float(cfg15["CLOCK_PERIOD"]), "phase1_ws_min": ws15,
+            "audit_area": aud["area_um2"], "audit_ffs": aud["ffs"],
+            "wrapper_before_audit": pre_p4["area_um2"], "wrapper_after": cur["area_um2"],
+            "audit_delta": delta, "audit_delta_pct": round(100 * delta / pre_p4["area_um2"], 1)}
 
 
 def protocol_json() -> dict:
@@ -486,7 +498,18 @@ def bist_time_json() -> dict:
             "new_rep": [new["rep_min_cycles"], new["rep_max_cycles"]],
             "pct": [round(100 * (new["rep_min_cycles"] / old["rep_max_cycles"] - 1), 1),
                     round(100 * (new["rep_max_cycles"] / old["rep_min_cycles"] - 1), 1)]}
-    return {"available": True, "rows": rows, "pipeline": pipe}
+    pre_p = RESULTS / "verification" / "bist_time_before_audit.csv"
+    pre_rows = { (r["rtl"], r["config"]): r for r in read_csv(need(pre_p, "pre-audit BIST-time snapshot")) }
+    pre_new = pre_rows.get(("current", "a8d24p4r2n6"))
+    if pre_new is None:
+        die("bist_time_before_audit.csv lacks the current/a8d24p4r2n6 row")
+    if pre_rows.get(("bfc05d1", "a8d24p4r2n6",)) is None or \
+            int(pre_rows[("bfc05d1", "a8d24p4r2n6")]["rep_min_cycles"]) != old["rep_min_cycles"]:
+        die("bist_time_before_audit.csv: the phase-1 rows differ from the current bist_time.csv")
+    audit_cyc = new["rep_min_cycles"] - int(pre_new["rep_min_cycles"])
+    return {"available": True, "rows": rows, "pipeline": pipe,
+            "demo_cycles": new["rep_min_cycles"], "demo_cycles_before_audit": int(pre_new["rep_min_cycles"]),
+            "audit_cycles": audit_cyc}
 
 
 def lean_json() -> dict:
@@ -638,14 +661,22 @@ def multilayout_json() -> dict:
         die(f"{tag}: cannot read drc_blackbox.rpt or gls_functional.txt")
     period = float(cfg["CLOCK_PERIOD"])
     ws = min(float(r["setup_slack_ns"]) for r in tc)
-    runs = []
-    for r in read_csv(need(RESULTS / "asic" / "librelane_multi_run_table.csv", "multi-memory run table")):
-        runs.append({"tag": r["run_tag"], "clock_ns": float(r["clock_period_ns"]),
-                     "setup_max_ss": float(r["setup_wns_max_ss_ns"]), "setup_nom_ss": float(r["setup_wns_nom_ss_ns"]),
-                     "hold": float(r["hold_wns"]), "route": int(r["tritonroute_drc"]), "lvs": int(r["lvs"]),
-                     "antenna_pins": int(r["antenna_pins"])})
-    if not runs or runs[-1]["tag"] != tag:
-        die("the last row of librelane_multi_run_table.csv must be the CURRENT_MULTI run")
+
+    def ff(x: str):
+        return float(x) if x not in ("", None) else None
+
+    def ii(x: str):
+        return int(x) if x not in ("", None) else None
+
+    def runrow(r: dict) -> dict:
+        return {"tag": r["run_tag"], "clock_ns": ff(r["clock_period_ns"]),
+                "setup_max_ss": ff(r["setup_wns_max_ss_ns"]), "setup_nom_ss": ff(r["setup_wns_nom_ss_ns"]),
+                "hold": ff(r["hold_wns"]), "route": ii(r["tritonroute_drc"]), "lvs": ii(r["lvs"]),
+                "antenna_pins": ii(r["antenna_pins"]), "status": r["flow_status"], "change": r["changes_vs_previous"]}
+
+    runs = [runrow(r) for r in read_csv(need(RESULTS / "asic" / "librelane_multi_run_table.csv", "multi-memory run table"))]
+    if not runs or tag not in [r["tag"] for r in runs]:
+        die("librelane_multi_run_table.csv must contain the CURRENT_MULTI run")
     da = cfg["DIE_AREA"]
     return {"tag": tag, "clock_ns": period, "clock_mhz": 1000 / period,
             "die_w_mm": (da[2] - da[0]) / 1000, "die_h_mm": (da[3] - da[1]) / 1000,
@@ -700,7 +731,11 @@ def multimem_json() -> dict:
             die(f"rtl_mass_multi.csv row {r['config']} has mismatches")
         mass.append({"config": r["config"], "memories": r["memories"],
                      **{c: int(r[c]) for c in ("R", "nbg", "maps", "mismatches", "cycles")}})
-    return {"layout": multilayout_json(),
+    mrt = {r["run_tag"]: r for r in read_csv(need(RESULTS / "asic" / "librelane_multi_run_table.csv", "multi run table"))}
+    if "p10_m3" not in mrt or not mrt["p10_m3"].get("setup_wns_max_ss_ns"):
+        die("librelane_multi_run_table.csv lacks the p10_m3 row (audit-RTL timing failure evidence)")
+    audit_miss = round(abs(float(mrt["p10_m3"]["setup_wns_max_ss_ns"])), 2)
+    return {"layout": multilayout_json(), "audit_setup_miss_ns": audit_miss,
             "trials": trials.pop(), "words": "512+256+256", "n90": n90, "area": area_rows,
             "area_three": {"pooled_r2": area("multi_512_256_256_r2"), "pooled_r4": area("multi_512_256_256_r4"),
                            "pooled_r6": area("multi_512_256_256_r6"),
@@ -791,11 +826,18 @@ def infield_json() -> dict:
         die(f"{tag}: no power total")
     runs = []
     for r in read_csv(need(RESULTS / "asic" / "librelane_life_run_table.csv", "TRIAD-L run table")):
-        runs.append({"tag": r["run_tag"], "changes": r["changes_vs_previous"], "setup_max_ss": float(r["setup_wns_max_ss_ns"]),
-                     "setup_nom_ss": float(r["setup_wns_nom_ss_ns"]), "hold": float(r["hold_wns"]),
-                     "route": int(r["tritonroute_drc"]), "lvs": int(r["lvs"]), "antenna_pins": int(r["antenna_pins"])})
-    if runs[-1]["tag"] != tag:
-        die("the last row of librelane_life_run_table.csv must be the CURRENT_LIFE run")
+        def ff(x: str):
+            return float(x) if x not in ("", None) else None
+
+        def ii(x: str):
+            return int(x) if x not in ("", None) else None
+
+        runs.append({"tag": r["run_tag"], "changes": r["changes_vs_previous"], "setup_max_ss": ff(r["setup_wns_max_ss_ns"]),
+                     "setup_nom_ss": ff(r["setup_wns_nom_ss_ns"]), "hold": ff(r["hold_wns"]),
+                     "route": ii(r["tritonroute_drc"]), "lvs": ii(r["lvs"]), "antenna_pins": ii(r["antenna_pins"]),
+                     "status": r["flow_status"]})
+    if tag not in [r["tag"] for r in runs]:
+        die("librelane_life_run_table.csv must contain the CURRENT_LIFE run")
     ws = min(float(r["setup_slack_ns"]) for r in tc)
     wh = min(float(r["hold_slack_ns"]) for r in tc)
     if ws < 0 or wh < 0 or metrics["route__drc_errors"] or metrics["design__lvs_error__count"] or int(drc.group(1)) \
@@ -818,7 +860,13 @@ def infield_json() -> dict:
               "power_mw": float(pm.group(1)) * 1000, "gls_pass": int(gls.group(1)), "gls_total": int(gls.group(2)),
               "corners": [{"corner": r["corner"], "setup": float(r["setup_slack_ns"]), "hold": float(r["hold_slack_ns"])} for r in tc],
               "runs": runs}
-    return {"transparency": [{"config": r["config"], "maps": int(r["maps"]), "cycles": int(r["cycles_life"]),
+    lrt = {r["run_tag"]: r for r in read_csv(need(RESULTS / "asic" / "librelane_life_run_table.csv", "life run table"))}
+    if "p10_l4" not in lrt or not lrt["p10_l4"].get("setup_wns_max_ss_ns"):
+        die("librelane_life_run_table.csv lacks the p10_l4 row (audit-RTL timing evidence)")
+    l4 = lrt["p10_l4"]
+
+    return {"audit_setup_miss_ns": round(abs(float(l4["setup_wns_max_ss_ns"])), 2),
+            "audit_hold_miss_ns": round(abs(float(l4["hold_wns"])), 2), "transparency": [{"config": r["config"], "maps": int(r["maps"]), "cycles": int(r["cycles_life"]),
                               "mismatches": int(r["mismatches_life"])} for r in tr],
             "transparency_maps": sum(int(r["maps"]) for r in tr),
             "scoreboard": [{"config": r["config"], "chips": int(r["chips"]), "quiet": int(r["quiet"]), "busy": int(r["busy"]),
@@ -837,8 +885,8 @@ def soc_json() -> dict:
     S = RESULTS / "soc"
     rows = read_csv(need(S / "soc_summary.csv", "SoC scenario summary"))
     names = [r["scenario"] for r in rows]
-    if names != ["s1_clean", "s2_repaired", "s3_rejected", "s4_infield", "s5_uncorrectable"] or any(r["result"] != "PASS" for r in rows):
-        die("soc_summary.csv: expected S1-S5, all passing")
+    if names != ["s1_clean", "s2_repaired", "s3_rejected", "s4_infield", "s5_uncorrectable", "s6_coupling", "s7_late_ecc"]             or any(r["result"] != "PASS" for r in rows):
+        die("soc_summary.csv: expected S1-S7, all passing")
     rnd = read_csv(need(S / "soc_random.csv", "SoC random dies"))
     if not rnd or any(r["result"] != "PASS" or r["model_pass"] != r["rtl_pass"] for r in rnd):
         die("soc_random.csv: a die disagrees with the model")
@@ -930,40 +978,62 @@ def doubts_json() -> dict:
     if sum(int(r["mismatches"]) for r in fm):
         die("rtl_fault_models.csv has mismatches")
     c1 = [{k: (r[k] if k == "fault_class" else int(r[k])) for k in ("fault_class", "K", "dies", "clean_pass", "repaired", "rejected_1",
-                                                                      "rejected_2", "escape", "leak", "over_budget")} for r in fm]
+                                                                      "rejected_2", "rejected_3", "passed_unplanned", "escape", "leak", "over_budget")} for r in fm]
+    other0 = [r for r in c1 if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == 0]
+    other8 = [r for r in c1 if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == 8]
+    if len(other0) != 3 or len(other8) != 3:
+        die("rtl_fault_models.csv: expected three inter-partition coupling classes at each K")
+    fb = read_csv(need(RESULTS / "verification" / "rtl_fault_models_before_fix.csv", "pre-fix fault-model run"))
+    bef = [int(r["over_budget"]) for r in fb
+           if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
+    if len(bef) != 3:
+        die("rtl_fault_models_before_fix.csv: expected three coupling rows at K = 0")
+    per_point = {r["dies"] for r in c1}
     return {"a1": a1, "a2": a2, "b1": b1, "b2": b2, "c1": c1, "c1_dies": sum(r["dies"] for r in c1),
-            "c1_model_rows": len(fmm), "n90_gt": gt, "trials": int(n90[0]["trials"])}
+            "c1_model_rows": len(fmm), "n90_gt": gt, "trials": int(n90[0]["trials"]),
+            "fm_rej3_lo": min(int(r["rejected_3"]) for r in other0), "fm_rej3_hi": max(int(r["rejected_3"]) for r in other0),
+            "fm_unpl_lo": min(int(r["passed_unplanned"]) for r in other8), "fm_unpl_hi": max(int(r["passed_unplanned"]) for r in other8),
+            "fm_before_lo": min(bef), "fm_before_hi": max(bef),
+            "fm_dies_per_point": per_point.pop() if len(per_point) == 1 else die("fault-model rows have differing die counts")}
 
 
 FSM_LANES = {
     "analyse": ["IDLE", "P1_GO", "P1_MARCH", "P1_ENS", "P1_ENUM", "P1_UPD", "DECIDE"],
     "allocate": ["P2_GO", "P2_MARCH", "P2_ENS", "P2_ENUM", "P2_STEER", "P2_SCAN_M", "P2_SCAN_S"],
-    "verify": ["P3_GO", "P3_MARCH"],
+    "audit": ["AUD_GO", "AUD_MARCH", "AUD_END"],
+    "verify": ["P3_GO", "P3_MARCH", "P3_END"],
 }
 # (from, to, condition key) read off the case statement of rtl/bisr_ctrl.v; "" = unconditional
 FSM_EDGES = [
-    ("IDLE", "P1_GO", "start"), ("P1_GO", "P1_MARCH", ""), ("P1_MARCH", "P1_ENS", "m_done"), ("P1_ENS", "P1_ENUM", ""),
-    ("P1_ENUM", "P1_UPD", "en_done"), ("P1_UPD", "P1_GO", "not last_part"), ("P1_UPD", "DECIDE", "last_part"),
-    ("DECIDE", "P3_GO", "not any_fault"), ("DECIDE", "IDLE", "best_total > K"), ("DECIDE", "P2_GO", "else"),
-    ("P2_GO", "P2_MARCH", ""), ("P2_MARCH", "P2_ENS", "m_done"), ("P2_ENS", "P2_ENUM", ""), ("P2_ENUM", "P2_STEER", "en_done"),
-    ("P2_STEER", "IDLE", "e_q == 63"), ("P2_STEER", "P2_SCAN_M", "else"), ("P2_SCAN_M", "P2_SCAN_S", "last_idx"),
-    ("P2_SCAN_S", "P2_GO", "last_idx, part != 0"), ("P2_SCAN_S", "P3_GO", "last_idx, part == 0"), ("P3_GO", "P3_MARCH", ""),
-    ("P3_MARCH", "IDLE", "m_done"),
+    ("IDLE", "P1_GO", "start", ""), ("P1_GO", "P1_MARCH", "", ""), ("P1_MARCH", "P1_ENS", "m_done", ""),
+    ("P1_ENS", "P1_ENUM", "", ""), ("P1_ENUM", "P1_UPD", "en_done", ""), ("P1_UPD", "P1_GO", "not last_part", ""),
+    ("P1_UPD", "DECIDE", "last_part", ""),
+    ("DECIDE", "AUD_GO", "!any_fault", ""), ("DECIDE", "IDLE", "best_total > K", "fail code 1"),
+    ("DECIDE", "P2_GO", "else", ""),
+    ("P2_GO", "P2_MARCH", "", ""), ("P2_MARCH", "P2_ENS", "m_done", ""), ("P2_ENS", "P2_ENUM", "", ""),
+    ("P2_ENUM", "P2_STEER", "en_done", ""),
+    ("P2_STEER", "IDLE", "e_q == 63", "fail code 1"), ("P2_STEER", "P2_SCAN_M", "else", ""),
+    ("P2_SCAN_M", "P2_SCAN_S", "last_idx", ""),
+    ("P2_SCAN_S", "P2_GO", "last_idx, part != 0", ""), ("P2_SCAN_S", "AUD_GO", "last_idx, part == 0", ""),
+    ("AUD_GO", "AUD_MARCH", "", ""), ("AUD_MARCH", "AUD_END", "m_done", ""),
+    ("AUD_END", "IDLE", "aud_multi", "fail code 2"), ("AUD_END", "IDLE", "aud_over", "fail code 3"),
+    ("AUD_END", "P3_GO", "!aud_multi, !aud_over", ""),
+    ("P3_GO", "P3_MARCH", "", ""), ("P3_MARCH", "P3_END", "m_done", ""),
+    ("P3_END", "IDLE", "!aud_busy", "pass, or code 2 / 3"),
 ]
-
 
 def fsm_json() -> dict:
     """State names of rtl/bisr_ctrl.v and rtl/scrub_ctrl.v; the build fails if the diagram layout and the RTL disagree."""
     text = (ROOT / "rtl" / "bisr_ctrl.v").read_text(encoding="utf-8")
-    m = re.search(r"localparam \[3:0\]\s*(IDLE\s*=.*?);", text, re.S)
+    m = re.search(r"localparam \[4:0\]\s*(IDLE\s*=.*?);", text, re.S)
     if not m:
         die("rtl/bisr_ctrl.v: state localparams not found")
-    rtl = [(n, int(v)) for n, v in re.findall(r"(\w+)\s*=\s*4'd(\d+)", m.group(1))]
+    rtl = [(n, int(v)) for n, v in re.findall(r"(\w+)\s*=\s*5'd(\d+)", m.group(1))]
     laid = [s for lane in FSM_LANES.values() for s in lane]
     if sorted(n for n, _ in rtl) != sorted(laid):
         die(f"FSM diagram and rtl/bisr_ctrl.v disagree: only in RTL {sorted(set(n for n, _ in rtl) - set(laid))}, "
             f"only in diagram {sorted(set(laid) - set(n for n, _ in rtl))}")
-    for a, b, _ in FSM_EDGES:
+    for a, b, *_ in FSM_EDGES:
         if a not in laid or b not in laid:
             die(f"FSM edge {a}->{b}: unknown state")
     sc = (ROOT / "rtl" / "scrub_ctrl.v").read_text(encoding="utf-8")
@@ -972,13 +1042,16 @@ def fsm_json() -> dict:
         die("rtl/scrub_ctrl.v: state localparams not found")
     scrub = [n for n, _ in re.findall(r"(S_\w+)\s*=\s*3'd(\d+)", m2.group(1))]
     return {"states": [{"name": n, "code": v} for n, v in rtl], "lanes": FSM_LANES,
-            "edges": [{"from": a, "to": b, "cond": c} for a, b, c in FSM_EDGES], "scrub_states": scrub}
+            "edges": [{"from": a, "to": b, "cond": c, "outcome": o} for a, b, c, o in FSM_EDGES], "scrub_states": scrub}
 
 
 def layout_demo_json() -> dict:
     """Module maps and stage images of the demo kit (results/demo/<run>/); the module areas must add up to the placed cell area."""
     runs = {}
-    for tag in ("p4_ll8", "p5_m3", "p6_l2"):
+    tags = []
+    for cur in ("CURRENT", "CURRENT_MULTI", "CURRENT_LIFE"):
+        tags.append((RESULTS / "asic" / cur).read_text().strip())
+    for tag in tags:
         p = RESULTS / "demo" / tag / "module_map.json"
         if not p.is_file():
             return {"available": False}
@@ -997,6 +1070,12 @@ def layout_demo_json() -> dict:
     if not wave.is_file():
         die(f"missing {wave}")
     shutil.copy2(wave, ROOT / "site" / "public" / "assets" / "demo" / "bist_wave.png")
+    wdir = RESULTS / "demo" / "waves"
+    if wdir.is_dir():
+        out = ROOT / "site" / "public" / "assets" / "demo" / "waves"
+        out.mkdir(parents=True, exist_ok=True)
+        for png in sorted(wdir.glob("*.png")):
+            shutil.copy2(png, out / png.name)
     return {"available": True, "runs": runs}
 
 

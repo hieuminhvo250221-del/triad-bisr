@@ -11,9 +11,9 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
-RTL="${MULTI_RTL:-../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_mem.v ../rtl/triad_mdp.v ../rtl/spare_pool.v ../rtl/triad_multi_top.v}"
+RTL="${MULTI_RTL:-../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/ecc_audit.v ../rtl/triad_mem.v ../rtl/triad_mdp.v ../rtl/spare_pool.v ../rtl/triad_multi_top.v}"
 maps="${1:-24}"
-DIRECTED="clean_chip,one_fault_class_per_memory,both_pooled_spares_go_to_memory_1,budget_boundary_across_memories,same_local_address_in_two_memories,concurrent_user_traffic,user_ports_ignored_while_busy_and_restart,verify_failure,signature_roundtrip,soft_errors_after_repair"
+DIRECTED="clean_chip,one_fault_class_per_memory,both_pooled_spares_go_to_memory_1,budget_boundary_across_memories,same_local_address_in_two_memories,concurrent_user_traffic,user_ports_ignored_while_busy_and_restart,verify_failure,signature_roundtrip,soft_errors_after_repair,audit_coupling_between_windows,audit_rmeta_mem1"
 tag="${MULTI_TAG:-multi}"
 
 run() {  # name preset R seed testcases

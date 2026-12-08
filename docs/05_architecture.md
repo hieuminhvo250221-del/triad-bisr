@@ -44,7 +44,7 @@ Quy hoạch động: `best[r]` = tổng E nhỏ nhất khi dùng tối đa r t�
 `best'[r] = min_q best[r-q] + e_p(q)` và lưu `choice[p][r]` (q đạt cực tiểu, ưu tiên q nhỏ).
 Sửa được khi `best[R] <= K`.
 
-Ba lượt:
+Ba lượt và một lượt kiểm toán (chi tiết ở mục 8):
 1. **Phân tích**: với mỗi phân vùng p = 0..P-1: March C- riêng trên phân vùng (truy cập thô 32 bit) ->
    bitmap -> duyệt phương án -> `e_p(q)` -> cập nhật quy hoạch động.
 2. **Cấp phát** (nếu sửa được): p = P-1..0: `q = choice[p][r_rem]`; March lại phân vùng để dựng lại
@@ -93,7 +93,8 @@ phải xong trong nửa chu kỳ còn lại; thanh ghi ra chốt tại sườn l
 | `win_bitmap` | bitmap lỗi một phân vùng, ghi kiểu OR | WIN x 32 bit |
 | `alloc_enum` | duyệt (c0, c1), quét WIN từ, tính `e_p(q)`; ở lượt 2 trả phương án tốt nhất và danh sách từ cần thay | vài bộ đếm, R+1 thanh ghi |
 | `alloc_dp` | `best[]`, `choice[][]`, quyết định sửa được | (R+1) x 6 bit; P x (R+1) x 2 bit |
-| `bisr_ctrl` | máy trạng thái ba lượt | |
+| `bisr_ctrl` | máy trạng thái ba lượt và lượt kiểm toán, 20 trạng thái (5 bit) | |
+| `ecc_audit` | kho địa chỉ từ nhờ ECC, tối đa 31 địa chỉ phân biệt, khử trùng lặp, tràn dính | xem mục 8 |
 | `triad_bisr_top` | ghép macro, chọn BIST/người dùng | |
 
 Tham số: `PBITS` (2..4), `R` (1..4). S = 2 và kích thước macro cố định trong bản này.
@@ -140,3 +141,32 @@ tức `S = {sw_addr, sw_valid, sel1_flat, sel0_flat}`, LSB ra trước trong ý 
   không cần giữ — chỉ cấu hình sửa được khôi phục.
 
 Mô hình vàng có `signature()`/`from_signature()` trong `hwmodel.py` theo đúng bố cục này.
+
+## 8. Lượt kiểm toán và bộ lưu từ nhờ ECC (pha 10, 2026-12-02)
+
+Thí nghiệm E4 cho thấy lỗi coupling giữa hai phân vùng không bị lượt 1–2 thấy (test từng phân vùng) và bị ECC che ở
+lượt 3, nên từ đó nhờ ECC mà không được tính vào K. Từ pha 10 trình tự là:
+
+```
+lượt 1 (phân tích) -> DECIDE -> lượt 2 (cấp phát) -> KIỂM TOÁN -> lượt 3 (kiểm tra qua ECC) -> kết luận
+```
+
+- **Kiểm toán** (`AUD_GO`, `AUD_MARCH`, `AUD_END`): March C- **thô** trên **cả** bộ nhớ (`m_base = 0`, `m_len = 2^AW`), với
+  **một** nền dữ liệu (nền 0), chạy cả khi lượt 1 không thấy lỗi. Mỗi lần đọc sai `(f_addr, f_diff)` được phân loại bằng
+  mục lái cột của phân vùng chứa `f_addr` và cờ "địa chỉ này đang có từ dự phòng" (cả hai được datapath chốt cùng lúc
+  với `rraw`): có từ dự phòng -> bỏ qua; vector lỗi hiệu dụng (như `word_class`) có đúng 1 bit -> địa chỉ được đưa vào
+  bộ lưu; từ 2 bit trở lên -> cờ `multi`.
+- **Bộ lưu** (`rtl/ecc_audit.v`): tối đa 31 địa chỉ phân biệt (K <= 31). Được **gieo** ở lượt 2 bằng các từ một-lỗi mà
+  kế hoạch để lại cho ECC (`P2_SCAN_S`, pha 1, `c_single` và `need == 0`; địa chỉ `{part, idx}`), nhận thêm từ lượt kiểm
+  toán và từ lượt 3 (mỗi lần đọc có `rd_ce`). Địa chỉ đã có thì không thêm. Từ phân biệt thứ 32 -> `count = 32` (tràn).
+- **Kết luận.** Sau kiểm toán: `multi` -> hỏng, mã 2; `count > K` -> hỏng, **mã 3**; ngược lại sang lượt 3. Sau lượt 3:
+  sai dữ liệu hoặc `rd_ue` -> mã 2; `count > K` -> mã 3; ngược lại đạt.
+- `stat_ecc_words = max(best_total, count)`: số từ thật sự nhờ ECC. Với bản đồ chỉ có lỗi stuck-at, `count = best_total`
+  và mọi kết quả (kết luận, mã, số từ ECC, số từ dự phòng, bảng lái cột, địa chỉ từ dự phòng) giống trước pha 10; chỉ số
+  chu kỳ tăng. Vì vậy `hwmodel.allocate` không đổi.
+- Mã hỏng: 0 đạt; 1 không sửa được trong ngân sách (lượt 1/2); 2 kiểm tra thất bại (kiểm toán thấy từ còn >= 2 bit lỗi,
+  hoặc lượt 3 sai dữ liệu / lỗi không sửa được); 3 vượt ngân sách do lỗi chỉ lộ ra ở kiểm toán hoặc lượt 3.
+- Giới hạn còn lại: mỗi lần đọc được phân loại riêng, nên hai bit hỏng trái cực trong cùng một từ chỉ lộ ở lượt kiểm
+  toán có thể bị coi là "đơn"; lượt 3 (`rd_ue`) là lưới chặn. Không phân tích lại: lỗi mới chỉ được đếm hoặc từ chối.
+
+Mô hình tham chiếu: `model/triad/faultsim.py` (`run_bist`: trường `planned`, `counted`, `audit_multi`, `store`).

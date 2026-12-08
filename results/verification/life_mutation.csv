@@ -14,4 +14,6 @@ mutant,detected_by
 "UE not flagged",scoreboard
 "pass_ecc not reset between passes",scoreboard
 "BIST start does not abort the pass",cocotb
+"audit: rhit dropped from rmeta",scoreboard
+"audit: stat_ecc_words ignores the store",cocotb
 "same-cycle user write at MIG not blocked",cocotb

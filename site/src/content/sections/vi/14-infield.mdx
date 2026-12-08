@@ -37,7 +37,7 @@ Một lượt qua bộ nhớ 256 từ sạch mất <Num k="infield.pass_cycles" 
 <DataTable id="life-runs" />
 
 Ở lần chạy đầu, việc chọn giữa người dùng và bộ scrub trên cổng ghi phụ thuộc vào một phép so sánh địa chỉ, nên
-setup trượt ở góc chậm nhất. Lần chạy thứ hai chỉ chọn theo tín hiệu yêu cầu và đạt setup, hold ở cả chín góc.
+setup trượt ở góc chậm nhất. Lần chạy thứ hai chỉ chọn theo tín hiệu yêu cầu và đạt setup, hold ở cả chín góc. Layout này thuộc RTL trước lượt kiểm toán: với logic kiểm toán, cùng die đó không còn legalise được sau khi chèn diode antenna, và trên die cao hơn 60 µm quy trình hoàn tất với routing, LVS, antenna sạch nhưng trượt setup <Num k="infield.audit_setup_miss_ns" digits={2} /> ns ở góc chậm nhất và hold <Num k="infield.audit_hold_miss_ns" digits={2} /> ns ở góc nhanh nhất; các số hiển thị là của netlist trước kiểm toán.
 
 <DataTable id="life-signoff" />
 

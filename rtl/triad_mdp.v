@@ -36,6 +36,9 @@ module triad_mdp #(
     output reg              rd_ce,
     output reg              rd_ue,
     output reg  [PW-1:0]    rraw,
+    output reg  [SELW-1:0]  rs0,        // steering entry of the read address' partition, as of the read
+    output reg  [SELW-1:0]  rs1,
+    output reg              rhit,       // the read address has a spare word
     // repair configuration
     input  wire             cfg_clear,
     input  wire             steer_we,
@@ -141,6 +144,7 @@ module triad_mdp #(
             q2_s0 <= {SELW{1'b0}}; q2_s1 <= {SELW{1'b0}};
             q2_hit <= 1'b0; q2_swdata <= {CW{1'b0}};
             rvalid <= 1'b0; rdata <= {DW{1'b0}}; rd_ce <= 1'b0; rd_ue <= 1'b0; rraw <= {PW{1'b0}};
+            rs0 <= {SELW{1'b0}}; rs1 <= {SELW{1'b0}}; rhit <= 1'b0;
             sel0_flat <= {SELW*P{1'b0}}; sel1_flat <= {SELW*P{1'b0}};
         end else begin
             q_rd   <= en & ~we;
@@ -155,6 +159,7 @@ module triad_mdp #(
             rvalid <= q2_rd;
             if (q2_rd) begin
                 rdata <= r_data; rd_ce <= r_ce; rd_ue <= r_ue; rraw <= m_dout_q;
+                rs0 <= q2_s0; rs1 <= q2_s1; rhit <= q2_hit;
             end
             if (cfg_clear) begin
                 sel0_flat <= {SELW*P{1'b0}}; sel1_flat <= {SELW*P{1'b0}};

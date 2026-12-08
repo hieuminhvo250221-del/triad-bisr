@@ -2,6 +2,69 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-08 — Pha 10: lượt kiểm toán ngân sách ECC đóng lỗ hổng K; lõi có layout mới, TRIAD-L/M không
+
+**Thay đổi RTL** (đóng băng, `git diff rtl/` = 8 files, +141/−38; thêm `rtl/ecc_audit.v`): sau lượt 2 và trước
+lượt 3, bộ điều khiển chạy thêm **một lượt kiểm toán** — March C− thô trên toàn bộ nhớ, một nền dữ liệu — và phân
+loại mọi lần đọc lỗi qua mục lái cột và bit trúng từ dự phòng đã ghi cùng lần đọc đó: trúng từ dự phòng thì
+bỏ qua; còn một bit lỗi thì đưa địa chỉ vào kho từ-ECC (`ecc_audit`, tối đa 31 địa chỉ phân biệt, khử trùng lặp,
+tràn dính); từ hai bit trở lên thì loại die (mã 2). Kho được gieo trong lượt 2 bởi các từ một-lỗi mà phân bổ để
+lại cho ECC; lượt 3 thêm mọi từ mà bộ giải mã đã sửa (`rd_ce`). Đạt chỉ khi kho chứa ≤ K từ (mã 3 nếu vượt).
+Kiểm toán **không** chạy lại phân bổ. `bisr_ctrl` nay 20 trạng thái, thanh ghi trạng thái 5 bit (thêm AUD_GO,
+AUD_MARCH, AUD_END, P3_END). Mã lỗi 0–3 như docs/05. Mức tuyên bố: kỹ thuật (level 2), **không** phải mới.
+
+**Bảng kiểm chứng** (tất cả trên RTL đóng băng, số liệu trong `results/`):
+
+| Kiểm chứng | Kết quả |
+|---|---|
+| Hồi quy Verilator lõi, 6 cấu hình | 182 000 bản đồ lỗi, 0 lệch; đếm sửa được/không sửa được y hệt commit trước |
+| Mô hình lỗi ngoài stuck-at (13 lớp × K ∈ {0,8} × 300) | 7 800 die, 0 lệch, escape 0, leak 0, vượt ngân sách 0 |
+| — coupling giữa phân vùng, K = 0 | bị loại mã 3: 294 (inversion), 296 (idempotent), 231 (state) trên 300 |
+| — cùng lớp đó, K = 8 | đạt với từ ECC ngoài dự kiến: 289, 297, 226 trên 300; trước khi sửa: 175/102/136 trên 300 die vượt ngân sách mà vẫn đạt |
+| Lỗi chèn | lõi **30/30** (21 cũ + 9 mutant kiểm toán); TRIAD-L 18/18, TRIAD-M 15/15, SoC 11/11 |
+| — chế độ MASS=1200 (chỉ bản đồ stuck-at ngẫu nhiên) | 22/30; 8 mutant sống sót là ngoài tầm với của bản đồ stuck-at theo thiết kế (5 mutant kiểm toán cần lỗi coupling hoặc lỗi muộn — đúng thứ test định hướng cung cấp; 1 trong 22 "bị phát hiện" chỉ vì Verilator không build được nguồn đột biến, không phải do test bắt) |
+| Test hệ thống | 20/20 mỗi cấu hình (×3) + test gieo 6 nền; datapath 6/6 |
+| TRIAD-L | 20/20 mỗi cấu hình (×2); 30 000 chip scoreboard 0 lệch; trong suốt khi tắt scrub: 4 cấu hình, 35 000 bản đồ, **kết quả và số chu kỳ giống hệt** lõi |
+| TRIAD-M | 50 000 chip, 0 lệch; `rand_b` đạt với seed từng hỏng ngày 2/12 (hỏng hôm đó là do đĩa máy chủ đầy, không phải thiết kế) |
+| SoC | 7 kịch bản (s6 coupling, s7 từ-ECC muộn là mới) + 20 die ngẫu nhiên khớp mô hình |
+| Formal | thêm unit `audit` (kho: không trùng, đếm đơn điệu, chặn trên, over == count > K) chứng minh quy nạp trên kho 4 entry; `steer`/`roundtrip` chạy lại đạt |
+| Lean | 19 định lý, không sorry, chỉ tiên đề chuẩn |
+
+**Làm lại test lỗi chèn:** 3 trong 9 mutant kiểm toán mới phải viết lại — hai mutant chỉ phân biệt được bằng
+vị trí xảy ra việc từ chối (AUD_END hay P3_END), một mutant gán sai test — và 1 mutant cũ không còn áp dụng
+được sau khi RTL đổi; viết lại mutant và test (thêm `audit_rejects_at_aud_end`, mở rộng `audit_pass3_records`),
+nay 30/30. Artefact trong-suốt TRIAD-L đã bị cũ (so sánh với nhị phân build từ RTL trước khi đóng băng) — chạy
+lại cả hai phía trên RTL đóng băng, giống hệt từng chu kỳ.
+
+**Chi phí:** diện tích 104 645 → 119 588 µm² (+14 943, +14,3 %), flip-flop 1 246 → 1 542 (+296); riêng
+`ecc_audit` 11 559 µm², 778 cell, 265 FF. Thời gian BIST (cấu hình layout): die sạch 92 308 → 98 712 chu kỳ;
+die lỗi-sửa-được 147 236 → 153 640 chu kỳ (3,07 ms ở 20 ns, trước 2,94 ms); 4096×32: 1 146 884 → 1 249 288.
+
+**Layout (pha E):**
+- Lõi **`p10_c1` đạt và là `results/asic/CURRENT`**: 20 ns, die 1300×720 không đổi; setup worst +0,875 ns
+  (max_ss), hold worst +0,124 ns (min_ff), cả 9 góc sạch; routing/KLayout DRC/LVS/antenna 0; Magic DRC 568 trong
+  macro như cũ / 0 khi trừu tượng macro; GLS đạt cả ca coupling giữa hai phân vùng mới (2/2, so với faultsim).
+  Vẫn **không** phải sign-off sạch: vi phạm slew/fanout như trước.
+- **TRIAD-M không có layout của RTL kiểm toán**: placement theo timing crash xác định trong OpenROAD ghim
+  (RSZ-2008, lỗi upstream #8229; 2 lần thử + 4 probe với tham số resizer khác); tắt timing-driven thì flow chạy
+  xong sạch DRC/LVS/antenna nhưng setup thiếu 4,38 ns ở 21 ns. `CURRENT_MULTI` vẫn `p5_m3` — **RTL trước kiểm
+  toán**. Không đổi phiên bản công cụ (chủ đích).
+- **TRIAD-L**: `p10_l1` (cùng die) và `p10_l2` (density 0,4) hỏng legalisation diode antenna — logic kiểm toán
+  đẩy utilization từ 29,8 % lên 34,2 % cùng một free area; `p10_l3` (die 1300×780) hoàn tất sạch vật lý nhưng
+  thiếu timing (−2,93 ns setup max_ss; −0,61 ns hold trên removal của rst_n). Lần chạy cuối `p10_l4` (die
+  1300×780, density 0,3 như p6_l2) hoàn tất **sạch vật lý** (routing/KLayout DRC/LVS/antenna 0) nhưng vẫn thiếu
+  timing: setup −0,331 ns chỉ ở max_ss (nom_ss −0,007, các góc khác ≥ +0,57), hold −0,219 ns ở max_ff — tốt hơn
+  nhiều so với l3 nhưng không đạt. **Không còn lần chạy nào: TRIAD-L không có layout của RTL kiểm toán.**
+  `CURRENT_LIFE` vẫn `p6_l2` (RTL trước kiểm toán) và mọi tài liệu ghi nhãn như vậy.
+
+**Sự cố máy chủ:** sáu lần WSL crash trong phiên là do ổ C: Windows đầy (một bản sao scratch 47 GB chứa `flow/`),
+không phải do thiết kế hay test. Quy tắc rút ra: không copy `flow/` hay `build/` vào snapshot scratch; giữ ổ C:
+trống ≥ 15 GB.
+
+**Còn mở:** các giới hạn còn lại của kiểm toán (một nền, March C−, không phân tích lại, kho 31
+entry, giải mã địa chỉ chéo phân vùng vẫn là loại; bằng chứng mô phỏng, mô hình lỗi chức năng chứ không phải
+silicon).
+
 ## 2026-12-02 — Pha 9: bài toán – ví dụ – chứng minh trên web, sân chơi, bộ demo, và bốn thí nghiệm "nghi ngờ"
 
 **Bốn thí nghiệm** (commit `a6756e6`; số liệu ở `results/explore/`, `results/ppa/synth_scaling.csv`, `synth_r_sweep.csv`,

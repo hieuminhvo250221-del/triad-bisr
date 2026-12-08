@@ -49,4 +49,40 @@ module gls_tb (
         dut.\u_mem.g_real.u_sram .u_core.sa0[inj_addr] = inj_sa0;
         dut.\u_mem.g_real.u_sram .u_core.sa1[inj_addr] = inj_sa1;
     end
+
+    // Coupling-fault injection into the same model, one table slot per pulse of inj_cp_en
+    // (kind 0 "in", 1 "id", 2 "st", same encoding as tb/sram_fault_model.v).  Writing a slot
+    // raises fm_enable; pulsing inj_cp_clear drops it and invalidates every slot.
+    reg        inj_cp_en;
+    reg  [2:0] inj_cp_slot;
+    reg  [1:0] inj_cp_kind;
+    reg  [7:0] inj_cp_aw;
+    reg  [7:0] inj_cp_ab;
+    reg        inj_cp_dir;
+    reg  [7:0] inj_cp_vw;
+    reg  [7:0] inj_cp_vb;
+    reg        inj_cp_val;
+    reg        inj_cp_clear;
+    integer    ci;
+    initial begin
+        inj_cp_en = 1'b0;
+        inj_cp_clear = 1'b0;
+    end
+    always @(posedge inj_cp_en) begin
+        dut.\u_mem.g_real.u_sram .u_core.cp_valid[inj_cp_slot] = 1'b1;
+        dut.\u_mem.g_real.u_sram .u_core.cp_kind[inj_cp_slot]  = inj_cp_kind;
+        dut.\u_mem.g_real.u_sram .u_core.cp_aw[inj_cp_slot]    = inj_cp_aw;
+        dut.\u_mem.g_real.u_sram .u_core.cp_ab[inj_cp_slot]    = inj_cp_ab;
+        dut.\u_mem.g_real.u_sram .u_core.cp_dir[inj_cp_slot]   = inj_cp_dir;
+        dut.\u_mem.g_real.u_sram .u_core.cp_vw[inj_cp_slot]    = inj_cp_vw;
+        dut.\u_mem.g_real.u_sram .u_core.cp_vb[inj_cp_slot]    = inj_cp_vb;
+        dut.\u_mem.g_real.u_sram .u_core.cp_val[inj_cp_slot]   = inj_cp_val;
+        dut.\u_mem.g_real.u_sram .u_core.fm_enable = 1'b1;
+    end
+    always @(posedge inj_cp_clear) begin
+        dut.\u_mem.g_real.u_sram .u_core.fm_enable = 1'b0;
+        for (ci = 0; ci < 8; ci = ci + 1)
+            dut.\u_mem.g_real.u_sram .u_core.cp_valid[ci] = 1'b0;
+    end
 endmodule
+

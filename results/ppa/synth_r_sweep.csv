@@ -1,5 +1,5 @@
 r,total_um2,total_cells,total_ffs,datapath_um2,datapath_cells,datapath_ffs,alloc_enum_um2,alloc_enum_cells,alloc_enum_ffs,alloc_dp_um2,alloc_dp_cells,alloc_dp_ffs,note
-1,99895,12103,1163,21638,2124,375,36610,3834,643,1958,232,28,equals the stored row of synth_sweep.csv
-2,104645,12563,1246,23564,2271,414,36997,3902,649,4355,469,66,equals the stored row of synth_sweep.csv
-4,115971,13746,1428,27541,2642,492,38030,4042,661,10666,1145,158,equals the stored row of synth_sweep.csv
-8,145023,16952,1842,35416,3297,648,39573,4270,685,29849,3435,390,synthesised only at this size; the regression covers R=8 at 4096 x 32
+1,114750,13315,1459,22132,2152,388,36772,3895,643,1958,232,28,equals the stored row of synth_sweep.csv
+2,119588,13810,1542,24006,2306,427,37368,4012,649,4298,459,66,equals the stored row of synth_sweep.csv
+4,130196,14804,1724,27744,2611,505,37859,4016,661,10603,1137,158,equals the stored row of synth_sweep.csv
+8,160027,18206,2138,36087,3409,661,39668,4293,685,29849,3435,390,synthesised only at this size; the regression covers R=8 at 4096 x 32

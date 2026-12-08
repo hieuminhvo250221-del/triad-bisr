@@ -9,6 +9,7 @@ from cocotb.triggers import FallingEdge, RisingEdge, Timer, with_timeout
 
 from triad.defects import MIXES, Geometry, sample
 from triad.hwmodel import HwConfig, allocate, check, effective, from_signature
+from triad.faultsim import Coupling, Faults, Memory, run_bist
 
 CFG = HwConfig(pbits=4, rows=2)  # PBITS=4, R=2 are fixed in the routed netlist
 GEOM = Geometry(256, 32, 2)
@@ -116,3 +117,55 @@ async def gls_cases(dut):
             raw = sample(rng, GEOM, rng.randint(1, 24),
                          MIXES[rng.choice(("cells", "mixed", "kang_dl"))])
             await check_map(dut, raw, rng.choice((0, 2, 8)), rng, f"random_{i}")
+
+
+async def cp_clear(dut):
+    dut.inj_cp_clear.value = 1
+    await Timer(1, "ns")
+    dut.inj_cp_clear.value = 0
+    await Timer(1, "ns")
+
+
+async def cp_inject(dut, slot, c):
+    """Write one coupling-fault slot of the macro model through the gls_tb injection channel."""
+    dut.inj_cp_slot.value = slot
+    dut.inj_cp_kind.value = {"in": 0, "id": 1, "st": 2}[c.kind]
+    dut.inj_cp_aw.value = c.aw
+    dut.inj_cp_ab.value = c.ab
+    dut.inj_cp_dir.value = c.dir
+    dut.inj_cp_vw.value = c.vw
+    dut.inj_cp_vb.value = c.vb
+    dut.inj_cp_val.value = c.val
+    dut.inj_cp_en.value = 1
+    await Timer(1, "ns")
+    dut.inj_cp_en.value = 0
+    await Timer(1, "ns")
+
+
+@cocotb.test()
+async def gls_coupling(dut):
+    """One inter-partition inversion coupling fault (aggressor word 248 in the last partition,
+    victim word 3 in the first — no single-partition march sees both).  hwmodel.allocate covers
+    stuck-at only, so every expected value comes from faultsim run_bist at the netlist's NBG=6:
+    K=0 rejects with fail code 3, K=8 repairs with exactly one ECC word and no spare words."""
+    rng = random.Random(11)
+    try:
+        for k in (0, 8):
+            await cp_clear(dut)
+            c = Coupling("in", 248, 5, 1, 3, 7, 0)
+            f = Faults()
+            f.coupling.append(c)
+            ref, _ = run_bist(Memory(256, 32, f), CFG, 24, k, 6)
+            await cp_inject(dut, 0, c)
+            got = await bist(dut, {}, k, rng)
+            tag = f"K={k}: faultsim pass={ref.passed} code={ref.code} ecc={ref.ecc_words} rtl={got}"
+            assert got["passed"] == int(ref.passed) and got["code"] == ref.code, tag
+            assert got["ecc"] == ref.ecc_words and got["spares"] == len(ref.spare_order), tag
+            assert (k == 0 and got["passed"] == 0 and got["code"] == 3) or                    (k == 8 and got["passed"] == 1 and got["ecc"] == 1), tag
+            if ref.passed:
+                bad = await user_check(dut, rng, {3})
+                assert bad == 0, tag
+            dut._log.info("gls_coupling K=%d: pass=%d code=%d ecc=%d (faultsim %s)",
+                          k, got["passed"], got["code"], got["ecc"], ref.passed)
+    finally:
+        await cp_clear(dut)

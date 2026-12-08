@@ -400,3 +400,318 @@ async def random_defect_maps(dut):
         repaired += await compare(dut, raw, rng.choice((0, 2, 8)), rng)
     dut._log.info("random maps: %d repairable, %d not", repaired, n - repaired)
     assert 0 < repaired < n
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# ECC-budget audit (docs/05_architecture.md section 8): faults beyond stuck-at, expectations from triad.faultsim
+# ---------------------------------------------------------------------------------------------------------------
+from triad.faultsim import Coupling, Faults, Memory, run_bist  # noqa: E402
+
+NBG_TB = int(os.environ.get("TB_NBG", "1"))
+KIND_CODE = {"in": 0, "id": 1, "st": 2}
+
+
+def fm_setup(dut, f):
+    core = sram(dut)
+    for a in range(WORDS):
+        core.mem[a].value = 0
+        core.tf_up[a].value = 0
+        core.tf_down[a].value = 0
+    for k in range(8):
+        core.cp_valid[k].value = 0
+    for k, c in enumerate(f.coupling):
+        core.cp_valid[k].value = 1
+        core.cp_kind[k].value = KIND_CODE[c.kind]
+        core.cp_aw[k].value, core.cp_ab[k].value, core.cp_dir[k].value = c.aw, c.ab, c.dir
+        core.cp_vw[k].value, core.cp_vb[k].value, core.cp_val[k].value = c.vw, c.vb, c.val
+    core.fm_enable.value = 1
+
+
+async def fm_off(dut):
+    core = sram(dut)
+    core.fm_enable.value = 0
+    for k in range(8):
+        core.cp_valid[k].value = 0
+    await FallingEdge(dut.clk)      # let the writes take effect before the test ends
+
+
+async def sweep(dut, rng):
+    """Write every word (ascending), read it back; then the same with the complemented data."""
+    first = [rng.getrandbits(DW) for _ in range(WORDS)]
+    wrong = ue = 0
+    ce = set()
+    for data in (first, [d ^ DMASK for d in first]):
+        for a in range(WORDS):
+            dut.req_en.value, dut.req_we.value, dut.req_addr.value, dut.req_wdata.value = 1, 1, a, data[a]
+            await FallingEdge(dut.clk)
+        dut.req_we.value = 0
+        for a in range(WORDS):
+            dut.req_en.value, dut.req_addr.value = 1, a
+            await FallingEdge(dut.clk)
+            dut.req_en.value = 0
+            await FallingEdge(dut.clk)
+            await FallingEdge(dut.clk)
+            wrong += int(dut.rdata.value) != data[a]
+            ue += int(dut.rd_ue.value)
+            if int(dut.rd_ce.value):
+                ce.add(a)
+    return wrong, ue, ce
+
+
+async def fm_case(dut, f, k, rng):
+    """Run the BIST on the faults `f` (stuck-at, coupling) and compare every observable with faultsim."""
+    fm_setup(dut, f)
+    raw = {a: f.sa0.get(a, 0) | f.sa1.get(a, 0) for a in set(f.sa0) | set(f.sa1)}
+    sa0 = {a: f.sa0.get(a, 0) for a in raw}
+    ref, _ = run_bist(Memory(WORDS, PW, f), CFG, DW, k, NBG_TB)
+    got = await bist(dut, raw, k, rng, sa0=sa0)
+    tag = f"K={k} faultsim pass={ref.passed} code={ref.code} ecc={ref.ecc_words} rtl={got}"
+    assert got["passed"] == int(ref.passed) and got["code"] == ref.code, tag
+    if ref.code != 1:
+        assert got["ecc"] == ref.ecc_words and got["spares"] == len(ref.spare_order), tag
+        steer, words = repair_state(dut)
+        assert tuple(tuple(p) for p in steer) == tuple(tuple(p) for p in ref.steer) and words == frozenset(ref.spare_order), tag
+    return got, ref
+
+
+def cross_coupling(kind="in", dir_=1, val=0, vbit=7):
+    """An aggressor in the last partition and a victim word in the first: no single-partition pass sees both."""
+    return Coupling(kind, WORDS - 8, 5, dir_, 3, vbit, val)
+
+
+@cocotb.test()
+async def audit_cross_partition_coupling(dut):
+    """One inversion coupling fault across two partitions: K = 0 fails with code 3; K = 8 passes with one ECC word."""
+    rng = random.Random(21)
+    try:
+        f = Faults(); f.coupling.append(cross_coupling())
+        got, ref = await fm_case(dut, f, 0, rng)
+        assert got["code"] == 3 and got["passed"] == 0, got
+        f = Faults(); f.coupling.append(cross_coupling())
+        got, ref = await fm_case(dut, f, 8, rng)
+        assert got["passed"] == 1 and got["ecc"] == 1, got
+        wrong, ue, ce = await sweep(dut, rng)
+        assert wrong == 0 and ue == 0 and ce == {3}, (wrong, ue, ce)
+    finally:
+        await fm_off(dut)
+
+
+@cocotb.test()
+async def audit_rejects_at_aud_end(dut):
+    """A cross-partition coupling at K = 0 must be rejected when the audit ends, before pass 3 starts: the audit pass
+    marches the whole memory, finds the unplanned ECC word and the budget already overflows there.  Asserting that
+    P3_GO (state 14) is never entered distinguishes this from a rejection that pass 3 would produce on its own.
+    At K = 8 the memory passes and pass 3 does run (positive control of the state watch)."""
+    rng = random.Random(29)
+    seen = set()
+
+    async def watch():
+        while True:
+            await FallingEdge(dut.clk)
+            if dut.dut.u_ctrl.state.value.is_resolvable:
+                seen.add(int(dut.dut.u_ctrl.state.value))
+
+    try:
+        wt = cocotb.start_soon(watch())
+        f = Faults(); f.coupling.append(cross_coupling())
+        got, ref = await fm_case(dut, f, 0, rng)
+        assert got["passed"] == 0 and got["code"] == 3, got
+        assert 14 not in seen, "pass 3 started: the rejection did not happen at the end of the audit"
+        f = Faults(); f.coupling.append(cross_coupling())
+        got, ref = await fm_case(dut, f, 8, rng)
+        wt.kill()
+        assert got["passed"] == 1 and got["ecc"] == 1, got
+        assert 14 in seen, "pass 3 never ran at K = 8: the state watch is broken"
+    finally:
+        await fm_off(dut)
+
+
+@cocotb.test()
+async def audit_victim_has_spare_word(dut):
+    """The victim word also has a multi-bit stuck-at fault, so it takes a spare word: nothing is counted at K = 0."""
+    rng = random.Random(22)
+    try:
+        f = Faults(); f.sa0[3] = 0b11110
+        f.coupling.append(cross_coupling())
+        got, ref = await fm_case(dut, f, 0, rng)
+        assert got["passed"] == 1 and got["ecc"] == 0 and got["spares"] >= 1, got
+    finally:
+        await fm_off(dut)
+
+
+@cocotb.test()
+async def audit_two_victims_in_one_word(dut):
+    """Two victims in one word from one aggressor: the audit sees two effective faulty bits, code 2."""
+    rng = random.Random(23)
+    try:
+        f = Faults()
+        f.coupling += [cross_coupling(vbit=7), Coupling("in", WORDS - 8, 5, 1, 3, 9, 0)]
+        got, ref = await fm_case(dut, f, 8, rng)
+        assert got["passed"] == 0 and got["code"] == 2, got
+    finally:
+        await fm_off(dut)
+
+
+def planned_singles(n):
+    """n single-fault words with distinct columns in the second partition: R spare words and the two spare columns hide
+    R + 2 of them, the others are planned ECC words."""
+    f = Faults()
+    for i in range(n):
+        f.sa0[CFG.win + i] = 1 << (1 + i % 28)
+    return f
+
+
+@cocotb.test()
+async def audit_planned_plus_unplanned(dut):
+    """Planned ECC words plus one unplanned: passes at K = planned + 1 (count planned + 1), code 3 at K = planned."""
+    rng = random.Random(24)
+    try:
+        def mk():
+            f = planned_singles(R + 3)
+            f.coupling.append(cross_coupling())
+            return f
+        ref8, _ = run_bist(Memory(WORDS, PW, mk()), CFG, DW, 8, NBG_TB)
+        planned = ref8.planned
+        assert planned >= 1 and ref8.counted == planned + 1, (planned, ref8.counted)
+        got, _ = await fm_case(dut, mk(), planned + 1, rng)
+        assert got["passed"] == 1 and got["ecc"] == planned + 1, got
+        got, _ = await fm_case(dut, mk(), planned, rng)
+        assert got["passed"] == 0 and got["code"] == 3, got
+    finally:
+        await fm_off(dut)
+
+
+@cocotb.test()
+async def audit_overflow(dut):
+    """31 planned ECC words at K = 31 plus one unplanned victim: the 32nd distinct word overflows the store, code 3."""
+    rng = random.Random(25)
+    try:
+        n, planned = R + 3, 0
+        while True:
+            f = planned_singles(n)
+            planned = run_bist(Memory(WORDS, PW, f), CFG, DW, 31, NBG_TB)[0].planned
+            if planned >= 31 or n >= CFG.win:
+                break
+            n += 1
+        # spread over further partitions when one partition is not enough
+        extra = 0
+        while planned < 31 and extra < 4 * CFG.win:
+            f = planned_singles(min(n, CFG.win))
+            for j in range(extra):
+                f.sa0[2 * CFG.win + j] = 1 << (1 + j % 28)
+            planned = run_bist(Memory(WORDS, PW, f), CFG, DW, 31, NBG_TB)[0].planned
+            extra += 1
+        assert planned == 31, planned
+        f.coupling.append(cross_coupling())
+        got, ref = await fm_case(dut, f, 31, rng)
+        assert got["passed"] == 0 and got["code"] == 3, got
+    finally:
+        await fm_off(dut)
+
+
+@cocotb.test()
+async def audit_fault_free(dut):
+    """A fault-free memory passes with stat_ecc_words = 0, and the audit pass runs even though pass 1 saw nothing."""
+    rng = random.Random(26)
+    seen = []
+
+    async def watch():
+        while True:
+            await FallingEdge(dut.clk)
+            if not dut.dut.u_ctrl.state.value.is_resolvable:
+                continue
+            seen.append(int(dut.dut.u_ctrl.state.value))
+
+    w = cocotb.start_soon(watch())
+    got = await bist(dut, {}, 0, rng)
+    w.kill()
+    assert got["passed"] == 1 and got["code"] == 0 and got["ecc"] == 0, got
+    assert 16 in seen and 17 in seen and 18 in seen and 19 in seen, "audit states not visited"
+
+
+@cocotb.test()
+async def audit_seed_needed(dut):
+    """A planned ECC word that only some data backgrounds reveal (an id coupling fault inside one word): the solid-background
+    audit cannot find it, so the seeding of the store from pass 2 counts it.  With one unplanned victim in addition the budget
+    K = planned fails in the audit (code 3, pass 3 never starts); K = planned + 1 passes with planned + 1 words.
+    Needs several backgrounds (TB_NBG >= 2, run by tb/regress.sh with NBG = 6)."""
+    if NBG_TB < 2:
+        dut._log.info("audit_seed_needed skipped: needs TB_NBG >= 2")
+        return
+    rng = random.Random(27)
+    base = CFG.win
+    found = None
+    for n in range(R + 3, R + 7):
+        f = Faults()
+        for i in range(n - 1):
+            f.sa0[base + i] = 1 << (1 + i)
+        w = base + n - 1
+        f.coupling.append(Coupling("id", w, 12, 1, w, 13, 1))
+        f.coupling.append(cross_coupling())
+        ref, _ = run_bist(Memory(WORDS, PW, f), CFG, DW, 8, NBG_TB)
+        if ref.passed and ref.planned >= 1 and w in ref.store[:ref.planned] and ref.counted == ref.planned + 1:
+            found = (f, w, ref.planned)
+            break
+    assert found, "no map with the id-coupling word planned for the ECC"
+    f, w, planned = found
+
+    def mk():
+        g = Faults()
+        g.sa0, g.coupling = dict(f.sa0), list(f.coupling)
+        return g
+
+    seen = set()
+
+    async def watch():
+        while True:
+            await FallingEdge(dut.clk)
+            if dut.dut.u_ctrl.state.value.is_resolvable:
+                seen.add(int(dut.dut.u_ctrl.state.value))
+
+    try:
+        wt = cocotb.start_soon(watch())
+        got, _ = await fm_case(dut, mk(), planned, rng)
+        wt.kill()
+        assert got["passed"] == 0 and got["code"] == 3, got
+        assert 14 not in seen, "pass 3 started: the planned word was not counted when the audit ended"
+        got, _ = await fm_case(dut, mk(), planned + 1, rng)
+        assert got["passed"] == 1 and got["ecc"] == planned + 1, got
+    finally:
+        await fm_off(dut)
+
+
+@cocotb.test()
+async def audit_pass3_records(dut):
+    """A single stuck-at cell that appears when pass 3 starts (as in verify_failure) can only be counted from the corrected reads of
+    pass 3: K = 0 fails with code 3 and one ECC word, K = 1 passes with stat_ecc_words = 1, and in both cases P3_MARCH is
+    reached (the verdict is made in P3_END).  faultsim has no late-activation hook, so the expected values are the literals
+    of the RTL behaviour verified in handoff A/B, not model predictions."""
+    rng = random.Random(28)
+    vic = 3 * WORDS // 4 + 4
+    seen = set()
+
+    async def poison():
+        while True:
+            await FallingEdge(dut.clk)
+            if dut.dut.u_ctrl.state.value.is_resolvable and int(dut.dut.u_ctrl.state.value) == 14:   # P3_GO
+                sram(dut).sa0[vic].value = 1 << 5
+                return
+
+    async def watch():
+        while True:
+            await FallingEdge(dut.clk)
+            if dut.dut.u_ctrl.state.value.is_resolvable:
+                seen.add(int(dut.dut.u_ctrl.state.value))
+
+    for k, ok in ((0, False), (1, True)):
+        seen.clear()
+        wt = cocotb.start_soon(watch())
+        p = cocotb.start_soon(poison())
+        got = await bist(dut, {}, k, rng)
+        p.kill()
+        wt.kill()
+        assert 15 in seen, "pass 3 never marched: the rejection did not happen in P3_END"
+        if ok:
+            assert got["passed"] == 1 and got["code"] == 0 and got["ecc"] == 1, got
+        else:
+            assert got["passed"] == 0 and got["code"] == 3 and got["ecc"] == 1, got

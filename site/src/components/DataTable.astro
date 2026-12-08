@@ -432,8 +432,12 @@ function tbl(): Tbl {
         caption: t("mmRunsCaption"),
         cols: [t("mmRunsRun"), t("mmRunsClock"), t("mmRunsSetup"), t("mmRunsHold"), t("mmRunsRoute"), t("mmRunsLvs"), t("mmRunsAnt")],
         rows: Lr.runs.map((r): Row => ({
-          cells: [{ v: r.tag, mono: true }, { v: fmt(r.clock_ns, 0), cls: "numcol" }, sl(r.setup_max_ss), sl(r.hold),
-                  { v: fmt(r.route, 0), cls: "numcol" }, { v: fmt(r.lvs, 0), cls: "numcol" }, { v: fmt(r.antenna_pins, 0), cls: "numcol" }],
+          cells: r.setup_max_ss == null
+            ? [{ v: r.tag, mono: true }, { v: r.clock_ns == null ? "—" : fmt(r.clock_ns, 0), cls: "numcol" },
+               { v: r.status ?? "crashed", cls: "numcol open" }, { v: "—", cls: "numcol" }, { v: "—", cls: "numcol" },
+               { v: "—", cls: "numcol" }, { v: "—", cls: "numcol" }]
+            : [{ v: r.tag, mono: true }, { v: fmt(r.clock_ns, 0), cls: "numcol" }, sl(r.setup_max_ss), sl(r.hold),
+               { v: fmt(r.route, 0), cls: "numcol" }, { v: fmt(r.lvs, 0), cls: "numcol" }, { v: fmt(r.antenna_pins, 0), cls: "numcol" }],
         })),
       };
     }
@@ -537,9 +541,10 @@ function tbl(): Tbl {
           { v: fmt(r.ratio, 2), cls: "numcol" }, { v: r.source === "macro" ? t("dbSrcMacro") : t("dbSrcExtra") }] })) };
     }
     case "doubts-c1": {
-      return { compact: true, caption: t("dbCap_c1"), cols: [t("dbClass"), "K", t("dbClean"), t("dbRepaired"), t("dbRej"), t("dbEscape"), t("dbLeak"), t("dbOver")],
+      return { compact: true, caption: t("dbCap_c1"), cols: [t("dbClass"), "K", t("dbClean"), t("dbRepaired"), t("dbRej"), t("dbRej3"), t("dbUnpl"), t("dbEscape"), t("dbLeak"), t("dbOver")],
         rows: data.doubts.c1.map((r): Row => ({ cells: [{ v: t(("dbFc_" + r.fault_class) as K) }, { v: String(r.K), cls: "numcol" }, { v: String(r.clean_pass), cls: "numcol" },
-          { v: String(r.repaired), cls: "numcol" }, { v: String(r.rejected_1 + r.rejected_2), cls: "numcol" }, { v: String(r.escape), cls: "numcol" },
+          { v: String(r.repaired), cls: "numcol" }, { v: String(r.rejected_1 + r.rejected_2), cls: "numcol" }, { v: String(r.rejected_3 ?? 0), cls: "numcol" },
+          { v: String(r.passed_unplanned ?? 0), cls: "numcol" }, { v: String(r.escape), cls: "numcol" },
           { v: String(r.leak), cls: "numcol" }, { v: String(r.over_budget), cls: "numcol" }] })) };
     }
     case "life-checks": {
@@ -579,7 +584,9 @@ function tbl(): Tbl {
         caption: t("lfRunsCaption"),
         cols: [t("lfRunsRun"), t("lfRunsChange"), t("lfRunsSetup"), t("lfRunsHold")],
         rows: Lr.runs.map((r, i): Row => ({
-          cells: [{ v: r.tag, mono: true }, { v: i === 0 ? t("lfRunFirst") : t("lfRunSecond") }, sl(r.setup_max_ss), sl(r.hold)],
+          cells: [{ v: r.tag, mono: true }, { v: i === 0 ? t("lfRunFirst") : r.changes ?? t("lfRunSecond") },
+                  r.setup_max_ss == null ? { v: r.status ?? "crashed", cls: "numcol open" } : sl(r.setup_max_ss),
+                  r.hold == null ? { v: "—", cls: "numcol" } : sl(r.hold)],
         })),
       };
     }

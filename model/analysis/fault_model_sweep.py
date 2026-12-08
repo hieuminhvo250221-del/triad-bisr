@@ -8,10 +8,12 @@ triad.faultsim.  For every fault class and K, `dies` dies with 1..3 faults of th
   repaired      BIST passes after a repair
   rejected_1    not repairable within the budget (fail code 1)
   rejected_2    the verification pass failed (fail code 2)
+  rejected_3    the audit or the verification pass counted more ECC-reliant words than the budget (fail code 3)
 After a passing BIST, random user traffic runs with the faults still present:
   escape        dies with wrong data or an uncorrectable read in that traffic  (the BIST said "pass")
   leak          dies in which more words needed an ECC correction than the BIST counted (stat_ecc_words)
   over_budget   dies in which more words needed an ECC correction than the budget K
+  passed_unplanned  passing dies whose final ECC-word count is above the plan of pass 1 (found by the audit / pass 3)
 """
 from __future__ import annotations
 
@@ -30,8 +32,8 @@ PW, DW, NBG = 32, 24, 6
 CLASSES = ("stuck_at", "transition", "cf_in_word", "cf_in_window", "cf_in_other", "cf_id_word", "cf_id_window",
            "cf_id_other", "cf_st_word", "cf_st_window", "cf_st_other", "alias_window", "alias_other")
 BUDGETS = (0, 8)
-FIELDS = ["fault_class", "K", "dies", "clean_pass", "repaired", "rejected_1", "rejected_2", "escape", "leak",
-          "over_budget", "escape_wrong_reads", "escape_ue_reads"]
+FIELDS = ["fault_class", "K", "dies", "clean_pass", "repaired", "rejected_1", "rejected_2", "rejected_3", "escape", "leak",
+          "over_budget", "escape_wrong_reads", "escape_ue_reads", "passed_unplanned"]
 
 
 def victim(rng: random.Random, where: str, aw: int, ab: int) -> tuple[int, int]:
@@ -90,6 +92,7 @@ def run(task: tuple) -> dict:
             row[f"rejected_{res.code}"] += 1
             continue
         row["repaired" if res.observed1 else "clean_pass"] += 1
+        row["passed_unplanned"] += res.counted > res.planned   # passed, with ECC words the plan did not contain
         t = traffic(dp, rng, 4000)
         if t["wrong"] or t["uncorrectable"]:
             row["escape"] += 1

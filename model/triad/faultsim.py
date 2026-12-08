@@ -5,7 +5,12 @@ that transition faults, coupling faults and address-decoder faults behave as the
 three passes of rtl/bisr_ctrl.v are replayed in the order of the hardware:
   pass 1  per partition: raw March C- -> bitmap of failing bits -> e_p(q) -> dynamic programme
   pass 2  per partition, last to first: raw March again, steering option for the granted q, spare words
-  pass 3  March C- through steering, spare words and ECC on the whole memory
+  audit   raw March C- over the WHOLE memory with one solid background, after the repair is programmed: every
+          failing read is classified through the steering entry of its partition (a word that has a spare word
+          is ignored); one effective faulty bit = the word relies on ECC and enters a store of at most 31
+          addresses (seeded with the planned ECC words of pass 2); two or more = verification failure
+  pass 3  March C- through steering, spare words and ECC on the whole memory; a corrected read (rd_ce)
+          also enters the store.  More distinct words in the store than the budget K = fail code 3.
 Fault semantics (identical in tb/sram_fault_model.v):
   stuck-at     applied when a word is read: (stored & ~sa0) | sa1
   transition   a cell in `tf_up` cannot go 0 -> 1, a cell in `tf_down` cannot go 1 -> 0 (decided against the stored bit)
@@ -20,7 +25,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from . import ecc
-from .hwmodel import SAT, HwConfig, analyse_window, classify
+from .hwmodel import SAT, HwConfig, analyse_window, classify, effective
 
 
 @dataclass(frozen=True)
@@ -85,8 +90,9 @@ def bgpat(b: int, width: int) -> int:
     return 0 if b == 0 else sum(1 << i for i in range(width) if not i >> (b - 1) & 1)
 
 
-def march(base: int, length: int, nbg: int, width: int, write, read) -> dict[int, int]:
-    """March C- as in mbist_march: returns address -> OR of (expected ^ read) over every failing read."""
+def march(base: int, length: int, nbg: int, width: int, write, read, each=None) -> dict[int, int]:
+    """March C- as in mbist_march: returns address -> OR of (expected ^ read) over every failing read.
+    `each(addr, diff)` is called for every failing read, in order (the audit pass classifies reads one by one)."""
     full = (1 << width) - 1
     diff: dict[int, int] = {}
     for bg in range(nbg):
@@ -101,21 +107,30 @@ def march(base: int, length: int, nbg: int, width: int, write, read) -> dict[int
                     d = read(a) ^ exp
                     if d:
                         diff[a] = diff.get(a, 0) | d
+                        if each is not None:
+                            each(a, d)
                 if wr:
                     write(a, val)
     return diff
 
 
+STORE = 31   # entries of the ECC-word store (rtl/ecc_audit.v): cfg_k is 5 bits, so K <= 31
+
+
 @dataclass
 class BistResult:
     passed: bool
-    code: int                      # 0 ok, 1 not repairable within the budget, 2 verification failed
-    ecc_words: int                 # best_total of pass 1 (stat_ecc_words)
+    code: int                      # 0 ok, 1 not repairable within the budget, 2 verification failed, 3 budget exceeded in the audit or in pass 3
+    ecc_words: int                 # stat_ecc_words = max(planned, counted)
     steer: tuple
     spare_order: tuple[int, ...]
     observed1: dict[int, int]      # fault map seen in pass 1
     observed2: dict[int, int]      # fault map seen in pass 2 (empty if pass 2 did not run)
     verify_fail: dict[int, int]    # addresses that failed pass 3 (logical diff or 1 << dw for an uncorrectable word)
+    planned: int = 0               # best_total of pass 1
+    counted: int = 0               # distinct ECC-reliant words in the store (STORE + 1 = overflow)
+    audit_multi: bool = False      # the audit saw a read with two or more effective faulty bits
+    store: tuple[int, ...] = ()    # the store, in insertion order
 
 
 class Datapath:
@@ -178,9 +193,10 @@ def run_bist(mem: Memory, cfg: HwConfig, dw: int, budget: int, nbg: int = 6) -> 
     obs2: dict[int, int] = {}
     steer = list(none)
     spare: list[int] = []
+    seeds: list[int] = []
     if obs1:
         if total > budget:
-            return BistResult(False, 1, total, none, (), obs1, {}, {}), None
+            return BistResult(False, 1, total, none, (), obs1, {}, {}, total), None
         r = cfg.rows
         for p in range(cfg.parts - 1, -1, -1):                   # pass 2
             q = choice[p][r]
@@ -188,20 +204,63 @@ def run_bist(mem: Memory, cfg: HwConfig, dw: int, budget: int, nbg: int = 6) -> 
             obs2.update(win)
             e, best_opt = analyse_window(win, cfg)
             if e[q] == SAT:                                      # the fault map changed between the passes
-                return BistResult(False, 1, total, none, (), obs1, obs2, {}), None
+                return BistResult(False, 1, total, none, (), obs1, obs2, {}, total), None
             r -= q
             steer[p] = best_opt[q]
             multi, single = classify(win, steer[p], cfg.code_bits)
             spare += (multi + single[:q - len(multi)])[: cfg.rows - len(spare)]
+            seeds += single[max(0, q - len(multi)):]      # single-fault words left to the ECC by the plan
+    # ECC-word store: seeded with the planned ECC words of pass 2 (hardware order), then fed by the audit and pass 3
+    store: list[int] = list(seeds)
+    over = [False]
+    amulti = [False]
+
+    def insert(a: int) -> None:
+        if a in store:
+            return
+        if len(store) < STORE:
+            store.append(a)
+        else:
+            over[0] = True          # a 32nd distinct word: more than any budget allows
+
+    def counted() -> int:
+        return STORE + 1 if over[0] else len(store)
+
+    def result(passed: bool, code: int, bad: dict) -> BistResult:
+        return BistResult(passed, code, max(total, counted()), tuple(steer), tuple(spare), obs1, obs2, bad,
+                          total, counted(), amulti[0], tuple(store))
+
+    spare_set = set(spare)
+
+    def audit(a: int, d: int) -> None:   # one failing raw read of the audit pass
+        if a in spare_set:
+            return
+        v = effective(d, steer[a // cfg.win], cfg.code_bits)
+        if v & (v - 1):
+            amulti[0] = True
+        elif v:
+            insert(a)
+
+    march(0, cfg.words, 1, pw, mem.write, mem.read, audit)      # audit: raw, whole memory, one solid background
+    if amulti[0]:
+        return result(False, 2, {}), None
+    if counted() > budget:
+        return result(False, 3, {}), None
+
     dp = Datapath(mem, cfg, dw, tuple(steer), spare)
 
     def rd(a: int) -> int:                                       # pass 3: an uncorrectable word counts as a mismatch
-        data, _, ue = dp.read(a)
+        data, ce, ue = dp.read(a)
+        if ce:
+            insert(a)
         return data | (1 << dw if ue else 0)
 
     bad = march(0, cfg.words, nbg, dw, dp.write, rd)
-    res = BistResult(not bad, 2 if bad else 0, total, tuple(steer), tuple(spare), obs1, obs2, bad)
-    return res, (dp if not bad else None)
+    if bad:
+        return result(False, 2, bad), None
+    if counted() > budget:
+        return result(False, 3, {}), None
+    return result(True, 0, {}), dp
 
 
 def traffic(dp: Datapath, rng, ops: int) -> dict:

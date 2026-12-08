@@ -53,6 +53,8 @@ Pitfalls that already cost time:
   build the backslashes in Python (`chr(92)`).
 - The WSL distro shuts down about 15 s after the last `wsl.exe` exits (Docker stops with it), so a
   long job must stay attached to a running `wsl` command.
+- Windows drive C: must keep 15 GB free: it filling up once crashed WSL repeatedly. Never copy `flow/`
+  or `build/` into a scratch snapshot (an RTL snapshot is a few MB; `flow/` is tens of GB).
 
 ## Do not touch
 
@@ -102,20 +104,20 @@ tools/setup/92_smoke_orfs.sh       # gcd on sky130hd
 ```bash
 python -m pytest -q                         # golden models vs exhaustive search, theory checks (~90 s)
 bash tb/regress.sh 24                       # cocotb: datapath unit tests + system tests for 3 configurations
-bash tb/mutation_check.sh                   # 16 RTL mutants must all be caught by the system tests
+bash tb/mutation_check.sh                   # 30 RTL mutants must all be caught by the system tests
 bash tb/mass.sh 100000 20000                # Verilator mass regression vs golden model, 4 configurations of 256x24, coverage
 MASS_CFGS='8 32 4 2 1 20000' bash tb/mass.sh                    # 256x32 data, (39,32) code; fields: AW DW PBITS R NBG maps
 MASS_DEFECTS=40 MASS_CFGS='12 32 8 8 1 2000' bash tb/mass.sh    # 4096x32 (~20 min); set MASS_DIR/MASS_OUT for scratch runs
 bash flow/yosys/synth.sh 8 8 1 12 32        # quick synthesis: PBITS R NBG AW DW (memory blackboxed unless 256x24)
-MASS=1200 bash tb/mutation_check.sh         # same mutants against random maps only (3 are out of its reach by design)
-bash formal/run.sh [ecc roundtrip dp steer]  # SymbiYosys; dp:p16r2 and steer take long
+MASS=1200 bash tb/mutation_check.sh         # same mutants against random maps only (8 survive by design: they need coupling or late faults, which only the directed tests provide; MASS mode exports MASS_STOP_ON_MISMATCH=1 and MASS_MAX_CYCLES=2000000, runtime options of tb/verilator/mass_main.cpp)
+bash formal/run.sh [ecc roundtrip dp steer audit]  # SymbiYosys; dp:p16r2 and steer take long; audit = ECC-word store properties
 bash tb/regress_multi.sh [chips]            # TRIAD-M cocotb tests (4 parallel simulations, ~2 h)
 bash tb/mass_multi.sh                       # TRIAD-M Verilator regression against multimem.allocate_multi
 bash tb/mutation_multi.sh                   # 13 mutants of the TRIAD-M files, run in private copies of rtl/
 bash flow/yosys/synth_multi.sh              # TRIAD-M area sweep -> build/export/ppa/synth_multi.csv
 bash flow/librelane/run_multi.sh <tag>      # LibreLane run of triad_multi_top (flow/librelane/triad_multi_top/config.json); export with DESIGN=triad_multi_top EXPORT_DIR=... flow/librelane/export.sh <tag>
 bash tb/gls_multi.sh <tag>                  # functional gate-level simulation of a triad_multi_top run (RUN_DIR selects the run directory)
-# results/asic/CURRENT_MULTI selects the multi-memory run shown in paper and site (p5_m3)
+# results/asic/CURRENT_MULTI selects the multi-memory run shown in paper and site (p5_m3, RTL before the phase-10 audit)
 bash tb/regress_life.sh                     # TRIAD-L cocotb tests (DW=24 and DW=32 in parallel, ~25 min)
 bash tb/mass_life.sh                        # TRIAD-L Verilator scoreboard against model/triad/scrub.py (~1.5 h on 6 cores)
 bash tb/mutation_life.sh                    # 16 mutants of the TRIAD-L files, run in private copies of rtl/ (~25 min)
@@ -124,7 +126,7 @@ MASS_TOP=triad_life_top MASS_RTL="<triad_life_top file list>" bash tb/mass.sh 20
 bash flow/librelane/run_life.sh <tag>       # LibreLane run of triad_life_top (flow/librelane/triad_life_top/config.json)
 bash tb/gls_life.sh <tag>                   # functional gate-level simulation of a triad_life_top run
 PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle   # lifetime comparison of the policies (~2.5 h on 6 cores)
-# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p6_l2)
+# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p6_l2, RTL before the phase-10 audit)
 bash fw/build.sh                            # TRIAD-SoC firmware (riscv64-unknown-elf-gcc, rv32i) -> build/soc/firmware.hex, listing, sizes (~10 s)
 bash tb/regress_soc.sh                      # TRIAD-SoC scenarios S1-S5 + 20 random dies, cocotb + Icarus (~45 min; SOC_TESTS selects, SOC_DIES sets the die count)
 bash tb/mutation_soc.sh                     # 9 mutants of the new SoC files, private copies of rtl/, cheapest scenario first (~1 h, MUT_JOBS parallel)
@@ -135,7 +137,8 @@ PYTHONPATH=model python -m triad.ecc rtl/ecc30_24.v   # regenerate the ECC RTL (
 cd model && python -m triad.mc --preset protocol --mixes oehler_d2 --trials 10000 --out ../build/proto/x.csv
 bash lean/check.sh                          # Lean: build, no sorry, axiom audit of the 19 main theorems (results/lean/)
 bash tb/bist_time.sh                        # BIST time in clock cycles per configuration and for the phase-1 RTL (git archive of bfc05d1)
-python tools/sta_summaries.py results/asic/p4_ll8   # check counts per corner and macro-path slacks from the stored STA reports (cross-checked with metrics.json)
+python tools/sta_summaries.py results/asic/p10_c1   # check counts per corner and macro-path slacks from the stored STA reports (cross-checked with metrics.json)
+python tools/demo/waves.py build/sim/dump.fst results/demo/waves   # the six annotated waveform figures of results/demo/waves/
 REPARSE=1 bash flow/yosys/sweep.sh build/tmp/s.csv  # re-read the synthesis reports in build/yosys/ without synthesising
 PYTHONPATH=model python model/analysis/resource_sweep.py --trials 400 --out build/export/explore   # exact repair rate over R, S, K (~50 min on 8 cores)
 python model/analysis/yield_density.py results build/export/explore   # yield at low defect densities from the stored repair rates
@@ -175,6 +178,9 @@ python tools/check_claims.py                # claim register: evidence files and
 - `tb/mass.sh` vectors depend on the shard count (4th argument, default 10): keep it to reproduce `results/`.
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.
+- Phase 10 added the budget audit: `rtl/ecc_audit.v` (ECC-word store), `formal/audit*` (its proofs), audit states in
+  `rtl/bisr_ctrl.v` (now 20 states, 5-bit state register). The GDS `p10_c1` was built from the audit RTL; statements
+  about `p4_ll8`/`p5_m3`/`p6_l2` refer to layouts of the pre-audit RTL.
 - Python: 3.10, type hints, tests with pytest.  Random experiments take an explicit seed.
 - New dependencies: exact version pins, published at least 7 days earlier; record them in
   `requirements.txt` / `docs/env/ENVIRONMENT.md`.

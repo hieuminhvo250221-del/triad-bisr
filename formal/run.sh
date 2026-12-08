@@ -6,12 +6,13 @@
 #   roundtrip.sby  repair datapath from an arbitrary state: steering + ECC, spare word (induction)
 #   dp.sby         dynamic programme: optimal and attained, for four (P, R) sizes      (complete bounded check)
 #   steer.sby      free-form traffic on the steering datapath                          (bounded, depth 11)
+#   audit.sby      ECC-word store: no duplicates, count monotone, count <= NE+1, over == (count > K) (induction)
 # Usage: bash formal/run.sh [file | file:task ...]     (default: all)
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p ../build/formal
 fail=0
-[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer
+[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit
 for it in "$@"; do
   f="${it%%:*}"; task=""; [ "$it" != "$f" ] && task="${it#*:}"
   log="../build/formal/$f${task:+_$task}.log"

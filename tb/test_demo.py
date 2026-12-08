@@ -23,7 +23,7 @@ def parse(spec):
     raw, sa0 = {}, {}
     rng = random.Random(int(os.environ.get("DEMO_SEED", "1")))
     cells = []
-    for item in filter(None, (x.strip() for x in spec.split(","))):
+    for item in filter(lambda x: x and x != "none", (x.strip() for x in spec.split(","))):
         p = item.split(":")
         w, b = int(p[0]), int(p[1])
         if not (0 <= w < T.WORDS and 0 <= b < T.PW):

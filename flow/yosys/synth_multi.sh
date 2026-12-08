@@ -46,7 +46,7 @@ multi() {  # <words joined by +> <R>
   done
   local vaw name="multi_${wl//+/_}_r$r"
   vaw=$(python3 -c "print(($base).bit_length()-1)")
-  synth "$name" "read_verilog rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_mdp.v rtl/spare_pool.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_multi_top.v
+  synth "$name" "read_verilog rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_mdp.v rtl/spare_pool.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_multi_top.v
 chparam -set NM $nm -set VAW $vaw -set AWMAX $awmax -set AWS $((8*nm))'h$awshex -set BASES $((16*nm))'h$baseshex -set DW 24 -set WBITS 4 -set R $r -set NBG $nbg triad_multi_top" triad_multi_top
   python3 flow/yosys/area_csv.py "$TRIAD_BUILD/yosys/$name/area.rpt" "$name,$wl,$r" >> "$out_csv"
   echo "done $name"
@@ -54,7 +54,7 @@ chparam -set NM $nm -set VAW $vaw -set AWMAX $awmax -set AWS $((8*nm))'h$awshex 
 
 single() {  # <AW> <PBITS> <R>
   local name="single_aw$1_p$2_r$3"
-  synth "$name" "read_verilog rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v
+  synth "$name" "read_verilog rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v
 chparam -set AW $1 -set DW 24 -set PBITS $2 -set R $3 -set NBG $nbg triad_bisr_top" triad_bisr_top
   python3 flow/yosys/area_csv.py "$TRIAD_BUILD/yosys/$name/area.rpt" "$name,$((1 << $1)),$3" >> "$out_csv"
   echo "done $name"

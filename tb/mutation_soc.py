@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v",
+FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v", "ecc_audit.v",
          "scrub_ctrl.v", "triad_mem2.v", "triad_life_top.v", "soc_bootmem.v", "soc_uart_tx.v", "soc_bridge.v",
          "soc_csr.v", "triad_soc_top.v"]
 ONLY = os.environ.get("ONLY", "")
@@ -28,6 +28,8 @@ MUTANTS = [
     ("bist_start held as a level", "soc_csr.v", "            bist_start <= 1'b0;\n            sig_shift  <= 1'b0;",
      "            sig_shift  <= 1'b0;"),
     ("partial write on an uncorrectable word still writes", "soc_bridge.v", "if (t_rd_ue) state <= S_DONE;", "if (1'b0) state <= S_DONE;"),
+    ("audit: ecc_audit l_valid tied low", "triad_life_top.v", ".l_valid(ce_valid)", ".l_valid(1'b0)"),
+    ("audit: fail code not reported to the CSR", "soc_csr.v", "fail_code, bist_pass, done_s, bist_busy}", "2'b00, bist_pass, done_s, bist_busy}"),
     ("SIG rotation feeds 0 instead of sig_out", "triad_soc_top.v", ".sig_in(sig_out), .sig_out(sig_out)",
      ".sig_in(1'b0), .sig_out(sig_out)"),
 ]
@@ -45,7 +47,7 @@ def one(item):
     if text.count(old) != 1:
         return n, name, "not applied"
     (d / "rtl" / fname).write_text(text.replace(old, new))
-    order = ["s3_rejected", "s1_clean", "s5_uncorrectable", "s2_repaired", "s4_infield"]   # cheapest first
+    order = ["s3_rejected", "s1_clean", "s5_uncorrectable", "s2_repaired", "s4_infield", "s7_late_ecc", "s6_coupling"]   # cheapest first
     for t in order:
         env = dict(os.environ, SOC_RTLDIR=f"../build/tmp/ms_{n}/rtl", SOC_TAG=f"ms{n}", SOC_EXPORT=str(d / "export"),
                    SOC_TESTS=t)

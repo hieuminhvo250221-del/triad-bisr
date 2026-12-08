@@ -13,7 +13,7 @@ exp="${SOC_EXPORT:-$root/build/export/soc}"
 mkdir -p "$exp"
 rm -rf "$out"; mkdir -p "$out"
 rm -f "$exp"/soc_summary.csv "$exp"/soc_random.csv "$exp"/s[1-5]_*.log "$exp"/random_*.log
-SRC="$rtl/ecc30_24.v $rtl/ecc39_32.v $rtl/triad_ldp.v $rtl/mbist_march.v $rtl/alloc_enum.v $rtl/alloc_dp.v $rtl/bisr_ctrl.v $rtl/scrub_ctrl.v $rtl/triad_mem2.v $rtl/triad_life_top.v ../third_party/picorv32/picorv32.v $rtl/soc_bootmem.v $rtl/soc_uart_tx.v $rtl/soc_bridge.v $rtl/soc_csr.v $rtl/triad_soc_top.v soc_tb.v"
+SRC="$rtl/ecc30_24.v $rtl/ecc39_32.v $rtl/triad_ldp.v $rtl/mbist_march.v $rtl/alloc_enum.v $rtl/alloc_dp.v $rtl/bisr_ctrl.v $rtl/ecc_audit.v $rtl/scrub_ctrl.v $rtl/triad_mem2.v $rtl/triad_life_top.v ../third_party/picorv32/picorv32.v $rtl/soc_bootmem.v $rtl/soc_uart_tx.v $rtl/soc_bridge.v $rtl/soc_csr.v $rtl/triad_soc_top.v soc_tb.v"
 ( cd tb && TESTCASE="${SOC_TESTS:-}" SOC_EXPORT="$exp" SOC_PAYLOAD="$root/build/soc/fw/payload.bin" \
     PLUSARGS="+firmware=$root/build/soc/firmware.hex" \
     make TOPLEVEL=soc_tb MODULE=test_soc SRC="$SRC" SIM_BUILD="$out" COCOTB_RESULTS_FILE="$out/results.xml" \

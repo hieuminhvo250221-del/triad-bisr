@@ -13,8 +13,10 @@ number of ECC-reliant words for every possible share of the spare words.
 
 A small dynamic programme then divides the spare words among the partitions so that the total number of
 ECC-reliant words is minimal. The memory is repairable if that total does not exceed the budget K. A
-second pass programs the steering table and the spare words; a third pass runs March C- on the whole
-memory through the repaired datapath.
+second pass programs the steering table and the spare words and seeds the audit store with the words left
+to the ECC; the audit then runs one raw March pass over the whole memory and counts every word that relies
+on the ECC, and a third pass runs March C- on the whole memory through the repaired datapath, adding every
+corrected read to the count. The repair passes only if the count stays within K.
 
 <RepairStepper />
 

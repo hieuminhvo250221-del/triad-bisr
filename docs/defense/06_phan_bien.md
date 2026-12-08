@@ -72,24 +72,30 @@ số sau dùng diện tích bộ nhớ **ngoại suy** theo µm²/bit của macr
 Là hai bit vật lý thừa của macro 32 bit (mã chỉ dùng 30). Wrapper chép bit cần thay sang đó khi ghi và đưa về khi đọc.
 Macro không bị sửa; cái giá là hai tầng mux trên đường dữ liệu và bảng lái cột.
 
-**B4. Sửa mềm thì mỗi lần bật nguồn mất gì? [SỐ]** Chạy lại BIST: 2,94 ms cho bộ nhớ lỗi sửa được ở 50 MHz
+**B4. Sửa mềm thì mỗi lần bật nguồn mất gì? [SỐ]** Chạy lại BIST: 3,07 ms cho bộ nhớ lỗi sửa được ở 50 MHz
 (`results/verification/bist_time.csv`), hoặc nạp lại chữ ký 210 bit từ bộ nhớ không bay hơi bên ngoài.
 
 ## C. Về mô hình lỗi
 
-**C1. Chỉ lỗi stuck-at thì có đủ không? [SỐ] — không hoàn toàn; có một lỗ hổng.**
-Nguồn: `results/verification/rtl_fault_models.csv` (RTL, 7 800 die, khớp mô hình chức năng ở cả 7 800) và
-`fault_models_model.csv`. Mỗi lớp 300 die, mỗi die 1–3 lỗi:
+**C1. Chỉ lỗi stuck-at thì có đủ không? [SỐ] — lỗ hổng coupling đã đóng ở pha 10.**
+Nguồn: `results/verification/rtl_fault_models.csv` (RTL, 7 800 die, khớp mô hình chức năng ở cả 7 800),
+`results/verification/rtl_fault_models_before_fix.csv` (giữ lại làm bằng chứng "trước") và `fault_models_model.csv`.
+Mỗi lớp 300 die, mỗi die 1–3 lỗi:
 
 | Lớp lỗi | Kết quả |
 |---|---|
 | Stuck-at, transition, coupling trong cùng một từ hoặc cùng một phân vùng | luôn được phát hiện và sửa đúng; không lọt |
 | Lỗi giải mã địa chỉ (hai địa chỉ trỏ cùng một hàng) | luôn bị phát hiện: sửa được hoặc bị từ chối; không lọt |
-| **Coupling giữa hai phân vùng khác nhau** | **BIST không thấy** (300/300 với kiểu đảo bit). Khi dùng, ECC sửa các bit sai đó nên **không có dữ liệu sai**, nhưng các từ này **không được tính vào K**: ở K = 0 có 102–175 trên 300 die vượt ngân sách mà BIST vẫn báo đạt |
+| **Coupling giữa hai phân vùng khác nhau** | **Trước pha 10:** BIST không thấy, ECC che khi dùng, từ không được tính vào K — 102–175 trên 300 die vượt ngân sách mà vẫn đạt ở K = 0. **Từ pha 10:** lượt kiểm toán loại 231–296 trên 300 die đó ở K = 0 (mã 3: inversion 294, idempotent 296, state 231); ở K = 8 có 226–297 trên 300 đạt với các từ ECC ngoài dự kiến của phân bổ (inversion 289, idempotent 297, state 226) |
 
-Không die nào trong 7 800 trả dữ liệu sai hay lỗi không sửa được sau khi BIST báo đạt. Nhưng lời hứa "K là trần số từ
-nhờ ECC" **chỉ đúng với lỗi mà lượt 1–2 nhìn thấy**. Nguyên nhân: lượt 1–2 test từng phân vùng riêng; lượt 3 test cả
-bộ nhớ nhưng qua ECC, nên lỗi đơn bị che. RTL chưa được sửa; đây là một giới hạn phải nêu.
+Không die nào trong 7 800 trả dữ liệu sai hay lỗi không sửa được sau khi BIST báo đạt; escape, leak và vượt ngân sách
+đều bằng 0 ở mọi hàng. Lời hứa "K là trần số từ nhờ ECC" nay được **kiểm toán bằng phần cứng**: một lượt March C− thô
+giữa lượt 2 và lượt 3 đếm mọi từ nhờ ECC vào kho `ecc_audit` (tối đa 31 địa chỉ), gieo bởi phân bổ và cộng thêm các
+lần đọc được ECC sửa ở lượt 3. Chi phí: +14,3 % diện tích logic (11 559 µm² riêng kho), +6 404 chu kỳ tự test. Giới
+hạn còn lại phải nêu: kiểm toán chạy một nền March C− — lỗi mà cả kiểm toán lẫn lượt 3 không kích được thì không được
+đếm; không phân tích lại sau kiểm toán (die có lỗi thêm mà cách lái cột khác hấp thụ được vẫn bị loại); kho chặn 31
+mục; lỗi giải mã địa chỉ chéo phân vùng vẫn báo hỏng chứ không sửa; và toàn bộ bằng chứng là mô phỏng với mô hình lỗi
+chức năng, không phải silicon.
 
 **C2. Hỗn hợp lỗi lấy ở đâu, có đúng với nhà máy thật không? [LẬP LUẬN]** Phần trăm lấy từ hai bài báo; độ dài lỗi đường
 và hình dạng cụm là giả định. Không có dữ liệu nhà máy.
@@ -111,9 +117,9 @@ trên 348 832 bài toán. **D4. Lean có nối với mã không? [CHƯA]** Khôn
 **E3. Thay được công cụ thương mại không? [LẬP LUẬN] — không** (xem trả lời trong `03_hoi_dap.md`).
 **E4. Có silicon không, có đo công suất thật không? [CHƯA]**
 
-## Việc cần người dùng quyết
+## Quyết định đã chốt (pha 10)
 
-Lỗ hổng ở C1 có ba hướng: (a) giữ nguyên và ghi là giới hạn (hiện trạng); (b) sửa RTL để lượt 3 đếm số từ được ECC sửa
-và so với K — cần bộ nhớ theo từng từ, phải chạy lại hồi quy và layout; (c) thêm một lượt March thô trên cả bộ nhớ
-trước lượt 3 để ít nhất **từ chối** các die như vậy — tốn thêm thời gian test (ước lượng cỡ một phần ba, chưa đo) và cũng
-phải chạy lại hồi quy và layout. Hướng (b) và (c) mới là phác thảo, chưa thiết kế.
+Lỗ hổng ở C1 đã được sửa theo hướng kết hợp (b)+(c): một lượt March thô (kiểm toán) trên cả bộ nhớ giữa lượt 2 và
+lượt 3, cộng với việc lượt 3 đếm các từ được ECC sửa vào cùng kho — không chỉ từ chối mà còn **chấp nhận trong ngân
+sách** các từ kiểm toán tìm thấy. Hồi quy, lỗi chèn, tổng hợp đã chạy lại; layout lõi (`p10_c1`) đã có của RTL mới;
+layout TRIAD-L/M chưa có của RTL kiểm toán (xem E1b trong `03_hoi_dap.md` câu 14b).

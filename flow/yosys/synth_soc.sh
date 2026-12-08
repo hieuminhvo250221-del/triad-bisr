@@ -10,7 +10,7 @@ lib="$PDK_ROOT/$PDK/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.l
 cd "$TRIAD_ROOT"
 mkdir -p "$(dirname "$out_csv")"
 out="$TRIAD_BUILD/yosys/triad_soc_top"; mkdir -p "$out"
-files="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_ldp.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v third_party/picorv32/picorv32.v rtl/soc_uart_tx.v rtl/soc_bridge.v rtl/soc_csr.v rtl/triad_soc_top.v"
+files="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_ldp.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v third_party/picorv32/picorv32.v rtl/soc_uart_tx.v rtl/soc_bridge.v rtl/soc_csr.v rtl/triad_soc_top.v"
 cat > "$out/bootmem_bb.v" <<EOF
 (* blackbox *)
 module soc_bootmem #(parameter WORDS = 4096, parameter HEX = "") (

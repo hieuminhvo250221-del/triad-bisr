@@ -61,13 +61,13 @@ the 32-bit macro (the code uses 30). The wrapper copies the bit to be replaced t
 
 ## About fault models
 
-**Is stuck-at enough?** <span class="sbadge sok">answered with data</span> <span class="sbadge swarn">one gap</span>
+**Is stuck-at enough?** <span class="sbadge sok">answered with data</span>
 The RTL and the functional model agree on all <Num k="doubts.c1_dies" /> dies of the table; each class has 300 dies per K and 1 to 3 faults per die.
 
 <DataTable id="doubts-c1" />
 
 - Stuck-at, transition and coupling inside one word or one partition are always found and repaired correctly; address-decoder faults are always found (repaired or rejected).
-- **Coupling between two different partitions is not seen by the self-test.** The ECC then corrects the wrong bits, so no wrong data was returned, but those words are not counted against K: at K = 0 many dies exceed the budget although the test said pass. Not fixed in this version; a fix (the verification pass counting ECC-corrected words against K) is planned as the next step.
+- **Coupling between two different partitions is not seen by the per-partition passes.** Until phase 9 this was an open hole: the ECC corrected the wrong bits, so no wrong data was returned, but those words were not counted against K - <Num k="doubts.fm_before_lo" /> to <Num k="doubts.fm_before_hi" /> of <Num k="doubts.fm_dies_per_point" /> such dies passed at K = 0 while exceeding the budget. Phase 10 closed it with the budget audit, one raw March pass between allocation and verification that counts every ECC-reliant word: with it those dies are rejected (<Num k="doubts.fm_rej3_lo" /> to <Num k="doubts.fm_rej3_hi" /> of <Num k="doubts.fm_dies_per_point" /> at K = 0, fail code 3) or pass within the budget at K = 8 (<Num k="doubts.fm_unpl_lo" /> to <Num k="doubts.fm_unpl_hi" /> of <Num k="doubts.fm_dies_per_point" />, with ECC words the allocation had not planned). Escape, leak and over-budget are 0 in every row of the table. What the audit does not cover: it runs one background of March C-, so a fault that neither it nor the verification pass sensitises is not counted, and it never re-runs the allocation. The wrapper grew by <Num k="ppa.audit_delta" /> µm² of cells (+<Num k="ppa.audit_delta_pct" digits={1} /> %), of which the store is <Num k="ppa.audit_area" /> µm², and the audit adds <Num k="bist_time.audit_cycles" /> cycles of self-test.
 
 **Where does the defect mix come from?** <span class="sbadge">argument only</span> The percentages come from two papers; the length of a line
 defect and the shape of a cluster are assumptions. There is no factory data.

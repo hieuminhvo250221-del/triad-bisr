@@ -15,9 +15,9 @@ seed="${1:-20261127}"
 jobs=6   # the shard count is part of the random seed
 root="${MASS_MULTI_DIR:-build/mass_multi}"
 out="${MASS_MULTI_OUT:-build/export/verification}"
-RTLC="rtl/ecc30_24.v rtl/ecc39_32.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v"
+RTLC="rtl/ecc30_24.v rtl/ecc39_32.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v"
 RTL="${MASS_MULTI_RTL:-$RTLC rtl/triad_mdp.v rtl/spare_pool.v rtl/triad_multi_top.v}"
-RTL1="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v"
+RTL1="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v"
 VF="--cc --exe --build -j $jobs --no-timing --coverage-line --coverage-toggle --public-flat-rw -O3 -Wno-fatal -Wno-DECLFILENAME -Wno-MULTIDRIVEN"
 mkdir -p "$root"
 rc=0

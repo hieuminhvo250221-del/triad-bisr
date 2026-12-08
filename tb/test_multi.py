@@ -457,3 +457,55 @@ async def random_chips(dut):
         repaired += await compare(dut, raws, rng.choice((0, 2, 8)), rng)
     dut._log.info("random chips: %d repairable, %d not", repaired, n - repaired)
     assert 0 < repaired < n
+
+
+@cocotb.test()
+async def audit_rmeta_mem1(dut):
+    """The audit read-back metadata must come from the memory being read, not from memory 0: a single
+    stuck-at cell in memory 1 is repaired in passes 1/2, so memory 1's rmeta for that word is nonzero
+    while memory 0's is zero everywhere.  If the read muxes in memory 0's metadata, the steered fault
+    is not suppressed in the audit and the word is counted as an unplanned ECC word, failing the
+    budget at K = 0.  compare() checks verdict, fail code, ecc count and repair state against
+    allocate_multi, so the mutant is caught."""
+    if not DEFAULT:
+        return
+    rng = random.Random(13)
+    raws = with_faults(m1={100: 1 << 5})
+    await compare(dut, raws, 0, rng)
+
+
+@cocotb.test()
+async def audit_coupling_between_windows(dut):
+    """ECC-budget audit in TRIAD-M: an inversion coupling fault between two analysis windows of memory 1 (aggressor
+    local word 130, victim local word 3; global words 642 and 515).  The victim's audit read has mem_sel = 1, so the
+    read-back metadata must come from memory 1.  K = 0 fails with code 3; K = 8 passes with stat_ecc_words = 1.
+    The simulation memories are separate instances, so a coupling fault cannot cross from one memory into another:
+    this is the cross-window case."""
+    if not DEFAULT:
+        return
+    rng = random.Random(12)
+    c = core(dut, 1)
+
+    async def fm(on):
+        for a in range(WORDS[1]):
+            c.mem[a].value = 0
+            c.tf_up[a].value = 0
+            c.tf_down[a].value = 0
+        for k in range(8):
+            c.cp_valid[k].value = 0
+        if on:
+            c.cp_valid[0].value, c.cp_kind[0].value = 1, 0
+            c.cp_aw[0].value, c.cp_ab[0].value, c.cp_dir[0].value = 130, 5, 1
+            c.cp_vw[0].value, c.cp_vb[0].value, c.cp_val[0].value = 3, 7, 0
+        c.fm_enable.value = int(on)
+        await FallingEdge(dut.clk)
+
+    try:
+        await fm(True)
+        got = await bist(dut, empty(), 0, rng)
+        assert got["passed"] == 0 and got["code"] == 3 and got["ecc"] == 1, got
+        await fm(True)
+        got = await bist(dut, empty(), 8, rng)
+        assert got["passed"] == 1 and got["code"] == 0 and got["ecc"] == 1, got
+    finally:
+        await fm(False)

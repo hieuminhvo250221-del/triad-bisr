@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v",
+FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v", "ecc_audit.v",
          "scrub_ctrl.v", "triad_mem2.v", "triad_life_top.v"]
 CHIPS = os.environ.get("MUT_CHIPS", "120")
 ONLY = os.environ.get("ONLY", "")
@@ -35,6 +35,9 @@ MUTANTS = [
     ("pass_ecc not reset between passes", "scrub_ctrl.v", "a <= {AW{1'b0}}; pass_ecc <= {(AW+1){1'b0}}; second <= 1'b0;",
      "a <= {AW{1'b0}}; second <= 1'b0;"),
     ("BIST start does not abort the pass", "triad_life_top.v", ".bist_abort(bist_busy | bist_start)", ".bist_abort(1'b0)"),
+    ("audit: rhit dropped from rmeta", "triad_life_top.v", ".rmeta({rhit, rs1, rs0})", ".rmeta({1'b0, rs1, rs0})"),
+    ("audit: stat_ecc_words ignores the store", "triad_life_top.v",
+     "assign stat_ecc_words   = (aud_count > best_total) ? aud_count : best_total;", "assign stat_ecc_words   = best_total;"),
     ("same-cycle user write at MIG not blocked", "scrub_ctrl.v", "assign mig_we     = (state == S_MIG) && !dirty_now;",
      "assign mig_we     = (state == S_MIG);"),
 ]

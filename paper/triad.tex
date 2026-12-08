@@ -270,22 +270,35 @@ it counts words with two or more remaining faults and words with one. A fault in
 moved to the bit it would replace, so a bad spare cell is never chosen where it is needed. The result
 is $e_p(q)$ for $q=0,\dots,R$, and the dynamic programme is updated. The memory is repairable if the
 optimum does not exceed $K$. The second pass revisits the partitions, programs the steering table and
-assigns spare words. The third pass runs March C$-$ on the whole memory through the repaired datapath
-with ECC; a mismatch or an uncorrectable error fails the repair.
+assigns spare words.
+The third pass runs March C$-$ on the whole memory through the repaired datapath with ECC; a mismatch or an
+uncorrectable error fails the repair.
+
+\emph{Budget audit.} Partitions are analysed one at a time, so a fault that couples two partitions is in no
+bitmap. Between the second and the third pass the controller therefore runs March C$-$ once more on the raw
+memory, over all words and with one background, and classifies every failing read through the steering entry
+and the spare-word hit of that read: a word with one remaining faulty bit enters a store of at most 31
+distinct addresses, the range of $K$; a word with more fails the repair. The store is seeded with the words
+that the allocation leaves to the ECC, and the third pass adds every word whose read the decoder corrected.
+The repair passes only if the store then holds at most $K$ words. The audit does not repeat the allocation:
+a word it finds is accepted within the budget, or the die is rejected. The controller is a twenty-state
+machine: the passes share the March engine; the audit adds a state to launch it, one to run it and one
+to close it, and a final state closes the third pass with the budget check.
 
 \emph{Repair signature.} The process has no eFuse, so the repair is soft. The steering table and the
 spare-word addresses form a 210-bit shift chain that is exported after the test and reloaded after
 reset.
 
-\emph{Limits of the scheme.} Partitions are tested one at a time. An address-decoder fault that crosses partitions appears only in
-the third pass, which reports failure rather than re-analysing. A coupling fault between two partitions
-mostly escapes the per-partition passes, and the third pass runs through the ECC, which corrects the
-disturbed bit, so the word relies on ECC without being counted against $K$. With stuck-at, transition, coupling and address-decoder
-faults injected into the simulation memory (\num{fm.dies} dies in \num{fm.classes} classes, the RTL agreeing with a functional
-reference on all of them), no die returned wrong data after a passing test, but with $K=0$ between
-\num{fm.over.lo} and \num{fm.over.hi} of \num{fm.per} dies with inter-partition coupling faults passed while exceeding the
-budget. The budget is therefore a ceiling only for faults that the per-partition passes observe. Spare words are assumed fault-free. The hardware minimises $E$ and then the number
-of spare words.
+\emph{Limits of the scheme.} With stuck-at, transition, coupling and address-decoder faults injected into the
+simulation memory (\num{fm.dies} dies in \num{fm.classes} classes, the RTL agreeing with a functional
+reference on all of them), no die returned wrong data after a passing test and none passed with more than $K$
+words relying on the ECC. Without the audit, \num{fm.before.lo} to \num{fm.before.hi} of \num{fm.per} dies
+with inter-partition coupling passed at $K=0$ while exceeding the budget; with it, \num{fm.rej3.lo} to
+\num{fm.rej3.hi} are rejected at $K=0$ and \num{fm.unpl.lo} to \num{fm.unpl.hi} pass at $K=8$ with words the
+allocation had not planned. The allocation is exact for the faults that the per-partition passes observe; a
+die whose further faults a different steering could absorb is rejected, not re-analysed. A fault that neither
+March run sensitises is not counted, an address-decoder fault that crosses partitions is reported as a
+failure, and spare words are assumed fault-free. The hardware minimises $E$ and then the number of spare words.
 
 \section{Evaluation}\label{sec:eval}
 \subsection{Repair rate}
@@ -422,7 +435,7 @@ Synthesised to the sky130 high-density library, the wrapper with 16 partitions a
 analyser with its bitmap takes \num{area.enum}\,\textmu m$^2$, its \num{area.wc.n} word classifiers of
 \num{area.wc.each}\,\textmu m$^2$ each the remaining \num{area.wc.ext}, the datapath \num{area.dpath}, the
 March engine \num{area.march}, the dynamic programme \num{area.dp}, the controller \num{area.ctrl}, the
-codec \num{area.codec} and the top level \num{area.top}. The macro occupies \num{macro.mm2}\,mm$^2$, so the
+codec \num{area.codec}, the ECC-word audit store \num{area.audit} and the top level \num{area.top}. The macro occupies \num{macro.mm2}\,mm$^2$, so the
 repair logic is large for an 8-kbit memory; most of it does not grow with the memory. More partitions make
 the logic smaller, because the bitmap covers one partition: \num{area.sweep.p2}\,\textmu m$^2$ for 4
 partitions, \num{area.sweep.p3} for 8 and \num{area.sweep.p4} for 16.
@@ -481,7 +494,7 @@ for 16 partitions, two spare words and six backgrounds.
 \subsection{Physical design}
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{../results/asic/p4_ll8/layout.png}
+\includegraphics[width=\columnwidth]{../results/asic/p10_c1/layout.png}
 \caption{Routed layout, \num{die.w}$\times$\num{die.h}\,mm. The macro is at the left.}
 \label{fig:layout}
 \end{figure}
@@ -632,12 +645,16 @@ edge, as a synchroniser on the falling edge provides. The third run relaxes the 
 in the single-memory layout, routing, LVS and antenna checks pass, the design-rule check passes with
 the macros abstracted, and maximum-slew, fanout and capacitance violations remain. On the routed
 netlist, \num{ml.gls} of \num{ml.gls} functional gate-level cases agree with the model.
+This layout predates the audit pass: with the audit logic, timing-driven placement crashes the pinned
+OpenROAD reproducibly (a rebuffering defect fixed only in newer versions, which we deliberately did not
+adopt), and without it the flow completes cleanly but misses setup by 4.38\,ns; the table and the figure
+therefore show the pre-audit netlist.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.8\columnwidth]{../results/asic/p5_m3/layout.png}
 \caption{Routed layout of the three-memory system, \num{ml.die.w}$\times$\num{ml.die.h}\,mm,
-\num{ml.clk.ns}\,ns clock. The 512-word macro is at the top.}
+\num{ml.clk.ns}\,ns clock, built from the RTL before the audit pass. The 512-word macro is at the top.}
 \label{fig:multilayout}
 \end{figure}
 
@@ -700,7 +717,10 @@ macro abstracted report no violation. Maximum-slew, fanout and capacitance viola
 original wrapper (\num{lf.ly.slew.typ} slew pins at the typical corner, \num{lf.ly.slew.slow} at the slowest).
 A first run, in which the choice between user and scrubber on the write port depended on an address
 comparison, missed setup at the slowest corner by \num{lf.ly.run1.viol}\,ns. All \num{lf.gls} gate-level cases on the
-routed netlist, simulated without delays, pass.
+routed netlist, simulated without delays, pass. This layout predates the audit pass: with the audit logic the
+same die no longer legalises after antenna-diode insertion, and on a die 60\,\textmu m taller the flow completes
+with clean routing, LVS and antenna checks but misses setup by 0.33\,ns at the slowest corner and hold by
+0.22\,ns at the fastest; the numbers above are therefore of the pre-audit netlist.
 
 \emph{Lifetime.} Table~\ref{tab:life} compares policies in a model. New stuck cells arrive as a
 Poisson process, uniformly over the array, $H$ of them in expectation over ten years, and every policy
@@ -759,9 +779,9 @@ The lifetime comparison is a model with an assumed rate of new stuck cells; it i
 the RTL, and the scrubber does not re-steer spare columns. The processor demonstration is a simulation
 with a behavioural memory. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
-abstracts only. In the RTL of the layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
+abstracts only. In the RTL of the first layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
 \ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by that analyser although unrepairable and were rejected only by the final verification pass. The counters are now as wide as the partition needs; the same maps give \num{w128.fixed} mismatches, and the synthesis reports of the configurations with smaller partitions are unchanged.\fi{}
-The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
+The multi-memory and in-field layouts predate the audit pass: with the audit logic the multi-memory design crashes the pinned OpenROAD in timing-driven placement and the in-field design no longer fits its die, so of their audit-RTL versions only synthesis numbers and simulation evidence exist. The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
 
 \section{Conclusion}
 Treating ECC as a budgeted repair resource and steering spare columns per address partition lets a

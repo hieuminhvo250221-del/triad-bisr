@@ -13,7 +13,7 @@ top_tb.bist_pass
 -Controller (bisr_ctrl, state shown by name)
 @28
 ^1 tools/demo/bisr_state.filter
-top_tb.dut.u_ctrl.state[3:0]
+top_tb.dut.u_ctrl.state[4:0]
 @22
 top_tb.dut.u_ctrl.part[3:0]
 @200

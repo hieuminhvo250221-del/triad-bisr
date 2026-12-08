@@ -50,7 +50,7 @@ ghi từ bộ chọn địa chỉ qua bảng lái cột 32 mục của bộ nh�
 kiểm thời điểm nhả reset bất đồng bộ cũng trượt ở các góc chậm, vì cây clock sâu hơn mức mà độ trễ đầu
 vào mặc định giả định; từ lần chạy thứ hai, thời điểm nhả reset được ràng buộc ở nửa chu kỳ sau sườn
 clock, như một bộ đồng bộ reset chạy ở sườn xuống tạo ra. Lần chạy thứ ba nới clock lên <Num k="multimem.layout.clock_ns" /> ns và
-đạt setup, hold ở cả chín góc; chu kỳ nhỏ nhất đạt setup ở mọi góc là <Num k="multimem.layout.period_min" digits={2} /> ns.
+đạt setup, hold ở cả chín góc; chu kỳ nhỏ nhất đạt setup ở mọi góc là <Num k="multimem.layout.period_min" digits={2} /> ns. Layout này thuộc RTL trước lượt kiểm toán: với logic kiểm toán, placement theo timing làm OpenROAD đã ghim crash lặp lại được, còn không dùng nó thì quy trình hoàn tất sạch nhưng trượt setup <Num k="multimem.audit_setup_miss_ns" digits={2} /> ns; bảng và hình hiển thị netlist trước kiểm toán.
 
 <DataTable id="mm-signoff" />
 

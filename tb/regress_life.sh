@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
-RTL="${LIFE_RTL:-../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_ldp.v ../rtl/scrub_ctrl.v ../rtl/triad_mem2.v ../rtl/triad_life_top.v}"
+RTL="${LIFE_RTL:-../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/ecc_audit.v ../rtl/triad_ldp.v ../rtl/scrub_ctrl.v ../rtl/triad_mem2.v ../rtl/triad_life_top.v}"
 tag="${LIFE_TAG:-life}"
 run() {  # name dw
   local out="$root/build/sim/${tag}_$1"

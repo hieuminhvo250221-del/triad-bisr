@@ -1,0 +1,18 @@
+[options]
+mode prove
+depth 12
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -D FORMAL audit_formal.v
+read -formal -D FORMAL ecc_audit.v
+read -formal alloc_enum.v
+prep -top audit_formal
+flatten
+
+[files]
+audit_formal.v
+../rtl/ecc_audit.v
+../rtl/alloc_enum.v

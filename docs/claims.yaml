@@ -159,12 +159,21 @@ claims:
 
   - id: L2-faultmodels
     level: 2
-    statement: "With transition, coupling and address-decoder faults in the simulation memory the RTL behaves as a functional reference of the three passes predicts; no die returned wrong data after a passing self-test."
+    statement: "With transition, coupling and address-decoder faults in the simulation memory the RTL behaves as a functional reference of the three passes and the audit predicts; no die returned wrong data after a passing self-test and none passed with more than K words relying on the ECC."
     nearest_prior: [automb]
     evidence: [results/verification/rtl_fault_models.csv, results/verification/fault_models_model.csv, model/triad/faultsim.py, model/tests/test_faultsim.py, model/analysis/fault_model_sweep.py, model/analysis/rtl_fm_vectors.py, tb/mass_fm.sh, tb/verilator/mass_fm_main.cpp, tb/sram_fault_model.v]
     reproduce: "bash tb/mass_fm.sh && PYTHONPATH=model python model/analysis/fault_model_sweep.py --dies 300 --out build/export/verification"
-    status: partial
-    caveats: "7 800 dies, 13 classes, 1 to 3 faults each, 0 mismatches between RTL and reference. OPEN GAP: a coupling fault between two address partitions mostly escapes the per-partition passes; the verification pass runs through the ECC, which corrects it, so the word relies on ECC without being counted against K. With K = 0, 102 to 175 of 300 such dies passed while exceeding the budget. The budget is a ceiling only for faults observed in passes 1 and 2. An RTL fix is planned as a separate phase. Fault models are functional (one aggressor, one victim); no electrical simulation."
+    status: measured
+    caveats: "7 800 dies, 13 classes, 1 to 3 faults each, 0 mismatches between RTL and reference; escape 0, leak 0, over budget 0 in every row. The gap open before phase 10 (inter-partition coupling passing over the ECC budget) is closed by the budget audit: before the fix 102 to 175 of 300 such dies passed at K = 0 over the budget; with the audit they are rejected (231 to 296 of 300 at K = 0) or pass within the budget at K = 8 (226 to 297 of 300 with words the allocation had not planned). The audit uses one background and March C-; a fault that neither it nor pass 3 sensitises is not counted. Fault models are functional (one aggressor, one victim); no electrical simulation."
+
+  - id: L2-budget-audit
+    level: 2
+    statement: "A budget on ECC-masked hard faults is enforced in hardware: one raw March pass over the whole memory classifies every failing read through the steering entry registered with that read, a deduplicated store of at most 31 addresses counts the words that rely on the ECC, and the repair passes only if the count stays within K."
+    nearest_prior: [romain2024, yun2026, lu2026flash]
+    evidence: [results/verification/rtl_fault_models.csv, results/verification/mutation.csv, rtl/ecc_audit.v, formal/audit.sby, docs/05_architecture.md]
+    reproduce: "bash formal/run.sh audit && bash tb/mass_fm.sh"
+    status: measured
+    caveats: "Engineering mechanism, not a novel concept: a budget on ECC-masked hard faults is prior art; this is our enforcement. The audit never re-runs the allocation. Store bounded to 31 entries, the range of K. Simulation evidence only. Mutation: 30 of 30 mutants detected (9 audit mutants among them); the store properties are proved by induction on a 4-entry store (formal/run.sh audit)."
 
   - id: L3-budget-idea
     level: 3

@@ -350,21 +350,29 @@ notes(s, "The memory is the OpenRAM macro sky130_sram_1kbyte_1rw1r_32x256_8, use
       "column replaces; steering table, spare words and the signature chain are registers of the datapath.")
 
 # ============================ 9: three passes ============================
-s = new_slide("Three passes", 9)
+s = new_slide("Three passes and an audit", 9)
 bullets(s, MARGIN, BODY_TOP, Inches(6.4), [
     ("Analyse", "accent"),
     "March C- per partition, six data backgrounds; build the fault bitmap; try column pairs; update the dynamic programme.",
     ("Allocate", "accent"),
-    "Program the steering table and the spare-word registers.",
+    "Program the steering table and the spare-word registers; the single-fault words left to the ECC seed the audit store.",
+    ("Audit", "accent"),
+    "One raw March C- over the whole memory, one background; every failing read is classified with the read state - "
+    "spare hit ignored, one faulty bit counted in the ECC-word store (at most 31 addresses), more fails the repair.",
     ("Verify", "accent"),
-    "March C- on the whole memory through the repaired datapath.",
+    "March C- on the whole memory through the repaired datapath; every corrected read joins the store. "
+    "The repair passes only if the store holds at most K words.",
 ], size=18)
 pic(s, ASSETS / "stepper.png", MARGIN + Inches(6.8), BODY_TOP, SW - MARGIN - (MARGIN + Inches(6.8)), Inches(5.4))
 notes(s, "In the first pass March C- runs per partition on the raw 32 bits, the enumerator tries the column "
       "pairs among columns that have faults, and the dynamic programme is updated. The second pass "
-      "revisits the partitions, programs the steering table and assigns spare words. The third pass runs "
-      "March C- on the whole memory through the repaired datapath; a mismatch or an uncorrectable error "
-      "fails the repair. The picture shows the interactive walkthrough on the project site.")
+      "revisits the partitions, programs the steering table and assigns spare words. Between the second and "
+      "the third pass the audit runs March C- once more on the raw memory, over all words and with one "
+      "background, because partitions are analysed one at a time and a fault coupling two partitions is in no "
+      "bitmap: a word with one remaining faulty bit enters the ECC-word store, a word with more fails the "
+      "repair. The third pass adds every word whose read the decoder corrected, and the repair passes only if "
+      "the store then holds at most K words. The audit costs 11,559 um2 of cells and about 6,400 cycles of "
+      "self-test. The picture shows the interactive walkthrough on the project site.")
 
 # ============================ 10: why partitions ============================
 s = new_slide("Why partitions", 10)
@@ -748,15 +756,18 @@ lim = [
     f"TRIAD-M: one word width, power-of-two address space, sequential BIST; its layout closes at {N('ml.clk.ns')} ns, not {N('clk.ns')} ns.",
 ]
 if HAS_WINDOW:
-    lim.append(f"7-bit counters wrapped for 128-word partitions in the layout RTL ({N('w128.bad')} of {N('w128.maps')} maps); "
-               f"fixed, {N('w128.fixed')} mismatches.")
+    lim.append(f"In the RTL of the first layout run p4_ll8, 7-bit counters wrapped for 128-word partitions ({N('w128.bad')} of {N('w128.maps')} maps); "
+               f"widened since (already wide in p5_m3, p6_l2 and the current p10_c1), {N('w128.fixed')} mismatches.")
 lim.append("The proofs have not been reviewed by a second person.")
 lim.append("In-field and lifetime results: simulation and a model with assumed rates; no re-steering of spare columns in the field.")
 lim.append("RISC-V demonstration: RTL simulation with a behavioural memory, not placed and routed.")
 FM = list(csv.DictReader(open(ROOT / "results" / "verification" / "rtl_fault_models.csv", encoding="utf-8")))
 _oth = [int(r["over_budget"]) for r in FM if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
-lim.append(f"The budget K bounds only faults seen by the per-partition passes: inter-partition coupling faults are corrected by the ECC "
-           f"without being counted ({min(_oth)}–{max(_oth)} of 300 dies over budget at K = 0); RTL fix planned.")
+lim.append("The audit runs one raw March pass with one background: a fault that neither it nor the verification pass "
+           "sensitises is not counted; there is no re-allocation after the audit.")
+lim.append("TRIAD-L and TRIAD-M layouts predate the audit RTL: the multi-memory run crashes the pinned OpenROAD in "
+           "timing-driven placement (upstream rebuffering bug); the in-field design no longer fits the same die, and "
+           "even 60 µm taller it misses setup by 0.33 ns at the slow corner and hold by 0.22 ns at the fast corner.")
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=13)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")
@@ -829,16 +840,18 @@ table(s, MARGIN, BODY_TOP, [3.9, 1.0, 2.2, 1.4, 2.0, 1.7], ["Fault class", "Dies
 text(s, MARGIN, Inches(4.5), CONTENT_W, Inches(0.4),
      [f"{tot:,} dies, RTL equal to the functional reference on all; no wrong data after a passing test."], size=15)
 text(s, MARGIN, Inches(5.1), CONTENT_W, Inches(0.8),
-     [f"The budget K bounds only faults seen by the per-partition passes: inter-partition coupling faults are corrected by the ECC without being counted ({min(_oth)}–{max(_oth)} of 300 dies over budget at K = 0); RTL fix planned."],
+     ["Before the audit, 102–175 of 300 dies with inter-partition coupling passed at K = 0 over the budget; "
+      "with it they are rejected (231–296 of 300) or pass within the budget at K = 8 (226–297 with unplanned words). "
+      "Escape, leak, over budget: 0 in every row."],
      size=14, color=ACCENT)
-notes(s, "Experiment E4: transition, coupling and address-alias faults injected in the simulation memory, 300 dies per class and per K, RTL compared with the functional model of the same faults.")
+notes(s, "Experiment E4: transition, coupling and address-alias faults injected in the simulation memory, 300 dies per class and per K, RTL compared with the functional model of the same faults. Since phase 10 the budget audit counts every word that relies on the ECC; the inter-partition coupling gap is closed.")
 
 ds = new_slide(None, 0)
 text(ds, MARGIN, Inches(3.0), CONTENT_W, Inches(1.0), ["Backup"], font=TITLE_F, size=44, color=MUTED)
 TITLES[ds.slide_id] = "Backup"
 
 MAIN = ["title", "The problem", "What is new and what is not", "Formulation", "What can be proved", "Architecture",
-        "Three passes", "Why partitions", "Repair rate", "Reliability cost", "Verification", "Physical design",
+        "Three passes and an audit", "Why partitions", "Repair rate", "Reliability cost", "Verification", "Physical design",
         "Pooled against independent spare words", "In-field repair: scrub, classify, promote",
         "Lifetime: which policy removes the risk?", "A RISC-V core on the repaired memory", "Limitations", "Conclusion"]
 BACKUP = ["Backup", "What exists, what is added", "Mechanised in Lean 4", "Evaluation setup", "Against autoMBIST",

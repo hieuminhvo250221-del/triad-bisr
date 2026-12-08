@@ -31,9 +31,37 @@ and back in after reset, so the test need not run again at every power-up.
 
 ## The controller as a state machine
 
-The sixteen states of `bisr_ctrl`, read from the RTL when this page is built (the build fails if the drawing and the RTL disagree).
+The twenty states of `bisr_ctrl` in four lanes, read from the RTL when this page is built (the build fails if the drawing and the RTL disagree).
 
 <FsmDiagram />
+
+## The budget audit
+
+Partitions are analysed one at a time, so a fault that couples two partitions is in no bitmap. Between the
+second and the third pass the controller therefore runs March C- once more on the raw memory, over all words
+and with one background, and classifies every failing read through the steering entry and the spare-word hit
+that the datapath registered with that read: a spare-word hit is ignored, a word with one remaining faulty bit
+enters the `ecc_audit` store, a word with more fails the repair. The store holds at most 31 distinct addresses,
+the range of K; it is seeded in pass 2 with the words the allocation leaves to the ECC, and pass 3 adds every
+word whose read the decoder corrected. The repair passes only if the store then holds at most K words. The
+audit does not repeat the allocation: a word it finds is accepted within the budget, or the die is rejected.
+
+## Waveforms of one simulated die
+
+One die, rendered from the simulation dump by `tools/demo/waves.py`: 11 stuck-at cells in 5 words, K = 1. The
+simulation clock is 40 ns; the layout runs at 20 ns. The whole self-test takes <Num k="bist_time.demo_cycles" /> cycles.
+
+<Figure src="/assets/demo/waves/w1_overview.png" alt="Overview of the whole self-test: the bisr_ctrl state by name over time" caption="The whole run. Pass 1 steps through the partitions, pass 2 allocates, the audit and pass 3 follow; done rises once at the end." />
+
+<Figure src="/assets/demo/waves/w2_pass1_part.png" alt="Pass 1 analysing one partition" caption="Pass 1 inside one partition: the march reports the faulty cells (f_valid), the enumerator and the dynamic programme update." />
+
+<Figure src="/assets/demo/waves/w3_pass2.png" alt="Pass 2 writing the repair" caption="Pass 2: the steering table is written (steer_we) and the first spare word is programmed for word 120 at 3,390.34 us; seed_we fires once at 3,940.58 us and the audit store count goes 0 to 1: the allocation leaves one single-fault word to the ECC." />
+
+<Figure src="/assets/demo/waves/w4_audit_p3.png" alt="Audit pass and pass 3" caption="The audit (4,353.46 to 4,609.58 us) marches the raw memory once and finds nothing new on this die; the second spare word (word 10) is written at 4,351.74 us just before it. Pass 3 reads through the repaired datapath: 15 corrected reads (ce_valid), all of word 52; the store count stays 1, within K = 1." />
+
+<Figure src="/assets/demo/waves/w5_user.png" alt="User access after the repair" caption="After the test: a user read of word 52 returns the correct data." />
+
+<Figure src="/assets/demo/waves/w5b_user_ecc.png" alt="User read of word 52 with rd_ce" caption="The same read zoomed: rd_ce marks that the decoder corrected the bit - exactly the read that pass 3 counts against the budget." />
 
 ## Timing of a user access
 

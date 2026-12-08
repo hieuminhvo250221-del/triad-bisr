@@ -45,7 +45,7 @@ for cfg in "${list[@]}"; do
   verilator $VFLAGS -GAW="$1" -GDW="$2" -GPBITS="$3" -GR="$4" -GNBG="$5" \
     -CFLAGS "-O2 -DAW=$1 -DDW=$2 -DPBITS=$3 -DNROWS=$4" --top-module triad_bisr_top --Mdir "$d/obj" \
     tb/sram_fault_model.v rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v \
-    rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v "$d/mass_main.cpp" \
+    rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v "$d/mass_main.cpp" \
     > "$d/build.log" 2>&1 </dev/null || { tail -30 "$d/build.log"; exit 2; }
   vectors "$d" "$1" "$2" "$3" "$4" "$6"
   printf '{"rtl": "current", "config": "%s", "aw": %s, "dw": %s, "pbits": %s, "R": %s, "nbg": %s, "seed": %s, "maps": %s}\n' \

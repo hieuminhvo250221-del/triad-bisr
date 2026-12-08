@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 dies="${1:-300}"; seed="${2:-20261203}"; jobs="${3:-6}"
 d="${MASS_FM_DIR:-build/mass_fm}"
-RTL="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v"
+RTL="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v"
 rm -rf "$d"; mkdir -p "$d/vec" "$d/res"
 verilator --cc --exe --build -j "$jobs" --no-timing --public-flat-rw -O3 -Wno-fatal -Wno-DECLFILENAME -Wno-MULTIDRIVEN \
   -GAW=8 -GDW=24 -GPBITS=4 -GR=2 -GNBG=6 -CFLAGS "-O2" \

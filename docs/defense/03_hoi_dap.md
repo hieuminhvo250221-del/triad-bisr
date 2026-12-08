@@ -76,12 +76,24 @@ Mã SEC-DED (30,24) và (39,32): chứng minh quy nạp. Ghi rồi đọc qua l�
 cho cấu hình nhỏ nhất. Quy hoạch động: mọi đầu vào ở 4 và 8 phân vùng; ở 16 phân vùng của layout bộ giải không xong
 trong 50 phút. Đường lái cột với lưu lượng tự do: chỉ chặn độ sâu 11. Nguồn: `formal/`, `docs/claims.yaml` (L2-formal).
 
-**13. Chỉ chèn lỗi stuck-at thì có đủ không?** *(cập nhật 2026-12-02 theo thí nghiệm E4; đoạn cũ bên dưới sai ở lỗi coupling)*
-Đã thử thêm lỗi transition, coupling và lỗi giải mã địa chỉ trên 7 800 die; RTL khớp mô hình chức năng ở mọi die và
-không die nào trả dữ liệu sai sau khi BIST báo đạt. Nhưng lỗi coupling giữa **hai phân vùng khác nhau** phần lớn không
-bị BIST thấy: lượt 3 chạy qua ECC nên lỗi bị che, và từ đó không được tính vào K (ở K = 0 có 102–175 trên 300 die vượt
-ngân sách mà vẫn đạt). Sửa RTL cho điểm này là việc của pha kế tiếp. Nguồn: `results/verification/rtl_fault_models.csv`,
-`06_phan_bien.md` mục C1.
+**13. Chỉ chèn lỗi stuck-at thì có đủ không?** *(cập nhật 2026-12-08: lỗ hổng coupling đã đóng ở pha 10)*
+Đã thử thêm lỗi transition, coupling và lỗi giải mã địa chỉ trên 7 800 die; RTL khớp mô hình chức năng ở mọi die,
+không die nào trả dữ liệu sai sau khi BIST báo đạt, và không die nào đạt mà vượt ngân sách ECC. Trước pha 10 lỗi
+coupling giữa **hai phân vùng khác nhau** phần lớn không bị BIST thấy: lượt 3 chạy qua ECC nên lỗi bị che, và từ đó
+không được tính vào K — ở K = 0 có 102–175 trên 300 die vượt ngân sách mà vẫn đạt. Pha 10 đã đóng lỗ hổng này bằng
+**lượt kiểm toán ngân sách** (xem câu 13b): với kiểm toán, 231–296 trên 300 die đó bị loại ở K = 0 (mã lỗi 3) và
+226–297 trên 300 đạt trong ngân sách ở K = 8; escape, leak, vượt ngân sách đều bằng 0 ở mọi hàng. Giới hạn còn lại:
+kiểm toán dùng một nền March C−, không phân tích lại sau kiểm toán. Nguồn: `results/verification/rtl_fault_models.csv`,
+`results/verification/rtl_fault_models_before_fix.csv`, `06_phan_bien.md` mục C1.
+
+**13b. Lượt kiểm toán là gì và tốn bao nhiêu?**
+Giữa lượt 2 và lượt 3, bộ điều khiển chạy March C− **thô** một lần trên cả bộ nhớ, một nền dữ liệu. Mỗi lần đọc lỗi
+được phân loại bằng mục lái cột và cờ trúng từ dự phòng mà datapath chốt cùng lần đọc: trúng từ dự phòng thì bỏ qua;
+còn đúng một bit lỗi thì địa chỉ vào kho từ-ECC (`ecc_audit`, tối đa 31 địa chỉ phân biệt, khử trùng lặp); từ hai bit
+trở lên thì loại die. Kho được gieo ở lượt 2 bởi các từ một-lỗi mà phân bổ để cho ECC; lượt 3 thêm mọi từ được ECC
+sửa. Đạt chỉ khi kho ≤ K từ. Chi phí: `ecc_audit` 11 559 µm² (778 cell, 265 flip-flop); tổng logic 104 645 →
+119 588 µm² (+14,3 %); tự test thêm khoảng 6 400 chu kỳ (die sửa được 147 236 → 153 640 chu kỳ, tức 3,07 ms ở
+20 ns). Kiểm toán **không** chạy lại phân bổ — đó là giới hạn đã ghi, không phải thiếu sót che giấu.
 *Đoạn cũ:* Trong mô phỏng chỉ chèn stuck-at (và lật bit cho phần scrub). Thuật toán test là March C− với sáu nền dữ liệu. Giới hạn
 đã ghi: các phân vùng được test lần lượt, nên lỗi coupling giữa hai phân vùng và lỗi bộ giải mã địa chỉ chỉ lộ ra ở
 lượt kiểm cuối, và khi đó hệ báo hỏng chứ không phân tích lại.
@@ -89,10 +101,20 @@ lượt kiểm cuối, và khi đó hệ báo hỏng chứ không phân tích l�
 ## D. Layout và PPA
 
 **14. Layout đã sạch sign-off chưa?**
-Chưa. Đạt: 0 lỗi định tuyến, 0 lỗi LVS, 0 vi phạm antenna, setup và hold ở cả 9 góc tại 20 ns (xấu nhất +0,63 và
-+0,05 ns), KLayout DRC 0, Magic DRC 0 khi coi macro là hộp đen. Chưa đạt: vi phạm max-slew (753 chân ở góc điển hình,
-9 032 ở góc chậm nhất, trong đó 97 % là chân diode antenna hoặc chân có gắn diode), max-fanout 2 550, max-cap 30 / 57.
-Nguồn: `results/asic/p4_ll8/`, Bảng VII của paper.
+Chưa. Đạt: 0 lỗi định tuyến, 0 lỗi LVS, 0 vi phạm antenna, setup và hold ở cả 9 góc tại 20 ns (xấu nhất +0,88 và
++0,12 ns), KLayout DRC 0, Magic DRC 0 khi coi macro là hộp đen; mô phỏng mức cổng khớp cả ca coupling giữa hai phân
+vùng. Chưa đạt: vi phạm max-slew (680 chân ở góc điển hình, 9 753 ở góc chậm nhất, trong đó khoảng 95 % là chân diode
+antenna hoặc chân có gắn diode), max-fanout 2 826, max-cap 11–36. Layout hiện tại là `p10_c1` của RTL đã có kiểm
+toán; layout TRIAD-L và TRIAD-M vẫn là của RTL trước pha 10 (xem câu 14b). Nguồn: `results/asic/p10_c1/`, Bảng VII
+của paper.
+
+**14b. Còn layout của TRIAD-L và TRIAD-M thì sao?**
+Cả hai vẫn đang là layout của RTL **trước** lượt kiểm toán (`p6_l2`, `p5_m3`) — đây là một giới hạn. TRIAD-M:
+placement theo timing crash xác định trong OpenROAD đã ghim (lỗi upstream RSZ-2008, đã sửa ở bản mới hơn nhưng đề
+tài không đổi công cụ); tắt timing-driven thì flow chạy xong sạch DRC/LVS/antenna nhưng setup thiếu 4,38 ns ở 21 ns.
+TRIAD-L: logic kiểm toán đẩy utilization quá mức die cũ cho phép (29,8 % → 34,2 % cùng một free area, legalization
+diode antenna thất bại); die cao hơn 60 µm (1300×780) thì vật lý sạch nhưng timing không đạt — lần tốt nhất (`p10_l4`) thiếu 0,33 ns setup ở góc chậm nhất và 0,22 ns hold ở góc nhanh nhất. Không còn lần chạy nào trong phạm vi đề tài. Nguồn:
+`results/asic/librelane_multi_run_table.csv`, `results/asic/librelane_life_run_table.csv`.
 
 **15. Magic báo 568 lỗi DRC thì sao?**
 Đều là một luật n-well (`nwell.4`) bên trong macro OpenRAM dùng nguyên; khi trừu tượng hoá macro thì còn 0. Macro được
@@ -108,15 +130,16 @@ Không. Mô phỏng mức cổng trên netlist sau định tuyến là chức n�
 Icarus cho kết quả "đạt" nhưng kèm 31 414 cảnh báo đường không khớp, nên không tính là bằng chứng.
 
 **18. Logic sửa lỗi bằng nửa macro, có hợp lý không?**
-Với bộ nhớ 8 kbit thì đúng là lớn: 104 645 µm² logic so với macro 0,19 mm². Diện tích phụ thuộc số phân vùng và số
-từ dự phòng: bitmap một phân vùng là phần lớn nhất (36 997 µm²). Với 4 096 từ và 256 phân vùng, logic là 620 837 µm²,
+Với bộ nhớ 8 kbit thì đúng là lớn: 119 588 µm² logic so với macro 0,19 mm². Diện tích phụ thuộc số phân vùng và số
+từ dự phòng: bitmap một phân vùng là phần lớn nhất (37 368 µm²); kho kiểm toán thêm 11 559 µm². Với 4 096 từ và 256
+phân vùng, logic là 641 201 µm²,
 chủ yếu ở bảng lái cột và bảng lựa chọn của quy hoạch động; cấu hình đó không có layout. Tức là kiến trúc này hợp với
 bộ nhớ nhỏ tới vừa hoặc với ít phân vùng hơn. Nguồn: `results/ppa/`.
 
 **19. Đề tài đánh đổi PPA thế nào?**
-Từ RTL đầu tiên tới RTL hiện tại: clock 40 ns → 20 ns, diện tích +10,8 % (94 427 → 104 645 µm²), độ trễ đọc 2 → 3
-sườn clock, số chu kỳ tự sửa +19,1 % nhưng thời gian thực giảm từ 4,94 xuống 2,94 ms. TRIAD-L thêm 12,2 % diện tích và
-gần gấp đôi công suất ước lượng không vector (10,9 → 19,5 mW). Nguồn: Bảng VI của paper, `docs/10_infield.md`.
+Từ RTL đầu tiên tới RTL hiện tại: clock 40 ns → 20 ns, diện tích +26,6 % (94 427 → 119 588 µm², trong đó lượt kiểm
+toán của pha 10 là +14,3 %), độ trễ đọc 2 → 3 sườn clock, số chu kỳ tự sửa tăng nhưng thời gian thực giảm từ 4,94
+xuống 3,07 ms ở 20 ns. TRIAD-L thêm diện tích phần scrub trên nền đó. Nguồn: Bảng VI của paper, `docs/10_infield.md`.
 
 **20. Vì sao hệ ba bộ nhớ chỉ đạt 21 ns?**
 Đường tới hạn là đường ghi vào macro 512 từ qua bảng lái cột 32 mục, cộng với lệch cây clock khoảng 1,5 ns giữa

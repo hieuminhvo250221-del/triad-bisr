@@ -8,6 +8,7 @@
         "dir::../../../rtl/alloc_enum.v",
         "dir::../../../rtl/alloc_dp.v",
         "dir::../../../rtl/bisr_ctrl.v",
+        "dir::../../../rtl/ecc_audit.v",
         "dir::../../../rtl/triad_mem.v",
         "dir::../../../rtl/triad_bisr_top.v",
         "dir::../../common/sram_blackbox.v"

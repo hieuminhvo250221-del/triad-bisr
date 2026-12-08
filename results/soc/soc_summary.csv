@@ -1,6 +1,8 @@
 scenario,K,faulty_words,cycles,bist_pass,ecc,spare,load,run_match,cpu_corrected,cpu_uncorrectable,events,loop_mismatches,result
-s1_clean,8,0,187914,1,0,0,ok,MATCH,0,0,0,,PASS
-s2_repaired,8,5,253188,1,1,2,ok,MATCH,32,0,0,,PASS
+s1_clean,8,0,194318,1,0,0,ok,MATCH,0,0,0,,PASS
+s2_repaired,8,5,259592,1,1,2,ok,MATCH,32,0,0,,PASS
 s3_rejected,0,5,77386,0,1,0,,,,,0,,PASS
-s4_infield,8,3,1409328,1,0,1,ok,MATCH,0,0,4,0,PASS
-s5_uncorrectable,8,0,246764,1,0,0,ok,MATCH,0,0,0,,PASS
+s4_infield,8,3,1415732,1,0,1,ok,MATCH,0,0,4,0,PASS
+s5_uncorrectable,8,0,253168,1,0,0,ok,MATCH,0,0,0,,PASS
+s6_coupling,8,0,194319,1,1,0,ok,MATCH,0,0,0,,PASS
+s7_late_ecc,8,1,194319,1,1,0,ok,MATCH,0,0,0,,PASS

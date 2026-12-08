@@ -3,7 +3,11 @@
 //   pass 1  analyse : per window: raw March -> bitmap -> option enumeration -> dynamic programme
 //   pass 2  allocate: per window (last to first): raw March again, pick the best option for the
 //                     number of spare words the dynamic programme granted, program the datapath
-//   pass 3  verify  : March on the whole memory through steering, spare words and ECC
+//   audit           : raw March C- over the whole memory (one background); the words that rely on the ECC are
+//                     collected in ecc_audit, a read with two effective faulty bits fails with code 2, more
+//                     ECC words than K with code 3
+//   pass 3  verify  : March on the whole memory through steering, spare words and ECC; corrected reads are
+//                     added to the ECC-word store
 module bisr_ctrl #(
     parameter AW    = 8,             // log2(words)
     parameter PBITS = 4,
@@ -20,7 +24,7 @@ module bisr_ctrl #(
     output reg                  busy,
     output reg                  done,
     output reg                  pass,
-    output reg  [1:0]           fail_code,   // 0 ok, 1 not repairable within the budget, 2 verification failed
+    output reg  [1:0]           fail_code,   // 0 ok, 1 not repairable within the budget, 2 verification failed, 3 more ECC words than K
     // March engine
     output wire                 m_start,
     output wire [AW-1:0]        m_base,
@@ -29,6 +33,12 @@ module bisr_ctrl #(
     input  wire                 m_done,
     input  wire                 m_fail,
     input  wire                 f_valid,
+    // ECC-word store (audit)
+    input  wire                 aud_busy,
+    input  wire                 aud_over,
+    input  wire                 aud_multi,
+    output wire                 aud_active,
+    output wire                 seed_we,
     // window analyser
     output wire                 en_clear,
     output wire                 en_start,
@@ -57,11 +67,12 @@ module bisr_ctrl #(
     output wire [AW-1:0]        spare_addr
 );
     localparam [QW-1:0] RQ = R[QW-1:0];
-    localparam [3:0] IDLE = 4'd0, P1_GO = 4'd1, P1_MARCH = 4'd2, P1_ENS = 4'd3, P1_ENUM = 4'd4, P1_UPD = 4'd5,
-                     DECIDE = 4'd6, P2_GO = 4'd7, P2_MARCH = 4'd8, P2_ENS = 4'd9, P2_ENUM = 4'd10,
-                     P2_STEER = 4'd11, P2_SCAN_M = 4'd12, P2_SCAN_S = 4'd13, P3_GO = 4'd14, P3_MARCH = 4'd15;
+    localparam [4:0] IDLE = 5'd0, P1_GO = 5'd1, P1_MARCH = 5'd2, P1_ENS = 5'd3, P1_ENUM = 5'd4, P1_UPD = 5'd5,
+                     DECIDE = 5'd6, P2_GO = 5'd7, P2_MARCH = 5'd8, P2_ENS = 5'd9, P2_ENUM = 5'd10,
+                     P2_STEER = 5'd11, P2_SCAN_M = 5'd12, P2_SCAN_S = 5'd13, P3_GO = 5'd14, P3_MARCH = 5'd15,
+                     AUD_GO = 5'd16, AUD_MARCH = 5'd17, AUD_END = 5'd18, P3_END = 5'd19;
 
-    reg [3:0]        state;
+    reg [4:0]        state;
     reg [PBITS-1:0]  part;
     reg [WBITS-1:0]  idx;
     reg              scan_ph;
@@ -73,10 +84,12 @@ module bisr_ctrl #(
     wire last_idx  = &idx;
     wire [5:0] e_q = e_flat[6*q +: 6];
 
-    assign m_start  = (state == P1_GO) | (state == P2_GO) | (state == P3_GO);
+    assign aud_active = (state == AUD_GO) | (state == AUD_MARCH) | (state == AUD_END);
+    wire   m_part   = (state != P3_GO) & (state != P3_MARCH) & ~aud_active;   // per-partition March (passes 1 and 2)
+    assign m_start  = (state == P1_GO) | (state == P2_GO) | (state == AUD_GO) | (state == P3_GO);
     assign m_raw    = (state != P3_GO) & (state != P3_MARCH);
-    assign m_base   = m_raw ? {part, {WBITS{1'b0}}} : {AW{1'b0}};
-    assign m_len    = m_raw ? ({{AW{1'b0}}, 1'b1} << WBITS) : ({{AW{1'b0}}, 1'b1} << AW);
+    assign m_base   = m_part ? {part, {WBITS{1'b0}}} : {AW{1'b0}};
+    assign m_len    = m_part ? ({{AW{1'b0}}, 1'b1} << WBITS) : ({{AW{1'b0}}, 1'b1} << AW);
     assign en_clear = (state == P1_GO) | (state == P2_GO);
     assign en_start = (state == P1_ENS) | (state == P2_ENS);
     assign en_qsel  = q;
@@ -94,6 +107,8 @@ module bisr_ctrl #(
     assign spare_we   = ((state == P2_SCAN_M) & scan_ph & c_multi)
                       | ((state == P2_SCAN_S) & scan_ph & c_single & (need != 7'd0));
     assign spare_addr = {part, idx};
+    // a single-fault word that the plan leaves to the ECC: seeds the ECC-word store
+    assign seed_we    = (state == P2_SCAN_S) & scan_ph & c_single & (need == 7'd0);
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -117,7 +132,7 @@ module bisr_ctrl #(
                     state <= last_part ? DECIDE : P1_GO;
                 end
                 DECIDE: begin
-                    if (!any_fault) state <= P3_GO;
+                    if (!any_fault) state <= AUD_GO;
                     else if (best_total > {1'b0, cfg_k}) begin
                         busy <= 1'b0; done <= 1'b1; fail_code <= 2'd1; state <= IDLE;
                     end else begin
@@ -157,15 +172,25 @@ module bisr_ctrl #(
                         if (c_single && need != 7'd0) need <= need - 7'd1;
                         if (last_idx) begin
                             part  <= part - 1'b1;
-                            state <= (part == {PBITS{1'b0}}) ? P3_GO : P2_GO;
+                            state <= (part == {PBITS{1'b0}}) ? AUD_GO : P2_GO;
                         end
                     end
                 end
+                AUD_GO:    state <= AUD_MARCH;
+                AUD_MARCH: if (m_done) state <= AUD_END;
+                AUD_END: if (!aud_busy) begin
+                    if (aud_multi) begin
+                        busy <= 1'b0; done <= 1'b1; fail_code <= 2'd2; state <= IDLE;
+                    end else if (aud_over) begin
+                        busy <= 1'b0; done <= 1'b1; fail_code <= 2'd3; state <= IDLE;
+                    end else state <= P3_GO;
+                end
                 P3_GO:    state <= P3_MARCH;
-                default: if (m_done) begin   // P3_MARCH
+                P3_MARCH: if (m_done) state <= P3_END;
+                default: if (!aud_busy) begin   // P3_END
                     busy <= 1'b0; done <= 1'b1; state <= IDLE;
-                    pass <= ~m_fail;
-                    fail_code <= m_fail ? 2'd2 : 2'd0;
+                    pass <= ~m_fail & ~aud_over;
+                    fail_code <= m_fail ? 2'd2 : aud_over ? 2'd3 : 2'd0;
                 end
             endcase
         end

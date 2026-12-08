@@ -637,3 +637,54 @@ async def t16_soft_errors_are_classified_soft_under_read_traffic(dut):
     for a in flipped:
         assert int(core(dut).mem[a].value) == before[a], a
     mon.kill()
+
+
+@cocotb.test()
+async def t12_audit_cross_partition_coupling(dut):
+    """ECC-budget audit in TRIAD-L: one inversion coupling fault from the last partition into the first.  K = 0 fails with code 3,
+    K = 8 passes with stat_ecc_words = 1.  Afterwards the aggressor is toggled so the victim holds a flipped bit, and a scrub pass
+    corrects it; the write-back repairs the cell, so the second read is clean and the event is SOFT (as for any soft upset,
+    t02_soft_flip)."""
+    rng = random.Random(112)
+    victim, agg = 3, WORDS - 8
+    c = core(dut)
+
+    async def fm(on):
+        for a in range(WORDS):
+            c.mem[a].value = 0
+            c.tf_up[a].value = 0
+            c.tf_down[a].value = 0
+        for k in range(8):
+            c.cp_valid[k].value = 0
+        if on:
+            c.cp_valid[0].value, c.cp_kind[0].value = 1, 0
+            c.cp_aw[0].value, c.cp_ab[0].value, c.cp_dir[0].value = agg, 5, 1
+            c.cp_vw[0].value, c.cp_vb[0].value, c.cp_val[0].value = victim, 7, 0
+        c.fm_enable.value = int(on)
+        await FallingEdge(dut.clk)
+
+    mon = Mon(dut)
+    try:
+        await fm(True)
+        got = await bist(dut, {}, 0, rng)
+        assert got["passed"] == 0 and got["code"] == 3 and got["ecc"] == 1, got
+        await fm(True)
+        got = await bist(dut, {}, 8, rng)
+        assert got["passed"] == 1 and got["code"] == 0 and got["ecc"] == 1, got
+        data = await fill(dut, rng)
+        await write_word(dut, victim, data[victim])              # the victim is clean again before the aggressor moves
+        for k in range(DW):                                      # find a data pattern that raises codeword bit 5 of the aggressor
+            await write_word(dut, agg, 0)
+            before = int(c.mem[victim].value)
+            await write_word(dut, agg, 1 << k)
+            if int(c.mem[victim].value) != before:               # the victim bit was inverted
+                break
+        else:
+            raise AssertionError("no pattern raised the aggressor bit")
+        c.fm_enable.value = 0                                    # the flipped bit stays in the array
+        await FallingEdge(dut.clk)
+        ev = await run_pass(dut, mon, 0)
+        assert ev == [(victim, SOFT)], ev
+    finally:
+        mon.kill()
+        await fm(False)

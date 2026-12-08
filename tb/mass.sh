@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 main="${1:-100000}"; other="${2:-20000}"; seed="${3:-20261124}"; jobs="${4:-10}"   # the shard count is part of the random seed: keep 10 to reproduce results/
-RTL="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v"
+RTL="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v"
 root="${MASS_DIR:-build/mass}"
 top="${MASS_TOP:-triad_bisr_top}"
 mkdir -p "$root"

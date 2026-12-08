@@ -11,7 +11,7 @@ root="$PWD"
 jobs="${MM_JOBS:-3}"
 res="$root/build/tmp/mm_results"; rm -rf "$res"; mkdir -p "$res"
 n=0
-FILES="ecc30_24.v ecc39_32.v mbist_march.v alloc_enum.v alloc_dp.v bisr_ctrl.v triad_mem.v triad_mdp.v spare_pool.v triad_multi_top.v"
+FILES="ecc30_24.v ecc39_32.v mbist_march.v alloc_enum.v alloc_dp.v bisr_ctrl.v ecc_audit.v triad_mem.v triad_mdp.v spare_pool.v triad_multi_top.v"
 
 mutate() {  # <name> <file> <sed expression> <testcase>
   if [ -n "${ONLY:-}" ] && [[ "$1" != *"$ONLY"* ]]; then return; fi
@@ -44,6 +44,8 @@ mutate "mdp ignores pool_hit"                            triad_mdp.v       's/q2
 mutate "mdp steering write swaps the two selects"        triad_mdp.v       's/sel0_flat\[SELW\*steer_part +: SELW\] <= steer_sel0;/sel0_flat[SELW*steer_part +: SELW] <= steer_sel1;/' one_fault_class_per_memory
 mutate "pool write address drops the memory tag"         triad_multi_top.v 's/assign wv = {BASEV\[VAW-1:AWM\], d_addr_l};/assign wv = {{(VAW-AWM){1'"'"'b0}}, d_addr_l};/' same_local_address_in_two_memories
 mutate "pool allocates its entries in reverse order"     spare_pool.v      's/if (spare_count == k\[QW-1:0\]) begin/if (spare_count == (R-1-k)) begin/' signature_roundtrip
+mutate "audit: rmeta read back from memory 0 only"      triad_multi_top.v 's/rb_meta = rb_meta | mem_meta\[(2\*SELW+1)\*s +: (2\*SELW+1)\];/rb_meta = rb_meta | mem_meta[0 +: (2*SELW+1)];/' audit_coupling_between_windows,audit_rmeta_mem1
+mutate "audit: stat_ecc_words ignores the store"         triad_multi_top.v 's/assign stat_ecc_words = (aud_count > best_total) ? aud_count : best_total;/assign stat_ecc_words = best_total;/' audit_coupling_between_windows
 wait
 cat "$res"/* | sort
 missed=$(cat "$res"/* | grep -vc '^detected')

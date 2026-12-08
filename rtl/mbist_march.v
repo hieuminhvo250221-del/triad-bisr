@@ -10,6 +10,7 @@
 module mbist_march #(
     parameter AW  = 8,    // log2(words)
     parameter DW  = 24,   // user data bits: 24 or 32
+    parameter MW  = 1,    // width of the read metadata carried to the fault report
     // derived (do not override)
     parameter PW  = DW + ((DW == 24) ? 6 : 7) + 2   // codeword + 2 spare columns
 ) (
@@ -31,10 +32,15 @@ module mbist_march #(
     input  wire [DW-1:0] rdata,
     input  wire        rd_ue,
     input  wire [PW-1:0] rraw,
+    input  wire [MW-1:0] rmeta,   // metadata of the read (datapath state at the read), captured with a failing raw read
+    input  wire        rd_ce,     // the user-mode read was corrected by the ECC
     // fault report, raw mode
     output reg         f_valid,
     output reg  [AW-1:0] f_addr,
-    output reg  [PW-1:0] f_diff
+    output reg  [PW-1:0] f_diff,
+    output reg  [MW-1:0] f_meta,
+    // corrected-read report, user mode: one-cycle pulse, address in f_addr
+    output reg         ce_valid
 );
     localparam S_IDLE = 3'd0, S_REQ = 3'd1, S_WAIT = 3'd2, S_WAIT2 = 3'd3, S_CHK = 3'd4;
     reg [2:0] state;
@@ -92,10 +98,11 @@ module mbist_march #(
             state <= S_IDLE; elem <= 3'd0; second <= 1'b0; idx <= {(AW+1){1'b0}}; bg <= 3'd0;
             cur_q <= {AW{1'b0}};
             busy <= 1'b0; done <= 1'b0; fail <= 1'b0;
-            f_valid <= 1'b0; f_addr <= {AW{1'b0}}; f_diff <= {PW{1'b0}};
+            f_valid <= 1'b0; f_addr <= {AW{1'b0}}; f_diff <= {PW{1'b0}}; f_meta <= {MW{1'b0}}; ce_valid <= 1'b0;
         end else begin
             done    <= 1'b0;
             f_valid <= 1'b0;
+            ce_valid <= 1'b0;
             case (state)
                 S_IDLE: if (start) begin
                     busy <= 1'b1; fail <= 1'b0;
@@ -109,9 +116,12 @@ module mbist_march #(
                 default: begin  // S_CHK: the read data is valid now
                     if (raw) begin
                         if (rraw != pat_r) begin
-                            f_valid <= 1'b1; f_addr <= cur; f_diff <= rraw ^ pat_r;
+                            f_valid <= 1'b1; f_addr <= cur; f_diff <= rraw ^ pat_r; f_meta <= rmeta;
                         end
-                    end else if (rdata != pat_r[DW-1:0] || rd_ue) fail <= 1'b1;
+                    end else begin
+                        if (rdata != pat_r[DW-1:0] || rd_ue) fail <= 1'b1;
+                        if (rd_ce) begin ce_valid <= 1'b1; f_addr <= cur; end
+                    end
                 end
             endcase
             if (advance) begin

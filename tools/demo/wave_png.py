@@ -59,16 +59,16 @@ def main() -> None:
     ax[0].set_ylabel("bisr_ctrl state")
     seen = set()
     for (t, v), nxt in zip(st, ts[1:] + [ts[-1]]):
-        if v in (1, 7, 14) and v not in seen:
+        if v in (1, 7, 16, 14) and v not in seen:
             seen.add(v)
-            ax[0].annotate({1: "pass 1 starts: March per partition", 7: "pass 2: steering table written", 14: "pass 3: March through the repair"}[v],
+            ax[0].annotate({1: "pass 1 starts: March per partition", 7: "pass 2: steering table written", 16: "audit: the audit store is filled", 14: "pass 3: March through the repair"}[v],
                            (t * ns / 1000, v), xytext=(10, 8), textcoords="offset points", fontsize=8, arrowprops=dict(arrowstyle="->"))
     for a, key, lab in zip(ax[1:], ("f_valid", "steer_we", "spare_we", "done"), ("fault reports", "steer_we", "spare_we", "bist_done")):
         d = s.get(key, [])
         a.step([t * ns / 1000 for t, _ in d], [v for _, v in d], where="post", color="#9a5b00")
         a.set_ylabel(lab, rotation=0, ha="right", fontsize=8); a.set_yticks([0, 1])
     ax[-1].set_xlabel("time (microseconds); the whole BIST of the die, clock period 40 ns")
-    fig.suptitle("BIST of one die: three passes of bisr_ctrl, fault reports, configuration writes")
+    fig.suptitle("BIST of one die: three passes and an audit of bisr_ctrl, fault reports, configuration writes")
     fig.tight_layout()
     fig.savefig(sys.argv[2], dpi=110)
     print(f"wrote {sys.argv[2]}; BIST lasts {tend * ns / 1000:.0f} us")

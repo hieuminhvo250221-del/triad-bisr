@@ -9,7 +9,7 @@ out="$TRIAD_BUILD/yosys/a${aw}d${dw}p${pbits}r${r}"; mkdir -p "$out"
 cd "$TRIAD_ROOT"
 cat > "$out/synth.ys" <<EOF
 read_verilog flow/common/sram_blackbox.v
-read_verilog rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/triad_mem.v rtl/triad_bisr_top.v
+read_verilog rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v
 chparam -set AW $aw -set DW $dw -set PBITS $pbits -set R $r -set NBG $nbg triad_bisr_top
 hierarchy -check -top triad_bisr_top
 synth -top triad_bisr_top

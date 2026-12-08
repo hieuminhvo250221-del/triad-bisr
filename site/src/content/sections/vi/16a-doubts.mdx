@@ -60,13 +60,13 @@ Một phần là ngoại suy: chỉ dòng 256 từ dùng diện tích macro th�
 
 ## Về mô hình lỗi
 
-**Chỉ stuck-at có đủ không?** <span class="sbadge sok">đã trả lời bằng số liệu</span> <span class="sbadge swarn">còn một lỗ hổng</span>
+**Chỉ stuck-at có đủ không?** <span class="sbadge sok">đã trả lời bằng số liệu</span>
 RTL và mô hình chức năng khớp trên cả <Num k="doubts.c1_dies" /> die của bảng; mỗi lớp 300 die cho mỗi K, mỗi die 1 đến 3 lỗi.
 
 <DataTable id="doubts-c1" />
 
 - Stuck-at, transition và coupling trong cùng một từ hoặc một phân vùng luôn được phát hiện và sửa đúng; lỗi giải mã địa chỉ luôn được phát hiện (sửa được hoặc bị loại).
-- **Coupling giữa hai phân vùng khác nhau thì tự kiểm không thấy.** ECC sửa các bit sai nên không có dữ liệu sai, nhưng các từ đó không được tính vào K: ở K = 0 nhiều die vượt ngân sách mà bài kiểm vẫn báo đạt. Chưa được sửa ở phiên bản này; cách sửa (lượt kiểm tra cuối đếm các từ được ECC sửa và so với K) được lên kế hoạch ở bước tiếp theo.
+- **Coupling giữa hai phân vùng khác nhau thì các lượt theo phân vùng không thấy.** Đến pha 9 đây là một lỗ hổng mở: ECC sửa các bit sai nên không có dữ liệu sai, nhưng các từ đó không được tính vào K - <Num k="doubts.fm_before_lo" /> đến <Num k="doubts.fm_before_hi" /> trên <Num k="doubts.fm_dies_per_point" /> die như vậy đạt ở K = 0 dù vượt ngân sách. Pha 10 đã đóng nó bằng lượt kiểm toán ngân sách, một lượt March thô giữa phân bổ và kiểm tra, đếm mọi từ nhờ ECC: với kiểm toán các die đó bị loại (<Num k="doubts.fm_rej3_lo" /> đến <Num k="doubts.fm_rej3_hi" /> trên <Num k="doubts.fm_dies_per_point" /> ở K = 0, mã lỗi 3) hoặc đạt trong ngân sách ở K = 8 (<Num k="doubts.fm_unpl_lo" /> đến <Num k="doubts.fm_unpl_hi" /> trên <Num k="doubts.fm_dies_per_point" />, với các từ ECC mà phân bổ không dự kiến). Escape, leak và vượt ngân sách đều bằng 0 ở mọi hàng của bảng. Điều kiểm toán không xử lý: nó chạy một nền của March C-, nên lỗi mà cả kiểm toán lẫn lượt kiểm tra đều không kích được thì không được đếm, và nó không bao giờ chạy lại phân bổ. Wrapper tăng <Num k="ppa.audit_delta" /> µm² cell (+<Num k="ppa.audit_delta_pct" digits={1} /> %), trong đó kho là <Num k="ppa.audit_area" /> µm², và kiểm toán thêm <Num k="bist_time.audit_cycles" /> chu kỳ tự test.
 
 **Hỗn hợp lỗi lấy ở đâu?** <span class="sbadge">chỉ có lập luận</span> Phần trăm lấy từ hai bài báo; độ dài lỗi đường và hình dạng cụm là giả định.
 Không có dữ liệu nhà máy.

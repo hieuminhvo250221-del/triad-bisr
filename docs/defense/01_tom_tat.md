@@ -29,14 +29,14 @@ Cả ba được hình thức hoá bằng Lean 4: 19 định lý, không `sorry`
 | Số khuyết tật chịu được ở tỉ lệ sửa 90 %, DATE'06 trên ma trận, R = 2, S = 2 | 2,8 (2D chính xác) → 6,6 (K = 8) → 18,7 (K = 8, 16 phân vùng) | `results/protocol/` |
 | Cùng chỉ số, Öhler d2 (20 % lỗi đường) | 2,4 → 3,9 → 4,1 | `results/protocol/` |
 | Giá độ tin cậy | mỗi từ nhờ ECC thêm 0,0145 FIT lỗi phát hiện được; K = 8 chặn ở 0,116 FIT (giả định 1000 FIT/Mbit) | `results/reliability/` |
-| RTL so với mô hình vàng | 182 000 bản đồ lỗi, 6 cấu hình, 0 sai khác; 21/21 lỗi chèn bị bắt | `results/verification/` |
+| RTL so với mô hình vàng | 182 000 bản đồ lỗi, 6 cấu hình, 0 sai khác; 30/30 lỗi chèn bị bắt; 7 800 die lỗi ngoài stuck-at, 0 lọt/vượt ngân sách | `results/verification/` |
 | Bộ giải so với oracle quy hoạch nguyên độc lập | 348 832 bài toán, 0 sai khác | `results/verification/oracle_sweep.csv` |
-| Diện tích logic (16 phân vùng, 2 từ dự phòng) | 104 645 µm², 1 246 flip-flop; macro 0,19 mm² | `results/ppa/` |
-| Layout một bộ nhớ (`p4_ll8`) | 20 ns (50 MHz), die 0,936 mm²; setup +0,63 ns, hold +0,05 ns ở 9 góc; định tuyến, LVS, antenna 0 | `results/asic/p4_ll8/` |
-| Thời gian BIST (bộ nhớ lỗi, sửa được) | 147 236 chu kỳ = 2,94 ms | `results/verification/bist_time.csv` |
-| TRIAD-M, ba bộ nhớ 512 + 256 + 256 | 50 000 chip khớp mô hình; logic 172 898 µm² so với 329 507 µm² của ba wrapper riêng; layout đạt timing ở 21 ns | `results/multimem/`, `results/asic/p5_m3/` |
-| TRIAD-L | 39 171 850 lần đọc dưới lưu lượng đều đúng; +12,2 % diện tích; layout 20 ns đạt timing | `results/verification/rtl_mass_life.csv`, `results/asic/p6_l2/` |
-| TRIAD-SoC | 5 kịch bản + 20 die ngẫu nhiên khớp mô hình (mô phỏng RTL) | `results/soc/` |
+| Diện tích logic (16 phân vùng, 2 từ dự phòng) | 119 588 µm², 1 542 flip-flop (kho kiểm toán 11 559 µm²); macro 0,19 mm² | `results/ppa/` |
+| Layout một bộ nhớ (`p10_c1`, RTL có kiểm toán) | 20 ns (50 MHz), die 0,936 mm²; setup +0,88 ns, hold +0,12 ns ở 9 góc; định tuyến, LVS, antenna 0 | `results/asic/p10_c1/` |
+| Thời gian BIST (bộ nhớ lỗi, sửa được) | 153 640 chu kỳ = 3,07 ms | `results/verification/bist_time.csv` |
+| TRIAD-M, ba bộ nhớ 512 + 256 + 256 | 50 000 chip khớp mô hình; logic gộp rẻ hơn nhiều ba wrapper riêng; layout đạt timing ở 21 ns nhưng của RTL **trước kiểm toán** (RTL mới crash công cụ đã ghim) | `results/multimem/`, `results/asic/p5_m3/` |
+| TRIAD-L | 39 171 850 lần đọc dưới lưu lượng đều đúng; layout 20 ns đạt timing nhưng của RTL **trước kiểm toán** | `results/verification/rtl_mass_life.csv`, `results/asic/p6_l2/` |
+| TRIAD-SoC | 7 kịch bản + 20 die ngẫu nhiên khớp mô hình (mô phỏng RTL) | `results/soc/` |
 
 ## Điều phải nói thẳng
 

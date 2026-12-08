@@ -14,10 +14,10 @@ macro, chạy tự sửa, rồi so kết luận, số từ ECC, các từ dự p
 Các bộ phân bổ còn được so với một công thức quy hoạch nguyên không dùng chung dòng mã nào với chúng. Hai
 kết quả hình thức không bị chặn độ sâu: mã ECC, và việc một từ được ghi qua lái cột, ECC hoặc từ dự phòng
 đọc lại đúng từ mọi trạng thái ban đầu. Quy hoạch động được kiểm với mọi đầu vào ở các kích thước nêu
-trong bảng, 4 và 8 phân vùng; ở 16 phân vùng của layout bộ giải không xong trong 50 phút. Hai dòng được cố ý đánh dấu là còn mở. Lưu lượng tự do trên đường lái cột chỉ được kiểm tới
+trong bảng, 4 và 8 phân vùng; ở 16 phân vùng của layout bộ giải không xong trong 50 phút. Ba dòng được cố ý đánh dấu là còn mở. Lưu lượng tự do trên đường lái cột chỉ được kiểm tới
 11 chu kỳ. Mô phỏng mức cổng của netlist sau định tuyến là mô phỏng chức năng, không
 gắn trễ.
 
 ## Một lần chạy BIST, có chú thích
 
-<Figure src="/assets/demo/bist_wave.png" alt="Dạng sóng của một lần chạy BIST: trạng thái bisr_ctrl theo tên theo thời gian, các báo lỗi, các lần ghi bảng lái cột và từ dự phòng, và bist_done" caption="Bằng chứng rằng bộ điều khiển chạy ba lượt theo thứ tự: mô phỏng một die có ba ô lỗi (tools/demo/die.sh --waves, dựng bởi tools/demo/wave_png.py). Lượt 1 đi qua các phân vùng, lượt 2 ghi bảng lái cột, lượt 3 kiểm tra; bist_done lên một lần ở cuối." width={1320} height={770} />
+<Figure src="/assets/demo/bist_wave.png" alt="Dạng sóng của một lần chạy BIST: trạng thái bisr_ctrl theo tên theo thời gian, các báo lỗi, các lần ghi bảng lái cột và từ dự phòng, và bist_done" caption="Bằng chứng rằng bộ điều khiển chạy ba lượt và lượt kiểm toán theo thứ tự: mô phỏng một die có ba ô lỗi (tools/demo/die.sh --waves, dựng bởi tools/demo/wave_png.py). Lượt 1 đi qua các phân vùng, lượt 2 ghi bảng lái cột, lượt 3 kiểm tra; kiểm toán đếm các từ nhờ ECC trên bộ nhớ thô, bist_done lên một lần ở cuối." width={1320} height={770} />

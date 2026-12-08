@@ -63,17 +63,19 @@ tĩnh (từ 73–108) trong 1 008 byte dành cho nó.
 
 | Kịch bản | K | Số từ có lỗi lúc sản xuất | Chu kỳ | Kết quả theo nhật ký UART |
 |---|---|---|---|---|
-| S1 – die sạch | 8 | 0 | 187 914 | BIST đạt, 0 từ ECC, 0 từ dự phòng; nạp và chạy khớp; 0 lần ECC phải sửa |
-| S2 – die sửa được | 8 | 5 | 253 188 | BIST đạt, 1 từ nhờ ECC, 2 từ dự phòng, có lái cột; chạy khớp; 32 lần CPU đọc được ECC sửa |
+| S1 – die sạch | 8 | 0 | 194 318 | BIST đạt, 0 từ ECC, 0 từ dự phòng; nạp và chạy khớp; 0 lần ECC phải sửa |
+| S2 – die sửa được | 8 | 5 | 259 592 | BIST đạt, 1 từ nhờ ECC, 2 từ dự phòng, có lái cột; chạy khớp; 32 lần CPU đọc được ECC sửa |
 | S3 – cùng die, K = 0 | 0 | 5 | 77 386 | BIST từ chối; firmware in lý do và dừng, không nạp chương trình |
-| S4 – vận hành | 8 | 3 | 1 409 328 | 2 lỗi mềm đã sửa (từ 0x28, 0x3c), 1 từ đã chuyển (0x2d), 1 từ để lại cho ECC (0x32); 24/24 vòng khớp; 128 lần đọc được sửa; không có lỗi không sửa được; chữ ký mới chứa 0x2d |
-| S5 – lỗi không sửa được | 8 | 0 | 246 764 | bộ scrub báo từ 0xff; CPU đọc thấy không sửa được; ghi một byte vào từ đó **không** được thực hiện (từ vẫn bị phát hiện); ghi cả từ thì khôi phục; firmware dừng |
+| S4 – vận hành | 8 | 3 | 1 415 732 | 2 lỗi mềm đã sửa (từ 0x28, 0x3c), 1 từ đã chuyển (0x2d), 1 từ để lại cho ECC (0x32); 24/24 vòng khớp; 128 lần đọc được sửa; không có lỗi không sửa được; chữ ký mới chứa 0x2d |
+| S5 – lỗi không sửa được | 8 | 0 | 253 168 | bộ scrub báo từ 0xff; CPU đọc thấy không sửa được; ghi một byte vào từ đó **không** được thực hiện (từ vẫn bị phát hiện); ghi cả từ thì khôi phục; firmware dừng |
+| S6 – ghép cặp giữa hai phân vùng | 8 | die sạch lúc sản xuất; một ghép cặp đảo (aggressor từ ở phân vùng cuối, victim ở phân vùng đầu) | 194 319 | pass-1 march không thấy victim ở nền sai; kiểm toán phát hiện, một từ ECC thêm; BIST đạt; chạy khớp |
+| S7 – lỗi đến muộn dựa vào ECC | 8 | die sạch; lỗi chèn sau khi kiểm toán đã qua vùng đó | 194 319 | audit không ghi nhận (vết sau audit); pass-3 bắt được qua đường sửa sai như thiết kế; BIST đạt; chạy khớp |
 | 20 die ngẫu nhiên | 0, 2, 8 | 0–10 khuyết tật | | 18 đạt, 2 bị từ chối; cả 20 khớp mô hình (đạt/không, số từ ECC, số từ dự phòng, chữ ký) |
 
 - Giá trị kỳ vọng trong `tb/test_soc.py` lấy từ `hwmodel.allocate`, `hwmodel.from_signature` và `scrub.scrub_pass`.
-- 9/9 lỗi cố ý chèn vào cầu nối và khối CSR bị các kịch bản phát hiện (`results/soc/soc_mutation.csv`).
+- 11/11 lỗi cố ý chèn vào cầu nối và khối CSR bị các kịch bản phát hiện (`results/soc/soc_mutation.csv`).
 - Lint Verilator `-Wall`: 0 cảnh báo ở các file của đề tài (lõi PicoRV32 được miễn trong `tb/soc_lint.vlt`).
-- Diện tích cell sau tổng hợp, không tính hai bộ nhớ: tổng 233 678 µm², trong đó PicoRV32 73 009, cầu nối 4 028,
+- Diện tích cell sau tổng hợp, không tính hai bộ nhớ: tổng 248 826 µm², trong đó PicoRV32 73 149, cầu nối 4 028,
   CSR 10 018, UART 1 325 (`results/ppa/synth_soc.csv`).
 - Nhật ký UART đầy đủ: `results/soc/*.log`; bảng tổng hợp: `results/soc/soc_summary.csv`, `soc_random.csv`.
 

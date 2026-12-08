@@ -7,4 +7,6 @@ mutant,detected_by
 "event FIFO does not advance on a read",s4_infield
 "bist_start held as a level",s3_rejected
 "partial write on an uncorrectable word still writes",s5_uncorrectable
+"audit: ecc_audit l_valid tied low",s7_late_ecc
+"audit: fail code not reported to the CSR",s3_rejected
 "SIG rotation feeds 0 instead of sig_out",s4_infield

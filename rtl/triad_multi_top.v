@@ -108,14 +108,18 @@ module triad_multi_top #(
     wire [DW-1:0]      m_rdata;
     wire               m_rd_ue;
     wire [PW-1:0]      m_rraw;
+    wire [2*SELW:0]    m_meta, f_meta;
+    wire               m_rd_ce, ce_valid, aud_active, aud_busy, aud_over, aud_multi, seed_we;
+    wire [5:0]         aud_count;
 
-    assign stat_ecc_words = best_total;
+    assign stat_ecc_words = (aud_count > best_total) ? aud_count : best_total;
 
     bisr_ctrl #(.AW(VAW), .PBITS(PBITS), .R(R), .SELW(SELW), .QW(QW), .WBITS(WBITS)) u_ctrl (
         .clk(clk), .rst_n(rst_n), .start(bist_start), .cfg_k(cfg_k),
         .busy(bist_busy), .done(bist_done), .pass(bist_pass), .fail_code(stat_fail_code),
         .m_start(m_start), .m_base(m_base), .m_len(m_len), .m_raw(m_raw), .m_done(m_done), .m_fail(m_fail),
         .f_valid(f_valid),
+        .aud_busy(aud_busy), .aud_over(aud_over), .aud_multi(aud_multi), .aud_active(aud_active), .seed_we(seed_we),
         .en_clear(en_clear), .en_start(en_start), .en_qsel(en_qsel), .en_done(en_done), .e_flat(e_flat),
         .best0(best0), .best1(best1), .best_nm(best_nm), .c_idx(c_idx), .c_multi(c_multi), .c_single(c_single),
         .dp_init(dp_init), .dp_upd(dp_upd), .dp_part(dp_part), .best_total(best_total),
@@ -123,16 +127,17 @@ module triad_multi_top #(
         .cfg_clear(cfg_clear), .steer_we(steer_we), .steer_sel0(steer_sel0), .steer_sel1(steer_sel1),
         .spare_we(spare_we), .spare_addr(spare_addr));
 
-    mbist_march #(.AW(VAW), .DW(DW)) u_march (
-        .clk(clk), .rst_n(rst_n), .start(m_start), .base(m_base), .len(m_len), .raw(m_raw), .nbg(NBG[2:0]),
+    mbist_march #(.AW(VAW), .DW(DW), .MW(2*SELW+1)) u_march (
+        .clk(clk), .rst_n(rst_n), .start(m_start), .base(m_base), .len(m_len), .raw(m_raw),
+        .nbg(aud_active ? 3'd1 : NBG[2:0]),
         .busy(m_busy), .done(m_done), .fail(m_fail),
         .req_en(t_en), .req_we(t_we), .req_addr(t_addr), .req_wdata(t_wdata),
-        .rdata(m_rdata), .rd_ue(m_rd_ue), .rraw(m_rraw),
-        .f_valid(f_valid), .f_addr(f_addr), .f_diff(f_diff));
+        .rdata(m_rdata), .rd_ue(m_rd_ue), .rraw(m_rraw), .rmeta(m_meta), .rd_ce(m_rd_ce),
+        .f_valid(f_valid), .f_addr(f_addr), .f_diff(f_diff), .f_meta(f_meta), .ce_valid(ce_valid));
 
     alloc_enum #(.WBITS(WBITS), .R(R), .CW(CW)) u_enum (
         .clk(clk), .rst_n(rst_n), .clear(en_clear),
-        .f_valid(f_valid), .f_idx(f_addr[WBITS-1:0]), .f_diff(f_diff),
+        .f_valid(f_valid & ~aud_active), .f_idx(f_addr[WBITS-1:0]), .f_diff(f_diff),
         .start(en_start), .q_sel(en_qsel), .busy(en_busy), .done(en_done), .e_flat(e_flat),
         .best0(best0), .best1(best1), .best_nm(best_nm),
         .c_idx(c_idx), .c_multi(c_multi), .c_single(c_single));
@@ -149,6 +154,7 @@ module triad_multi_top #(
     wire [NM:0]       chain0, chain1;
     wire [NM*DW-1:0]  mem_rdata;
     wire [NM*PW-1:0]  mem_rraw;
+    wire [NM*(2*SELW+1)-1:0] mem_meta;
     wire [NM-1:0]     mem_rue, mem_sel;
 
     wire        sig_sh = sig_shift & ~bist_busy;
@@ -215,6 +221,7 @@ module triad_multi_top #(
                 .clk(clk), .rst_n(rst_n), .en(d_en), .we(d_we), .raw(d_raw), .addr(d_addr), .wdata(d_wdata),
                 .rvalid(d_rvalid), .rdata(mem_rdata[DW*g +: DW]), .rd_ce(rd_ce[g]), .rd_ue(mem_rue[g]),
                 .rraw(mem_rraw[PW*g +: PW]),
+                .rs0(mem_meta[(2*SELW+1)*g +: SELW]), .rs1(mem_meta[(2*SELW+1)*g + SELW +: SELW]), .rhit(mem_meta[(2*SELW+1)*g + 2*SELW]),
                 .cfg_clear(cfg_clear), .steer_we(steer_here), .steer_part(dp_part[PBM-1:0]),
                 .steer_sel0(steer_sel0), .steer_sel1(steer_sel1),
                 .sig_shift(sig_sh), .sig0_in(chain0[g]), .sig0_out(chain0[g+1]),
@@ -244,21 +251,37 @@ module triad_multi_top #(
     reg [DW-1:0] rb_data;
     reg          rb_ue;
     reg [PW-1:0] rb_raw;
+    reg [2*SELW:0] rb_meta;
+    reg          rb_ce;
     integer      s;
     always @* begin
         rb_data = {DW{1'b0}};
         rb_ue   = 1'b0;
         rb_raw  = {PW{1'b0}};
+        rb_meta = {(2*SELW+1){1'b0}};
+        rb_ce   = 1'b0;
         for (s = 0; s < NM; s = s + 1)
             if (mem_sel[s]) begin
                 rb_data = rb_data | mem_rdata[DW*s +: DW];
                 rb_ue   = rb_ue | mem_rue[s];
                 rb_raw  = rb_raw | mem_rraw[PW*s +: PW];
+                rb_meta = rb_meta | mem_meta[(2*SELW+1)*s +: (2*SELW+1)];
+                rb_ce   = rb_ce | rd_ce[s];
             end
     end
     assign m_rdata = rb_data;
     assign m_rd_ue = rb_ue;
     assign m_rraw  = rb_raw;
+    assign m_meta  = rb_meta;
+    assign m_rd_ce = rb_ce;
+
+    ecc_audit #(.AW(VAW), .CW(CW)) u_audit (
+        .clk(clk), .rst_n(rst_n), .clear(cfg_clear), .cfg_k(cfg_k),
+        .seed_we(seed_we), .seed_addr(spare_addr),
+        .a_valid(f_valid & aud_active), .a_addr(f_addr), .a_diff(f_diff),
+        .a_s0(f_meta[SELW-1:0]), .a_s1(f_meta[2*SELW-1:SELW]), .a_hit(f_meta[2*SELW]),
+        .l_valid(ce_valid), .l_addr(f_addr),
+        .busy(aud_busy), .count(aud_count), .over(aud_over), .multi(aud_multi));
 
     wire unused = &{1'b0, m_busy, en_busy, f_addr[VAW-1:WBITS]};
 endmodule

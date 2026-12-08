@@ -88,7 +88,7 @@ def group(task: tuple) -> tuple[str, int, int]:
             digest, reads = traffic_digest(dp, tseed)
         parts += [format(digest, "x"), str(reads)]
         lines.append(" ".join(parts))
-        meta.append((gid * dies + d, cls, k, int(res.passed), res.code, int(bool(res.observed1))))
+        meta.append((gid * dies + d, cls, k, int(res.passed), res.code, int(bool(res.observed1)), res.planned))
     (out / f"vec_{gid:02d}.txt").write_text("\n".join(lines) + "\n")
     with open(out / f"meta_{gid:02d}.csv", "w", newline="") as fh:
         w = csv.writer(fh)
@@ -117,8 +117,8 @@ def report(a) -> None:
                 rtl[int(p[1])] = [int(x) for x in p[2:]]   # pass code repaired mism wrong ue nce ecc
     if set(rtl) != set(meta):
         sys.exit(f"report: {len(rtl)} dies simulated, {len(meta)} generated")
-    cols = ["fault_class", "K", "dies", "mismatches", "clean_pass", "repaired", "rejected_1", "rejected_2", "escape", "leak",
-            "over_budget"]
+    cols = ["fault_class", "K", "dies", "mismatches", "clean_pass", "repaired", "rejected_1", "rejected_2", "rejected_3", "escape",
+            "leak", "over_budget", "passed_unplanned"]
     rows = {}
     for i, (cls, k, *_exp) in meta.items():
         k = int(k)
@@ -134,6 +134,7 @@ def report(a) -> None:
         r["escape"] += bool(wrong or ue)
         r["leak"] += nce > ecc
         r["over_budget"] += nce > k
+        r["passed_unplanned"] += ecc > int(_exp[3])      # passed with more ECC words than the plan of pass 1
     order = [(c, k) for c in sorted({m[0] for m in meta.values()}, key=lambda c: [x for x in meta.values()].index(
         next(v for v in meta.values() if v[0] == c))) for k in BUDGETS]
     a.out.mkdir(parents=True, exist_ok=True)

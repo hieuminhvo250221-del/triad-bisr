@@ -66,6 +66,9 @@ module triad_life_top #(
     wire        f_valid;
     wire [AW-1:0] f_addr;
     wire [PW-1:0] f_diff;
+    wire [2*SELW:0] f_meta;
+    wire        ce_valid, aud_active, aud_busy, aud_over, aud_multi, seed_we;
+    wire [5:0]  aud_count;
     // analyser / dynamic programme / configuration
     wire               en_clear, en_start, en_busy, en_done, c_multi, c_single;
     wire [QW-1:0]      en_qsel, dp_rd_r, dp_rd_q;
@@ -80,6 +83,8 @@ module triad_life_top #(
     // datapath
     wire        d_rvalid;
     wire [PW-1:0] rraw;
+    wire [SELW-1:0] rs0, rs1;
+    wire        rhit;
     wire        s_csb, s_web, s_csb1;
     wire [AW-1:0] s_addr, s_addr1;
     wire [PW-1:0] s_din, s_dout, s_dout1;
@@ -100,7 +105,7 @@ module triad_life_top #(
                           : (req_en ? {{(PW-DW){1'b0}}, req_wdata} : {{(PW-DW){1'b0}}, wb_data});
 
     assign rvalid           = d_rvalid & ~bist_busy;
-    assign stat_ecc_words   = best_total;
+    assign stat_ecc_words   = (aud_count > best_total) ? aud_count : best_total;
     assign stat_spare_words = spare_count;
 
     bisr_ctrl #(.AW(AW), .PBITS(PBITS), .R(R), .SELW(SELW), .QW(QW), .WBITS(WBITS)) u_ctrl (
@@ -108,6 +113,7 @@ module triad_life_top #(
         .busy(bist_busy), .done(bist_done), .pass(bist_pass), .fail_code(stat_fail_code),
         .m_start(m_start), .m_base(m_base), .m_len(m_len), .m_raw(m_raw), .m_done(m_done), .m_fail(m_fail),
         .f_valid(f_valid),
+        .aud_busy(aud_busy), .aud_over(aud_over), .aud_multi(aud_multi), .aud_active(aud_active), .seed_we(seed_we),
         .en_clear(en_clear), .en_start(en_start), .en_qsel(en_qsel), .en_done(en_done), .e_flat(e_flat),
         .best0(best0), .best1(best1), .best_nm(best_nm), .c_idx(c_idx), .c_multi(c_multi), .c_single(c_single),
         .dp_init(dp_init), .dp_upd(dp_upd), .dp_part(dp_part), .best_total(best_total),
@@ -115,16 +121,17 @@ module triad_life_top #(
         .cfg_clear(cfg_clear), .steer_we(steer_we), .steer_sel0(steer_sel0), .steer_sel1(steer_sel1),
         .spare_we(spare_we), .spare_addr(spare_addr));
 
-    mbist_march #(.AW(AW), .DW(DW)) u_march (
-        .clk(clk), .rst_n(rst_n), .start(m_start), .base(m_base), .len(m_len), .raw(m_raw), .nbg(NBG[2:0]),
+    mbist_march #(.AW(AW), .DW(DW), .MW(2*SELW+1)) u_march (
+        .clk(clk), .rst_n(rst_n), .start(m_start), .base(m_base), .len(m_len), .raw(m_raw),
+        .nbg(aud_active ? 3'd1 : NBG[2:0]),
         .busy(m_busy), .done(m_done), .fail(m_fail),
         .req_en(t_en), .req_we(t_we), .req_addr(t_addr), .req_wdata(t_wdata),
-        .rdata(rdata), .rd_ue(rd_ue), .rraw(rraw),
-        .f_valid(f_valid), .f_addr(f_addr), .f_diff(f_diff));
+        .rdata(rdata), .rd_ue(rd_ue), .rraw(rraw), .rmeta({rhit, rs1, rs0}), .rd_ce(rd_ce),
+        .f_valid(f_valid), .f_addr(f_addr), .f_diff(f_diff), .f_meta(f_meta), .ce_valid(ce_valid));
 
     alloc_enum #(.WBITS(WBITS), .R(R), .CW(CW)) u_enum (
         .clk(clk), .rst_n(rst_n), .clear(en_clear),
-        .f_valid(f_valid), .f_idx(f_addr[WBITS-1:0]), .f_diff(f_diff),
+        .f_valid(f_valid & ~aud_active), .f_idx(f_addr[WBITS-1:0]), .f_diff(f_diff),
         .start(en_start), .q_sel(en_qsel), .busy(en_busy), .done(en_done), .e_flat(e_flat),
         .best0(best0), .best1(best1), .best_nm(best_nm),
         .c_idx(c_idx), .c_multi(c_multi), .c_single(c_single));
@@ -133,9 +140,17 @@ module triad_life_top #(
         .clk(clk), .rst_n(rst_n), .init(dp_init), .upd(dp_upd), .part(dp_part), .e_flat(e_flat),
         .best_total(best_total), .rd_part(dp_part), .rd_r(dp_rd_r), .rd_q(dp_rd_q));
 
+    ecc_audit #(.AW(AW), .CW(CW)) u_audit (
+        .clk(clk), .rst_n(rst_n), .clear(cfg_clear), .cfg_k(cfg_k),
+        .seed_we(seed_we), .seed_addr(spare_addr),
+        .a_valid(f_valid & aud_active), .a_addr(f_addr), .a_diff(f_diff),
+        .a_s0(f_meta[SELW-1:0]), .a_s1(f_meta[2*SELW-1:SELW]), .a_hit(f_meta[2*SELW]),
+        .l_valid(ce_valid), .l_addr(f_addr),
+        .busy(aud_busy), .count(aud_count), .over(aud_over), .multi(aud_multi));
+
     triad_ldp #(.AW(AW), .DW(DW), .PBITS(PBITS), .R(R)) u_dpath (
         .clk(clk), .rst_n(rst_n), .en(d_en), .we(d_we), .raw(d_raw), .addr(d_addr), .wdata(d_wdata),
-        .rvalid(d_rvalid), .rdata(rdata), .rd_ce(rd_ce), .rd_ue(rd_ue), .rraw(rraw),
+        .rvalid(d_rvalid), .rdata(rdata), .rd_ce(rd_ce), .rd_ue(rd_ue), .rraw(rraw), .rs0(rs0), .rs1(rs1), .rhit(rhit),
         .cfg_clear(cfg_clear), .steer_we(steer_we), .steer_part(dp_part),
         .steer_sel0(steer_sel0), .steer_sel1(steer_sel1),
         .spare_we(spare_we), .spare_addr(spare_addr), .spare_count(spare_count),

@@ -53,6 +53,8 @@ corners, because the clock tree is deeper than the default input delay assumes; 
 the reset release is constrained to half a period after the clock edge, as a synchroniser on the
 falling edge provides. The third run relaxes the clock to <Num k="multimem.layout.clock_ns" /> ns and meets setup and hold in all
 nine corners; the smallest period that meets setup everywhere is <Num k="multimem.layout.period_min" digits={2} /> ns.
+This layout predates the audit pass: with the audit logic, timing-driven placement crashes the pinned OpenROAD reproducibly,
+and without it the flow completes cleanly but misses setup by <Num k="multimem.audit_setup_miss_ns" digits={2} /> ns; the table and the figure show the pre-audit netlist.
 
 <DataTable id="mm-signoff" />
 

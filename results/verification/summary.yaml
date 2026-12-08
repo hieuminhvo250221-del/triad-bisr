@@ -1,12 +1,12 @@
 # Hand-maintained record of the last full regression (update after every run of the gates below).
-commit: phase 4 (RTL of layout run p4_ll8)
+commit: phase 10 (audit RTL)
 rtl_config_for_layout: {pbits: 4, r: 2, nbg: 6}
 gates:
   - {id: model_tests, name: "Python golden-model and theory tests", command: "pytest -q model", result: "138 passed", status: ok}
   - {id: datapath, name: "Datapath unit tests (cocotb + Icarus)", command: "bash tb/regress.sh", result: "6 of 6", status: ok}
-  - {id: system, name: "System tests against the golden model, three parameter sets", command: "bash tb/regress.sh", result: "11 of 11 in each of 3 configurations", status: ok}
-  - {id: mutation, name: "Mutation check: injected RTL bugs detected", command: "bash tb/mutation_check.sh", result: "21 of 21", status: ok}
-  - {id: mass, name: "Verilator mass regression against the golden model, six configurations (256x24, 256x32, 4096x32), with coverage", command: "bash tb/mass.sh 100000 20000; MASS_CFGS='8 32 4 2 1 20000' bash tb/mass.sh; MASS_DEFECTS=40 MASS_CFGS='12 32 8 8 1 2000' bash tb/mass.sh", result: "182,000 fault maps, 0 mismatches; line coverage 160 of 164 points, toggle 5,744 of 6,202 (layout configuration, six backgrounds)", status: ok}
+  - {id: system, name: "System tests against the golden model, three parameter sets", command: "bash tb/regress.sh", result: "20 of 20 in each of 3 configurations plus the six-background seeding test", status: ok}
+  - {id: mutation, name: "Mutation check: injected RTL bugs detected", command: "bash tb/mutation_check.sh", result: "30 of 30", status: ok}
+  - {id: mass, name: "Verilator mass regression against the golden model, six configurations (256x24, 256x32, 4096x32), with coverage", command: "bash tb/mass.sh 100000 20000; MASS_CFGS='8 32 4 2 1 20000' bash tb/mass.sh; MASS_DEFECTS=40 MASS_CFGS='12 32 8 8 1 2000' bash tb/mass.sh", result: "182,000 fault maps, 0 mismatches; line coverage 196 of 204 points, toggle 6,802 of 7,356 (layout configuration, six backgrounds)", status: ok}
   - {id: lint, name: "Verilator lint, -Wall", command: "verilator --lint-only -Wall", result: "0 warnings", status: ok}
   - {id: lean, name: "Lean 4: bound, exact allocation, partition theorem and hardness reductions", command: "bash lean/check.sh", result: "19 theorems, no sorry, standard axioms only", status: ok}
   - {id: formal_ecc, name: "Formal: SEC-DED codes (30,24) and (39,32) correct 1, detect 2 errors", command: "bash formal/run.sh", result: "proved by k-induction", status: ok}
@@ -14,15 +14,18 @@ gates:
   - {id: formal_roundtrip, name: "Formal: write then read through steering, ECC and spare word, from any state", command: "bash formal/run.sh roundtrip", result: "proved by k-induction", status: ok}
   - {id: formal_dp, name: "Formal: dynamic programme is optimal and its choices attain the optimum", command: "bash formal/run.sh dp", result: "all inputs; 4 partitions with R = 2 and R = 4, 8 partitions with R = 2", status: ok}
   - {id: formal_steer, name: "Formal: free-form traffic on the steering datapath", command: "bash formal/run.sh steer", result: "bounded proof, depth 11", status: warn}
-  - {id: gls, name: "Post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls.sh p4_ll8 librelane", result: "8 of 8 cases match the model", status: warn}
+  - {id: gls, name: "Post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls.sh p10_c1 librelane", result: "2 of 2 cases match the model and faultsim, including one inter-partition coupling case", status: warn}
   - {id: multi_system, name: "TRIAD-M (three memories, pooled spare words): system tests against the golden model", command: "bash tb/regress_multi.sh 24", result: "10 of 10 directed cases; 24 random chips in each of 3 configurations", status: ok}
   - {id: multi_mass, name: "TRIAD-M: Verilator regression against the golden model, four configurations", command: "bash tb/mass_multi.sh", result: "50,000 chips, 0 mismatches", status: ok}
-  - {id: multi_mutation, name: "TRIAD-M: injected bugs in the new modules detected", command: "bash tb/mutation_multi.sh", result: "13 of 13", status: ok}
-  - {id: life_transparency, name: "TRIAD-L: scrubbing off, same result and cycle count as the original wrapper", command: "MASS_TOP=triad_life_top bash tb/mass.sh (see model/analysis/life_transparency.py)", result: "35,000 fault maps, identical", status: ok}
-  - {id: life_system, name: "TRIAD-L: directed system tests (scrub, classification, promotion, user/scrubber races)", command: "bash tb/regress_life.sh", result: "19 of 19 in each of 2 configurations", status: ok}
+  - {id: multi_mutation, name: "TRIAD-M: injected bugs in the new modules detected", command: "bash tb/mutation_multi.sh", result: "15 of 15", status: ok}
+  - {id: life_transparency, name: "TRIAD-L: scrubbing off, same result and cycle count as the original wrapper", command: "MASS_TOP=triad_life_top bash tb/mass.sh (see model/analysis/life_transparency.py)", result: "35,000 fault maps, identical results and identical cycle counts", status: ok}
+  - {id: life_system, name: "TRIAD-L: directed system tests (scrub, classification, promotion, user/scrubber races)", command: "bash tb/regress_life.sh", result: "20 of 20 in each of 2 configurations", status: ok}
   - {id: life_mass, name: "TRIAD-L: Verilator scoreboard against the scrub model and the user-data invariants", command: "bash tb/mass_life.sh", result: "30,000 chips, 0 mismatches", status: ok}
-  - {id: life_mutation, name: "TRIAD-L: injected bugs in the new modules detected", command: "bash tb/mutation_life.sh", result: "16 of 16", status: ok}
-  - {id: life_gls, name: "TRIAD-L: post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls_life.sh p6_l2", result: "7 of 7 cases", status: warn}
-  - {id: soc_scenarios, name: "TRIAD-SoC: PicoRV32 on the repaired memory, five scenarios and random dies against the models", command: "bash fw/build.sh; bash tb/regress_soc.sh", result: "5 of 5 scenarios, 20 of 20 random dies agree with the model", status: warn}
-  - {id: soc_mutation, name: "TRIAD-SoC: injected bugs in the new files detected", command: "bash tb/mutation_soc.sh", result: "9 of 9", status: ok}
+  - {id: life_mutation, name: "TRIAD-L: injected bugs in the new modules detected", command: "bash tb/mutation_life.sh", result: "18 of 18", status: ok}
+  - {id: life_gls, name: "TRIAD-L: post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls_life.sh p6_l2", result: "7 of 7 cases (netlist of the RTL before the audit)", status: warn}
+  - {id: soc_scenarios, name: "TRIAD-SoC: PicoRV32 on the repaired memory, seven scenarios and random dies against the models", command: "bash fw/build.sh; bash tb/regress_soc.sh", result: "7 of 7 scenarios, 20 of 20 random dies agree with the model", status: warn}
+  - {id: soc_mutation, name: "TRIAD-SoC: injected bugs in the new files detected", command: "bash tb/mutation_soc.sh", result: "11 of 11", status: ok}
+  - {id: formal_audit, name: "Formal: ECC-word audit store - no duplicates, count monotonic, bounded, over == count > K", command: "bash formal/run.sh audit", result: "proved by induction on a 4-entry store", status: ok}
+  - {id: fault_models, name: "Fault models beyond stuck-at against the functional reference (13 classes x K in {0,8} x 300 dies)", command: "bash tb/mass_fm.sh", result: "7,800 dies, 0 mismatches, 0 over budget", status: ok}
+  - {id: mutation_mass, name: "Mutation check with random stuck-at maps only (MASS=1200)", command: "MASS=1200 bash tb/mutation_check.sh", result: "22 of 30; 8 out of reach of stuck-at-only maps by design", status: warn}
 system_configs: ["PBITS=4 R=2", "PBITS=2 R=1", "PBITS=3 R=4"]

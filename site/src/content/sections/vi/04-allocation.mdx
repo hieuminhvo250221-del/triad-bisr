@@ -13,7 +13,10 @@ từ dự phòng được chia.
 
 Sau đó một phép quy hoạch động nhỏ chia từ dự phòng cho các phân vùng sao cho tổng số từ phụ thuộc ECC là
 nhỏ nhất. Bộ nhớ sửa được nếu tổng này không vượt ngân sách K. Lượt thứ hai nạp bảng lái cột và từ dự
-phòng; lượt thứ ba chạy March C- trên toàn bộ nhớ qua đường dữ liệu đã sửa.
+phòng và gieo kho kiểm toán bằng các từ để lại
+cho ECC; lượt kiểm toán sau đó chạy một lượt March thô trên toàn bộ nhớ và đếm mọi từ nhờ ECC, rồi lượt thứ ba
+chạy March C- trên toàn bộ nhớ qua đường dữ liệu đã sửa, cộng mọi lần đọc được sửa vào bộ đếm. Đạt chỉ khi bộ
+đếm không vượt K.
 
 <RepairStepper />
 

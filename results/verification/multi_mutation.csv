@@ -1,0 +1,16 @@
+mutant,verdict
+"    memory select ignores the lowest tag bit",detected
+"    steer_we not gated by the memory",detected
+"    pool compares only the local address bits",detected
+"    pool write goes to the wrong entry",detected
+"    pool lookup wired to the wrong port",detected
+"    sel0 and sel1 segments swapped in the chain",detected
+"    read-back mux fixed to memory 0",detected
+"    rvalid not gated by busy",detected
+"    pool not cleared by cfg_clear",detected
+"    mdp ignores pool_hit",detected
+"    mdp steering write swaps the two selects",detected
+"    pool write address drops the memory tag",detected
+"    pool allocates its entries in reverse order",detected
+"    audit: rmeta read back from memory 0 only",detected
+"    audit: stat_ecc_words ignores the store",detected

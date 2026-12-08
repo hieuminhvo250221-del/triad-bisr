@@ -29,9 +29,36 @@ và nạp lại sau reset, nhờ đó không phải chạy lại phép kiểm tr
 
 ## Bộ điều khiển như một máy trạng thái
 
-Mười sáu trạng thái của `bisr_ctrl`, đọc từ RTL khi dựng trang (bản dựng thất bại nếu hình và RTL không khớp).
+Hai mươi trạng thái của `bisr_ctrl` trong bốn làn, đọc từ RTL khi dựng trang (bản dựng thất bại nếu hình và RTL không khớp).
 
 <FsmDiagram />
+
+## Lượt kiểm toán ngân sách
+
+Các phân vùng được phân tích từng cái một, nên lỗi coupling giữa hai phân vùng không nằm trong bitmap nào. Giữa
+lượt 2 và lượt 3 bộ điều khiển chạy March C- một lần nữa trên bộ nhớ thô, trên mọi từ và với một nền dữ liệu, và
+phân loại mỗi lần đọc lỗi qua mục lái cột và bit trúng từ dự phòng mà datapath đã chốt cùng lần đọc đó: trúng từ
+dự phòng thì bỏ qua; từ còn đúng một bit lỗi thì đưa vào kho `ecc_audit`; từ hai bit trở lên thì loại die. Kho chứa
+tối đa 31 địa chỉ phân biệt, đúng tầm của K; được gieo trong lượt 2 bằng các từ mà phân bổ để lại cho ECC, và lượt
+3 thêm mọi từ mà bộ giải mã đã sửa. Đạt chỉ khi kho chứa không quá K từ. Kiểm toán không chạy lại phân bổ: từ nó
+tìm thấy được chấp nhận trong ngân sách, hoặc die bị loại.
+
+## Dạng sóng của một die mô phỏng
+
+Một die, vẽ từ dump mô phỏng bởi `tools/demo/waves.py`: 11 ô nhớ stuck-at trong 5 từ, K = 1. Clock mô phỏng 40 ns;
+layout chạy ở 20 ns. Toàn bộ tự test mất <Num k="bist_time.demo_cycles" /> chu kỳ.
+
+<Figure src="/assets/demo/waves/w1_overview.png" alt="Toàn cảnh tự test: trạng thái bisr_ctrl theo tên trên trục thời gian" caption="Toàn bộ một lần chạy. Lượt 1 đi qua các phân vùng, lượt 2 phân bổ, kiểm toán và lượt 3 theo sau; done lên một lần ở cuối." />
+
+<Figure src="/assets/demo/waves/w2_pass1_part.png" alt="Lượt 1 phân tích một phân vùng" caption="Lượt 1 trong một phân vùng: march báo các ô lỗi (f_valid), bộ duyệt và quy hoạch động cập nhật." />
+
+<Figure src="/assets/demo/waves/w3_pass2.png" alt="Lượt 2 ghi cấu hình sửa chữa" caption="Lượt 2: bảng lái cột được ghi (steer_we) và từ dự phòng thứ nhất được lập trình cho từ 120 lúc 3 390,34 us; seed_we phát một lần lúc 3 940,58 us và bộ đếm kho kiểm toán đi 0 -> 1: phân bổ để lại một từ một-lỗi cho ECC." />
+
+<Figure src="/assets/demo/waves/w4_audit_p3.png" alt="Lượt kiểm toán và lượt 3" caption="Kiểm toán (4 353,46 đến 4 609,58 us) chạy march trên bộ nhớ thô một lần và không thấy gì mới ở die này; từ dự phòng thứ hai (từ 10) được ghi lúc 4 351,74 us ngay trước đó. Lượt 3 đọc qua datapath đã sửa: 15 lần đọc được sửa (ce_valid), tất cả ở từ 52; bộ đếm kho vẫn là 1, trong ngân sách K = 1." />
+
+<Figure src="/assets/demo/waves/w5_user.png" alt="Truy cập người dùng sau khi sửa" caption="Sau test: một lần đọc của người dùng ở từ 52 trả về dữ liệu đúng." />
+
+<Figure src="/assets/demo/waves/w5b_user_ecc.png" alt="Đọc từ 52 với rd_ce" caption="Cùng lần đọc đó phóng to: rd_ce đánh dấu bộ giải mã đã sửa bit - đúng kiểu đọc mà lượt 3 tính vào ngân sách." />
 
 ## Thời gian của một truy cập người dùng
 

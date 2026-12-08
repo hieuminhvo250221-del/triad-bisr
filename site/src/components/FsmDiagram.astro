@@ -5,10 +5,10 @@ import { getLang } from "../i18n";
 const lang = getLang();
 const fsm = data.fsm;
 const T = {
-  title: { en: "bisr_ctrl: the 16 states in three lanes", vi: "bisr_ctrl: 16 trạng thái trong ba làn" },
-  desc: { en: "Analyse (IDLE to DECIDE), allocate (P2_GO to P2_SCAN_S) and verify (P3_GO, P3_MARCH). Arrows between neighbouring states carry the condition from the RTL; the other transitions are listed under the figure.",
-    vi: "Phân tích (IDLE tới DECIDE), phân bổ (P2_GO tới P2_SCAN_S) và kiểm tra (P3_GO, P3_MARCH). Mũi tên giữa các trạng thái liền kề mang điều kiện lấy từ RTL; các chuyển trạng thái khác được liệt kê dưới hình." },
-  lanes: { analyse: { en: "Analyse (pass 1)", vi: "Phân tích (lượt 1)" }, allocate: { en: "Allocate (pass 2)", vi: "Phân bổ (lượt 2)" }, verify: { en: "Verify (pass 3)", vi: "Kiểm tra (lượt 3)" } },
+  title: { en: "bisr_ctrl: the 20 states in four lanes", vi: "bisr_ctrl: 20 trạng thái trong bốn làn" },
+  desc: { en: "Analyse (IDLE to DECIDE), allocate (P2_GO to P2_SCAN_S), audit (AUD_GO to AUD_END) and verify (P3_GO to P3_END). Arrows between neighbouring states carry the condition from the RTL; the other transitions are listed under the figure.",
+    vi: "Phân tích (IDLE tới DECIDE), phân bổ (P2_GO tới P2_SCAN_S), kiểm toán (AUD_GO tới AUD_END) và kiểm tra (P3_GO tới P3_END). Mũi tên giữa các trạng thái liền kề mang điều kiện lấy từ RTL; các chuyển trạng thái khác được liệt kê dưới hình." },
+  lanes: { analyse: { en: "Analyse (pass 1)", vi: "Phân tích (lượt 1)" }, allocate: { en: "Allocate (pass 2)", vi: "Phân bổ (lượt 2)" }, audit: { en: "Audit", vi: "Kiểm toán" }, verify: { en: "Verify (pass 3)", vi: "Kiểm tra (lượt 3)" } },
   other: { en: "Other transitions", vi: "Các chuyển trạng thái khác" },
   fail: { en: "fail code 1: not repairable", vi: "mã lỗi 1: không sửa được" },
 };
@@ -16,7 +16,7 @@ const lanes = Object.entries(fsm.lanes) as [string, string[]][];
 const BW = 104, BH = 38, GAP = 42, X0 = 150, Y0 = 34, LH = 100;
 const pos: Record<string, { x: number; y: number }> = {};
 lanes.forEach(([, names], li) => names.forEach((n, i) => { pos[n] = { x: X0 + i * (BW + GAP), y: Y0 + li * LH }; }));
-const W = X0 + 7 * (BW + GAP) + 10, H = Y0 + 3 * LH;
+const W = X0 + 7 * (BW + GAP) + 10, H = Y0 + lanes.length * LH;
 const laneOf = (n: string) => lanes.findIndex(([, ns]) => ns.includes(n));
 const adj = fsm.edges.filter((e) => laneOf(e.from) === laneOf(e.to) && pos[e.to]!.x - pos[e.from]!.x === BW + GAP);
 const rest = fsm.edges.filter((e) => !adj.includes(e));
@@ -45,6 +45,6 @@ const cond = (c: string) => (c === "" ? "" : c);
 <h4>{T.other[lang]}</h4>
 <ul class="fsm-other">
   {rest.map((e) => (
-    <li><code translate="no">{e.from}</code> → <code translate="no">{e.to}</code>{e.cond ? <> : <code translate="no">{e.cond}</code></> : null}{e.to === "IDLE" && e.from !== "P3_MARCH" ? <> ({T.fail[lang]})</> : null}</li>
+    <li><code translate="no">{e.from}</code> → <code translate="no">{e.to}</code>{e.cond ? <> : <code translate="no">{e.cond}</code></> : null}{e.outcome ? <> ({e.outcome})</> : null}</li>
   ))}
 </ul>

@@ -3,15 +3,21 @@
 # Run inside WSL from the mirror:  bash tb/mutation_check.sh
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-RTL="../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_mem.v ../rtl/triad_bisr_top.v"
+RTL="../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/ecc_audit.v ../rtl/triad_mem.v ../rtl/triad_bisr_top.v"
 keep=build/tmp/rtl_orig; rm -rf "$keep"; mkdir -p build/tmp; cp -r rtl "$keep"
 missed=0
 # MASS=<maps>: use the Verilator mass regression (random maps only) instead of the cocotb tests, to
 # see which mutants random maps alone catch.
 run_test() {
   if [ -n "${MASS:-}" ]; then
+    # clean 256x24 maps need < 300 k cycles; the 2M guard only cuts hanging mutants short (still a mismatch)
+    export MASS_MAX_CYCLES=2000000 MASS_STOP_ON_MISMATCH=1
     MASS_CFGS="4 2 1 $MASS" MASS_DIR=build/mass_mut MASS_OUT=build/mass_mut/out bash tb/mass.sh >/dev/null 2>&1
     rc=$?; [ "$rc" -eq 2 ] && echo "BUILD FAILED"; return "$rc"
+  fi
+  if [ "$1" = audit_seed_needed ]; then   # needs six March backgrounds
+    TB_NBG=6 TESTCASE="$1" EXTRA_COMPILE_ARGS="-Ptop_tb.NBG=6" bash tb/run.sh top_tb test_top $RTL top_tb.v >/dev/null 2>&1
+    return
   fi
   TESTCASE="$1" bash tb/run.sh top_tb test_top $RTL top_tb.v >/dev/null 2>&1
 }
@@ -19,7 +25,7 @@ mutate() {  # <name> <file> <sed expression> [testcase]
   if [ -n "${ONLY:-}" ] && [[ "$1" != *"$ONLY"* ]]; then return; fi
   cp "$keep"/*.v rtl/
   sed -i "$3" "rtl/$2"
-  if cmp -s "rtl/$2" "$keep/$2"; then echo "NOT APPLIED  $1"; missed=$((missed + 1)); return; fi
+  if cmp -s "rtl/$2" "$keep/$2"; then echo "ERROR: sed target not found, mutant NOT APPLIED:  $1" | tee /dev/stderr; missed=$((missed + 1)); return; fi
   if run_test "${4:-directed_cases}"; then
     echo "MISSED       $1"; missed=$((missed + 1))
   else
@@ -41,12 +47,22 @@ mutate "march address register one request late"   mbist_march.v    's/cur_q <= 
 mutate "spare words only for conflict words"       bisr_ctrl.v      's/\& scan_ph \& c_single \& (need != 7'"'"'d0));/;/'
 mutate "March expects the wrong value in element 4" mbist_march.v   's/wire e_rval  = (elem == 3'"'"'d2) | (elem == 3'"'"'d4);/wire e_rval  = (elem == 3'"'"'d2);/'
 mutate "bitmap overwrites instead of accumulating" alloc_enum.v     's/<= bm\[PW\*f_idx +: PW\] | f_diff;/<= f_diff;/'
-mutate "verification result ignored"               bisr_ctrl.v      's/pass <= ~m_fail;/pass <= 1'"'"'b1;/' verify_failure
+mutate "verification result ignored"               bisr_ctrl.v      's/pass <= ~m_fail & ~aud_over;/pass <= 1'"'"'b1;/' verify_failure
 mutate "signature chain shifts the wrong way"      triad_datapath.v 's/{sig_val\[L-2:0\], sig_in}/{sig_in, sig_val[L-2:0]}/' signature_roundtrip
 mutate "cfg_clear does not clear sw_valid"         triad_datapath.v 's/; sw_valid <= {R{1'"'"'b0}};/; sw_valid <= sw_valid;/' restart_without_reset
 mutate "fault report drops stuck-at-0 cells"       mbist_march.v    's/f_diff <= rraw ^ pat_r;/f_diff <= (rraw ^ pat_r) \& ~pat_r;/' opposite_polarity_in_one_word
 mutate "decoder never flags a double error"        ecc30_24.v       's/assign ue = (|s) \& ~ce;/assign ue = 1'"'"'b0;/' soft_errors_after_repair
 mutate "budget comparison accepts one word more"   bisr_ctrl.v      's/else if (best_total > {1'"'"'b0, cfg_k}) begin/else if (best_total > {1'"'"'b0, cfg_k} + 6'"'"'d1) begin/' budget_boundary
+# ECC-budget audit (docs/05_architecture.md section 8); the tests are the audit_* tests of tb/test_top.py
+mutate "audit result ignored (AUD_END goes to P3_GO)" bisr_ctrl.v   's/if (aud_multi) begin/if (1'"'"'b0) begin/; s/end else if (aud_over) begin/end else if (1'"'"'b0) begin/' audit_rejects_at_aud_end
+mutate "audit: over uses >= instead of >"          ecc_audit.v      's/assign over = (count > {1'"'"'b0, cfg_k});/assign over = (count >= {1'"'"'b0, cfg_k});/' audit_fault_free
+mutate "audit: store does not de-duplicate"        ecc_audit.v      's/if (i < count \&\& mem\[i\] == ins_a) present = 1'"'"'b1;/;/' audit_cross_partition_coupling
+mutate "audit: spare-word hit ignored"             ecc_audit.v      's/(a_valid \& ~a_hit \& c_single)/(a_valid \& c_single)/; s/if (a_valid \& ~a_hit \& c_multi)/if (a_valid \& c_multi)/' audit_victim_has_spare_word
+mutate "audit: planned ECC words not seeded"       bisr_ctrl.v      's/assign seed_we    = (state == P2_SCAN_S) \& scan_ph \& c_single \& (need == 7'"'"'d0);/assign seed_we    = 1'"'"'b0;/' audit_seed_needed
+mutate "audit marches one partition only"          bisr_ctrl.v      's/(state != P3_MARCH) \& ~aud_active;/(state != P3_MARCH);/' audit_rejects_at_aud_end
+mutate "audit: corrected reads of pass 3 not recorded" mbist_march.v 's/if (rd_ce) begin ce_valid <= 1'"'"'b1; f_addr <= cur; end/;/' audit_pass3_records
+mutate "audit: steering entries swapped in rmeta"  triad_bisr_top.v 's/\.rmeta({rhit, rs1, rs0})/.rmeta({rhit, rs0, rs1})/' directed_cases
+mutate "pass-3 verdict ignores the ECC-word count" bisr_ctrl.v     's/pass <= ~m_fail \& ~aud_over;/pass <= ~m_fail;/; s/fail_code <= m_fail ? 2'"'"'d2 : aud_over ? 2'"'"'d3 : 2'"'"'d0;/fail_code <= m_fail ? 2'"'"'d2 : 2'"'"'d0;/' audit_pass3_records
 cp "$keep"/*.v rtl/; rm -rf "$keep"
 echo "mutants not detected: $missed"
 exit "$missed"

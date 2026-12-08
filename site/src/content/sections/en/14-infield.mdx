@@ -39,7 +39,9 @@ A pass over a clean 256-word memory takes <Num k="infield.pass_cycles" /> cycles
 
 A first run, in which the choice between user and scrubber on the write port depended on an address comparison,
 missed setup at the slowest corner. The second run selects by the request signal alone and meets setup and hold
-in all nine corners.
+in all nine corners. This layout predates the audit pass: with the audit logic the same die no longer legalises after
+antenna-diode insertion, and on a die 60 µm taller the flow completes with clean routing, LVS and antenna checks but
+misses setup by <Num k="infield.audit_setup_miss_ns" digits={2} /> ns at the slowest corner and hold by <Num k="infield.audit_hold_miss_ns" digits={2} /> ns at the fastest; the numbers shown are of the pre-audit netlist.
 
 <DataTable id="life-signoff" />
 

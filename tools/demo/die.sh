@@ -9,7 +9,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 source tools/env.sh
 faults="${1:?usage: die.sh \"word:bit,...\" K [--waves]}"; k="${2:-0}"; waves=""
 [ "${3:-}" = "--waves" ] && { waves=1; export WAVES=1; }
-RTL="../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/triad_mem.v ../rtl/triad_bisr_top.v"
+RTL="../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/ecc_audit.v ../rtl/triad_mem.v ../rtl/triad_bisr_top.v"
 out="$PWD/build/sim/demo"; rm -rf "$out"; mkdir -p "$out"
 python tools/demo/gen_fsm_filter.py rtl/bisr_ctrl.v "$PWD/tools/demo/bisr_state.filter" > /dev/null
 start=$(date +%s.%N)

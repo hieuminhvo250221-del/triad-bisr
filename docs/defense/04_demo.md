@@ -28,14 +28,14 @@ mục đó, mở file kết quả trong `results/`.
 
 ## Thứ mở sẵn để chỉ vào
 
-- **Layout:** `klayout` với GDS ở `flow/librelane/triad_bisr_top/runs/p4_ll8/final/gds/triad_bisr_top.gds` (một bộ
+- **Layout:** `klayout` với GDS ở `flow/librelane/triad_bisr_top/runs/p10_c1/final/gds/triad_bisr_top.gds` (một bộ
   nhớ), `.../triad_multi_top/runs/p5_m3/final/gds/` (ba bộ nhớ), `.../triad_life_top/runs/p6_l2/final/gds/` (có scrub).
   GDS không nằm trong kho git; chỉ có trong bản sao WSL. Ảnh tĩnh: `results/asic/<lần chạy>/layout.png`.
 - **Trang web:** <https://hieuminhvo250221-del.github.io/triad-bisr/> (tiếng Anh) và `/vi/` (tiếng Việt); bản cục bộ:
   `cd site && npm run dev`. Trang trên mạng chỉ cập nhật sau khi push.
 - **Nhật ký UART của SoC:** `results/soc/s4_infield.log` (lỗi mềm, chuyển từ dự phòng, từ để lại cho ECC) và
   `results/soc/s5_uncorrectable.log`.
-- **Bảng sign-off:** `results/asic/p4_ll8/` (`timing_corners.csv`, `sta_checks_summary.csv`, `drc_blackbox.rpt`).
+- **Bảng sign-off:** `results/asic/p10_c1/` (`timing_corners.csv`, `sta_checks_summary.csv`, `drc_blackbox.rpt`).
 - **Bảng so chính sách vòng đời:** `results/lifecycle/lifecycle_summary.md`.
 
 ## Nếu demo hỏng
@@ -51,10 +51,10 @@ Chạy trong WSL từ `~/work/triad_bisr` sau `source tools/env.sh`. Thời gian
 | Demo | Lệnh | Thời gian | Hội đồng thấy gì | Chứng minh điều gì |
 |---|---|---|---|---|
 | Die do giám khảo chọn | `bash tools/demo/die.sh "37:5,90:17,91:3,200:22" 0` (cú pháp `từ:bit[:0\|1]`, rồi K) | khoảng 50 giây | bản đồ lỗi → quyết định của mô hình → kết quả đọc từ RTL → bảng MATCH/DIFF từng dòng → quét ghi/đọc mọi từ → `RESULT: MATCH` | chính bài toán phân bổ, trên cấu hình của layout (256 × 24). Một die, lỗi stuck-at |
-| Như trên, có sóng | thêm `--waves` | khoảng 55 giây + mở GTKWave | các nhóm tín hiệu đặt sẵn: trạng thái `bisr_ctrl`, địa chỉ March, báo lỗi, phương án tốt nhất, `steer_we`/`spare_we` | phần cứng đi qua ba lượt như sơ đồ trạng thái trên web |
+| Như trên, có sóng | thêm `--waves` | khoảng 55 giây + mở GTKWave | các nhóm tín hiệu đặt sẵn: trạng thái `bisr_ctrl` (20 trạng thái), địa chỉ March, báo lỗi, phương án tốt nhất, `steer_we`/`spare_we`, nhóm kiểm toán | phần cứng đi qua ba lượt và lượt kiểm toán như sơ đồ trạng thái trên web; sáu hình dạng sóng của một die ở `results/demo/waves/` |
 | Die cần cả ba tài nguyên | `bash tools/demo/die.sh "10:1,10:2,10:3,10:4,120:5,120:6,120:7,120:8,50:1,51:2,52:3" 1` | khoảng 45 giây | 2 từ dự phòng (10, 120), lái cột, 1 từ nhờ ECC (52) | ba tài nguyên được chọn cùng lúc |
 | SoC | `bash tools/demo/soc.sh s3_rejected` (hoặc `s2_repaired`, `s4_infield`, …) | khoảng 2 phút | dòng UART hiện dần khi mô phỏng chạy | tích hợp với CPU thật; **không** phải bằng chứng cho thuật toán (bộ nhớ hành vi, cấu hình 256 × 32) |
-| Layout | `bash tools/demo/layout.sh p4_ll8 klayout` hoặc `... openroad` (`p5_m3`, `p6_l2` cho hai layout kia) | vài giây để mở | KLayout với các khung nhìn đặt tên; OpenROAD tô màu cell theo module | thiết kế đã qua place-and-route; chỉ thẳng vào chỗ chưa đạt |
+| Layout | `bash tools/demo/layout.sh p10_c1 klayout` hoặc `... openroad` (`p5_m3`, `p6_l2` cho hai layout kia — cả hai của RTL trước kiểm toán) | vài giây để mở | KLayout với các khung nhìn đặt tên; OpenROAD tô màu cell theo module | thiết kế đã qua place-and-route; chỉ thẳng vào chỗ chưa đạt |
 
 **Chưa được kiểm bằng mắt** (tôi không chụp được cửa sổ đồ hoạ từ phiên làm việc này): cả ba cửa sổ GTKWave, KLayout và
 OpenROAD mới được xác nhận là tiến trình còn sống sau khi mở. Trước buổi bảo vệ bạn phải tự mở từng cái và kiểm: tên trạng

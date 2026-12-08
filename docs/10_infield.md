@@ -120,9 +120,9 @@ của từ dự phòng giữa lần ghi lại và lần đọc lại (t14), và 
 
 ### 7.2 Chi phí
 
-- Diện tích cell sau tổng hợp (256×24, 16 phân vùng, 2 từ dự phòng): 117 389 µm² so với 104 645 µm² của wrapper
-  gốc, tức thêm 12 744 µm² (+12,2 %): `scrub_ctrl` 3 960 µm² (91 flip-flop), datapath thêm 6 714 µm² (bộ giải mã
-  thứ hai, đường đọc cổng 1, bộ mã hoá cho bước chuyển), phần còn lại là mux ở top. Nguồn: `results/ppa/synth_life.csv`.
+- Diện tích cell sau tổng hợp (256×24, 16 phân vùng, 2 từ dự phòng): 132 341 µm² so với 119 588 µm² của wrapper
+  gốc (đã có kiểm toán), tức thêm 12 753 µm² (+10,7 %): `scrub_ctrl` 3 990 µm² (91 flip-flop), datapath thêm phần
+  lớn còn lại (bộ giải mã thứ hai, đường đọc cổng 1, bộ mã hoá cho bước chuyển) và mux ở top. Nguồn: `results/ppa/synth_life.csv`.
 - Một lượt scrub trên bộ nhớ sạch 256 từ: 1 281 chu kỳ (5 chu kỳ mỗi từ).
 
 ### 7.3 Layout (LibreLane, thiết lập, clock 20 ns và die của `p4_ll8`)

@@ -14,7 +14,7 @@
       stat_spare_words       0                            0                            MATCH
       steering table         [(2, 1, 5), (5, 0, 3), (5, 1, 17), (12, 1, 22)] [(2, 1, 5), (5, 0, 3), (5, 1, 17), (12, 1, 22)] MATCH
       spare word addresses   []                           []                           MATCH
-(d) write/read sweep of all 256 words: 0 wrong value(s), 0 uncorrectable, 0 read(s) corrected by the ECC
-(e) BIST took 147236 clock cycles
+(d) write/read sweep of all 256 words, data and complement: 0 wrong value(s), 0 uncorrectable, 0 word(s) corrected by the ECC []
+(e) BIST took 153640 clock cycles
 RESULT: MATCH
-wall time: 45.9 s
+wall time: 38.7 s

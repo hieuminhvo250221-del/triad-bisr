@@ -315,6 +315,7 @@ async def s3_rejected(dut):
     errs = []
     lines = run.lines
     expect(field(lines, "BIST pass", "pass") == "0", "BIST pass=0", errs)
+    expect(field(lines, "BIST pass", "code") == "1", "fail code 1 reported over the CSR/UART", errs)
     expect(any(ln.startswith("BIST FAIL") for ln in lines), "BIST FAIL line", errs)
     expect(lines[-1] == "HALT", "HALT", errs)
     expect(not any(ln.startswith(("LOAD", "RUN")) for ln in lines), "no LOAD/RUN line", errs)
@@ -392,6 +393,76 @@ async def s5_uncorrectable(dut):
     expect(run.gpio and run.gpio[-1][0] == 0xEE, "GPIO 0xEE", errs)
     expect("DONE" not in lines and lines[-1] == "HALT", "no DONE, HALT", errs)
     finish("s5_uncorrectable", 8, {}, run, errs)
+
+
+@cocotb.test()
+async def s6_coupling(dut):
+    """An inversion coupling fault between two partitions (aggressor word 248, victim word 3) at K = 8: no single-partition pass
+    sees it, the ECC-budget audit counts the victim, so the BIST line must report ecc=1 (expectation: triad.faultsim.run_bist)."""
+    from types import SimpleNamespace
+
+    from triad.faultsim import Coupling, Faults, Memory, run_bist
+
+    clear_faults(dut)
+    c = core(dut)
+    for a in range(WORDS):
+        c.mem[a].value = 0
+        c.tf_up[a].value = 0
+        c.tf_down[a].value = 0
+    for k in range(8):
+        c.cp_valid[k].value = 0
+    f = Faults()
+    f.coupling.append(Coupling("in", 248, 5, 1, 3, 7, 0))
+    c.cp_valid[0].value, c.cp_kind[0].value = 1, 0
+    c.cp_aw[0].value, c.cp_ab[0].value, c.cp_dir[0].value = 248, 5, 1
+    c.cp_vw[0].value, c.cp_vb[0].value, c.cp_val[0].value = 3, 7, 0
+    c.fm_enable.value = 1
+    ref, _ = run_bist(Memory(WORDS, PW, f), CFG, DW, 8, 6)
+    assert ref.passed and ref.ecc_words == 1 and ref.planned == 0, ref
+    res = SimpleNamespace(ecc_words=ref.ecc_words, spare_words=frozenset(ref.spare_order), steer=tuple(tuple(p) for p in ref.steer))
+    try:
+        run = await boot(dut, 8)
+        errs = []
+        common_pass_checks(run, res, errs, 8)
+        expect(run.lines[-1] == "DONE", "DONE", errs)
+        finish("s6_coupling", 8, {}, run, errs)
+    finally:
+        c.fm_enable.value = 0
+        for k in range(8):
+            c.cp_valid[k].value = 0
+        await FallingEdge(dut.clk)
+
+
+@cocotb.test()
+async def s7_late_ecc(dut):
+    """A stuck-at cell injected as pass 3 starts: neither the pass-2 plan nor the audit saw it, so only the corrected
+    reads of pass 3 (l_valid) count it; the BIST line must report ecc=1 on an otherwise clean die at K = 8."""
+    from types import SimpleNamespace
+
+    clear_faults(dut)
+    armed = []
+
+    async def watch():
+        while True:
+            await RisingEdge(dut.clk)
+            if int(dut.dut.u_triad.u_ctrl.state.value) in (14, 15) and not armed:   # P3_GO / P3_MARCH
+                armed.append(1)
+                stuck_active(dut, 200, 5)
+                return
+
+    w = cocotb.start_soon(watch())
+    try:
+        run = await boot(dut, 8)
+    finally:
+        w.kill()
+        clear_faults(dut)
+    errs = []
+    expect(bool(armed), "fault was never injected", errs)
+    plan = allocate({}, CFG, 8)
+    res = SimpleNamespace(ecc_words=1, spare_words=plan.spare_words, steer=plan.steer)
+    common_pass_checks(run, res, errs, 8)
+    expect(run.lines[-1] == "DONE", "DONE", errs)
+    finish("s7_late_ecc", 8, {200: 1 << 5}, run, errs)
 
 
 @cocotb.test()

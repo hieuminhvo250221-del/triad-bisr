@@ -1,0 +1,31 @@
+mutant,detected_by
+"read path takes the wrong spare column",directed_cases
+"S3 records the un-delayed S2a option",directed_cases
+"count tree drops the root cross term",directed_cases
+"spare-word compare uses the wrong stage",directed_cases
+"write path does not drive spare column 1",directed_cases
+"spare word is not written",directed_cases
+"enumeration ignores a faulty spare column",directed_cases
+"enumeration never tries spare column 1",directed_cases
+"dynamic programme ignores the window cost",directed_cases
+"budget comparison off by one",directed_cases
+"spare_we asserted in both scan phases",directed_cases
+"march address register one request late",directed_cases
+"spare words only for conflict words",directed_cases
+"March expects the wrong value in element 4",directed_cases
+"bitmap overwrites instead of accumulating",directed_cases
+"verification result ignored",verify_failure
+"signature chain shifts the wrong way",signature_roundtrip
+"cfg_clear does not clear sw_valid",restart_without_reset
+"fault report drops stuck-at-0 cells",opposite_polarity_in_one_word
+"decoder never flags a double error",soft_errors_after_repair
+"budget comparison accepts one word more",budget_boundary
+"audit result ignored (AUD_END goes to P3_GO)",audit_rejects_at_aud_end
+"audit: over uses >= instead of >",audit_fault_free
+"audit: store does not de-duplicate",audit_cross_partition_coupling
+"audit: spare-word hit ignored",audit_victim_has_spare_word
+"audit: planned ECC words not seeded",audit_seed_needed
+"audit marches one partition only",audit_rejects_at_aud_end
+"audit: corrected reads of pass 3 not recorded",audit_pass3_records
+"audit: steering entries swapped in rmeta",directed_cases
+"pass-3 verdict ignores the ECC-word count",audit_pass3_records

@@ -4,6 +4,7 @@
 // count, steering table and spare-word addresses, then write and read back every word through the
 // user port (no data error, no uncorrectable flag, ECC corrections only on the expected words).
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <fstream>
 #include <set>
@@ -73,6 +74,11 @@ int main(int argc, char** argv) {
     top->req_addr = 0; top->req_wdata = 0; top->sig_shift = 0; top->sig_in = 0;
     top->eval();
 
+    long maxcyc = 20000000;           // per-map guard; MASS_MAX_CYCLES overrides (mutation runs of hanging mutants)
+    bool stopmm = false;              // MASS_STOP_ON_MISMATCH=1: exit the shard after the first mismatch or timeout
+    if (const char* e = std::getenv("MASS_MAX_CYCLES")) maxcyc = std::atol(e);
+    if (const char* e = std::getenv("MASS_STOP_ON_MISMATCH")) stopmm = std::atol(e) != 0;
+
     std::string line;
     long maps = 0, mismatches = 0;
     while (std::getline(in, line)) {
@@ -114,12 +120,12 @@ int main(int argc, char** argv) {
             tick();
             if (top->bist_done && !was) break;
             was = top->bist_done;
-            if (++guard > 20000000) break;
+            if (++guard > maxcyc) break;
         }
         tick();
 
         std::string why;
-        if (guard > 20000000) why = "timeout";
+        if (guard > maxcyc) why = "timeout";
         else if (!rep) {
             if (top->bist_pass != 0 || top->stat_fail_code != 1) why = "expected not repairable";
         } else {
@@ -168,6 +174,7 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "MISMATCH map %ld (%s): pass=%d code=%d ecc=%d spares=%d | %s\n", maps,
                              why.c_str(), (int)top->bist_pass, (int)top->stat_fail_code,
                              (int)top->stat_ecc_words, (int)top->stat_spare_words, line.c_str());
+            if (stopmm) break;
         }
     }
     top->final();
