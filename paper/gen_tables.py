@@ -455,13 +455,12 @@ def multilayout(nums: dict[str, str]) -> None:
     nums["ml.gls"] = g.group(1)
 
     runs = read(RES / "asic" / "librelane_multi_run_table.csv")
-    if len(runs) < 3 or runs[2]["run_tag"] != tag:
-        sys.exit("gen_tables: the paper describes three runs of which the third is CURRENT_MULTI")
+    if len(runs) < 3 or runs[2]["run_tag"] != "p5_m3":
+        sys.exit("gen_tables: the paper describes three pre-audit runs of which the third closed at 21 ns")
     first, second = runs[0], runs[1]
-    p10m = [r for r in runs if r["run_tag"].startswith("p10_")]
-    if not p10m or any(r["flow_status"] == "completed" and r["setup_wns_max_ss_ns"] and float(r["setup_wns_max_ss_ns"]) >= 0
-                       and float(r["hold_wns"]) >= 0 for r in p10m):
-        sys.exit("gen_tables: the paper says no phase-10 multi-memory layout meets timing")
+    cur = [r for r in runs if r["run_tag"] == tag]
+    if not cur or cur[0]["flow_status"] != "completed" or float(cur[0]["setup_wns_max_ss_ns"]) < 0             or float(cur[0]["hold_wns"]) < 0:
+        sys.exit("gen_tables: CURRENT_MULTI is not a completed run that meets timing")
     if not (first["clock_period_ns"] == second["clock_period_ns"] == "20" and float(first["setup_wns_max_ss_ns"]) < 0
             and float(second["setup_wns_max_ss_ns"]) < 0 and float(first["hold_wns"]) < 0 <= float(second["hold_wns"])
             and all(float(r[k]) >= 0 for r in (first, second) for k in ("setup_wns_nom_ss_ns", "setup_wns_min_ss_ns"))):
@@ -564,6 +563,8 @@ def infield(nums: dict[str, str]) -> None:
     if bad:
         sys.exit(f"gen_tables: layout {tag} does not satisfy what the paper says: {', '.join(bad)}")
     nums["lf.ly.ws"], nums["lf.ly.wh"] = rd(ws, 2), rd(wh, 2)
+    cfg_l = json.loads((adir / "config.json").read_text())
+    nums["lf.ly.clk"] = rd(float(cfg_l["CLOCK_PERIOD"]), 0)
     p1m = read(adir / "macro_paths_port1.csv")
     nums["lf.ly.p1.rs"] = rd(min(float(r["read_setup_ns"]) for r in p1m), 2)
     summ = {r["check"]: r for r in read(adir / "sta_checks_summary.csv")}

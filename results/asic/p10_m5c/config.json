@@ -1,0 +1,123 @@
+{
+    "DESIGN_NAME": "triad_multi_top",
+    "VERILOG_FILES": [
+        "dir::../../../rtl/ecc30_24.v",
+        "dir::../../../rtl/ecc39_32.v",
+        "dir::../../../rtl/triad_mdp.v",
+        "dir::../../../rtl/spare_pool.v",
+        "dir::../../../rtl/mbist_march.v",
+        "dir::../../../rtl/alloc_enum.v",
+        "dir::../../../rtl/alloc_dp.v",
+        "dir::../../../rtl/bisr_ctrl.v",
+        "dir::../../../rtl/ecc_audit.v",
+        "dir::../../../rtl/triad_mem.v",
+        "dir::../../../rtl/triad_multi_top.v",
+        "dir::../../common/sram_blackbox.v"
+    ],
+    "CLOCK_PORT": "clk",
+    "CLOCK_NET": "clk",
+    "CLOCK_PERIOD": 21,
+    "FP_SIZING": "absolute",
+    "DIE_AREA": [
+        0,
+        0,
+        1320,
+        1600
+    ],
+    "VDD_NETS": "vccd1",
+    "GND_NETS": "vssd1",
+    "PDN_MACRO_CONNECTIONS": [
+        "g_mem.*0.*u_mem.genblk1.g_real512.u_sram vccd1 vssd1 vccd1 vssd1",
+        "g_mem.*1.*u_mem.g_real.u_sram vccd1 vssd1 vccd1 vssd1",
+        "g_mem.*2.*u_mem.g_real.u_sram vccd1 vssd1 vccd1 vssd1"
+    ],
+    "MACROS": {
+        "sky130_sram_1kbyte_1rw1r_32x256_8": {
+            "gds": [
+                "pdk_dir::libs.ref/sky130_sram_macros/gds/sky130_sram_1kbyte_1rw1r_32x256_8.gds"
+            ],
+            "lef": [
+                "pdk_dir::libs.ref/sky130_sram_macros/lef/sky130_sram_1kbyte_1rw1r_32x256_8.lef"
+            ],
+            "lib": {
+                "*": [
+                    "pdk_dir::libs.ref/sky130_sram_macros/lib/sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib"
+                ]
+            },
+            "spice": [
+                "pdk_dir::libs.ref/sky130_sram_macros/spice/sky130_sram_1kbyte_1rw1r_32x256_8.spice"
+            ],
+            "instances": {
+                "g_mem[1].u_mem.g_real.u_sram": {
+                    "location": [
+                        100,
+                        80
+                    ],
+                    "orientation": "FS"
+                },
+                "g_mem[2].u_mem.g_real.u_sram": {
+                    "location": [
+                        700,
+                        80
+                    ],
+                    "orientation": "FS"
+                }
+            }
+        },
+        "sky130_sram_2kbyte_1rw1r_32x512_8": {
+            "gds": [
+                "pdk_dir::libs.ref/sky130_sram_macros/gds/sky130_sram_2kbyte_1rw1r_32x512_8.gds"
+            ],
+            "lef": [
+                "pdk_dir::libs.ref/sky130_sram_macros/lef/sky130_sram_2kbyte_1rw1r_32x512_8.lef"
+            ],
+            "lib": {
+                "*": [
+                    "pdk_dir::libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib"
+                ]
+            },
+            "spice": [
+                "pdk_dir::libs.ref/sky130_sram_macros/spice/sky130_sram_2kbyte_1rw1r_32x512_8.spice"
+            ],
+            "instances": {
+                "g_mem[0].u_mem.genblk1.g_real512.u_sram": {
+                    "location": [
+                        100,
+                        1103
+                    ],
+                    "orientation": "N"
+                }
+            }
+        }
+    },
+    "PL_TARGET_DENSITY": 0.3,
+    "PDN_VPITCH": 100,
+    "PDN_HPITCH": 100,
+    "FP_MACRO_HORIZONTAL_HALO": 20,
+    "FP_MACRO_VERTICAL_HALO": 20,
+    "GRT_ALLOW_CONGESTION": true,
+    "GRT_ADJUSTMENT": 0.3,
+    "GRT_LAYER_ADJUSTMENTS": "0.99,0.7,0.2,0,0,0",
+    "CTS_SINK_CLUSTERING_SIZE": 12,
+    "GPL_CELL_PADDING": 4,
+    "DPL_CELL_PADDING": 4,
+    "RUN_HEURISTIC_DIODE_INSERTION": true,
+    "HEURISTIC_ANTENNA_THRESHOLD": 20,
+    "DIODE_ON_PORTS": "in",
+    "PL_RESIZER_MAX_SLEW_MARGIN": 20,
+    "PL_RESIZER_MAX_CAP_MARGIN": 30,
+    "GLB_RESIZER_MAX_SLEW_MARGIN": 20,
+    "GLB_RESIZER_MAX_CAP_MARGIN": 20,
+    "GRT_ANTENNA_REPAIR_ITERS": 10,
+    "GRT_ANTENNA_REPAIR_MARGIN": 50,
+    "MAGIC_DRC_USE_GDS": false,
+    "MAGIC_MACRO_STD_CELL_SOURCE": "PDK",
+    "RUN_POST_GRT_DESIGN_REPAIR": true,
+    "RUN_POST_GRT_RESIZER_TIMING": true,
+    "PL_TIMING_DRIVEN": true,
+    "SYNTH_ABC_BUFFERING": false,
+    "PL_RESIZER_SETUP_SLACK_MARGIN": 0.6,
+    "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.9,
+    "PNR_SDC_FILE": "dir::constraints.sdc",
+    "SIGNOFF_SDC_FILE": "dir::constraints.sdc"
+}

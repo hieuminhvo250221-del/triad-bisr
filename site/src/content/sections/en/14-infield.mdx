@@ -39,9 +39,9 @@ A pass over a clean 256-word memory takes <Num k="infield.pass_cycles" /> cycles
 
 A first run, in which the choice between user and scrubber on the write port depended on an address comparison,
 missed setup at the slowest corner. The second run selects by the request signal alone and meets setup and hold
-in all nine corners. This layout predates the audit pass: with the audit logic the same die no longer legalises after
-antenna-diode insertion, and on a die 60 µm taller the flow completes with clean routing, LVS and antenna checks but
-misses setup by <Num k="infield.audit_setup_miss_ns" digits={2} /> ns at the slowest corner and hold by <Num k="infield.audit_hold_miss_ns" digits={2} /> ns at the fastest; the numbers shown are of the pre-audit netlist.
+in all nine corners. With the audit logic the wrapper no longer closes at the 20 ns clock of the single-memory layout:
+of five runs at that clock, two crash in the legalisation of the antenna diodes and three complete with clean routing,
+LVS and antenna checks but miss setup by <Num k="infield.audit20_miss_lo_ns" digits={2} /> to <Num k="infield.audit20_miss_hi_ns" digits={2} /> ns at the slowest corner, the endpoints always in the logic cone of the ECC-word store. On a die <Num k="infield.die_taller_um" /> µm taller and at a 21 ns clock the layout meets setup and hold in all nine corners — one nanosecond slower than the single-memory layout, the price of the audit. A pipelined ECC-word store would recover the clock at the price of a new verification round; it is future work.
 
 <DataTable id="life-signoff" />
 
@@ -81,4 +81,4 @@ single-memory wrapper only.</p>
 
 ## Where the logic sits in the layout
 
-<ModuleMap run="p6_l2" />
+<ModuleMap run="p10_l10" />

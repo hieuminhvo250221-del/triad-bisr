@@ -60,4 +60,71 @@ module gls_multi_tb (
         end
         endcase
     end
+
+    // Coupling-fault injection, one table slot per pulse of inj_cp_en, into the memory selected by
+    // inj_cp_mem (same channel as tb/gls_tb.v, per macro).  Memory 0 has 512 words (9-bit addresses);
+    // memories 1 and 2 use the low 8 bits.
+    reg        inj_cp_en;
+    reg  [1:0] inj_cp_mem;
+    reg  [2:0] inj_cp_slot;
+    reg  [1:0] inj_cp_kind;
+    reg  [8:0] inj_cp_aw;
+    reg  [7:0] inj_cp_ab;
+    reg        inj_cp_dir;
+    reg  [8:0] inj_cp_vw;
+    reg  [7:0] inj_cp_vb;
+    reg        inj_cp_val;
+    reg        inj_cp_clear;
+    integer    ci;
+    initial begin
+        inj_cp_en = 1'b0;
+        inj_cp_clear = 1'b0;
+    end
+    always @(posedge inj_cp_en) begin
+        case (inj_cp_mem)
+        2'd0: begin
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_valid[inj_cp_slot] = 1'b1;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_kind[inj_cp_slot]  = inj_cp_kind;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_aw[inj_cp_slot]    = inj_cp_aw;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_ab[inj_cp_slot]    = inj_cp_ab;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_dir[inj_cp_slot]   = inj_cp_dir;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_vw[inj_cp_slot]    = inj_cp_vw;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_vb[inj_cp_slot]    = inj_cp_vb;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_val[inj_cp_slot]   = inj_cp_val;
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.fm_enable = 1'b1;
+        end
+        2'd1: begin
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_valid[inj_cp_slot] = 1'b1;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_kind[inj_cp_slot]  = inj_cp_kind;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_aw[inj_cp_slot]    = inj_cp_aw[7:0];
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_ab[inj_cp_slot]    = inj_cp_ab;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_dir[inj_cp_slot]   = inj_cp_dir;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_vw[inj_cp_slot]    = inj_cp_vw[7:0];
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_vb[inj_cp_slot]    = inj_cp_vb;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_val[inj_cp_slot]   = inj_cp_val;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.fm_enable = 1'b1;
+        end
+        default: begin
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_valid[inj_cp_slot] = 1'b1;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_kind[inj_cp_slot]  = inj_cp_kind;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_aw[inj_cp_slot]    = inj_cp_aw[7:0];
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_ab[inj_cp_slot]    = inj_cp_ab;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_dir[inj_cp_slot]   = inj_cp_dir;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_vw[inj_cp_slot]    = inj_cp_vw[7:0];
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_vb[inj_cp_slot]    = inj_cp_vb;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_val[inj_cp_slot]   = inj_cp_val;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.fm_enable = 1'b1;
+        end
+        endcase
+    end
+    always @(posedge inj_cp_clear) begin
+        dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.fm_enable = 1'b0;
+        dut.\g_mem[1].u_mem.g_real.u_sram .u_core.fm_enable = 1'b0;
+        dut.\g_mem[2].u_mem.g_real.u_sram .u_core.fm_enable = 1'b0;
+        for (ci = 0; ci < 8; ci = ci + 1) begin
+            dut.\g_mem[0].u_mem.genblk1.g_real512.u_sram .u_core.cp_valid[ci] = 1'b0;
+            dut.\g_mem[1].u_mem.g_real.u_sram .u_core.cp_valid[ci] = 1'b0;
+            dut.\g_mem[2].u_mem.g_real.u_sram .u_core.cp_valid[ci] = 1'b0;
+        end
+    end
 endmodule

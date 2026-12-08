@@ -1,0 +1,12 @@
+Functional gate-level simulation (no SDF) of the routed netlist of run p10_m5c (triad_multi_top, 512 + 256 + 256 words, R = 2, NBG = 6, audit RTL)
+Command: RUN_DIR=../flow/librelane/triad_multi_top/runs/p10_m5c bash tb/gls_multi.sh p10_m5c   (Icarus 11, cocotb 1.9.2, sky130_fd_sc_hd models, fault-injectable macro models of tb/sram_fault_model.v)
+Each case injects stuck-at faults, runs BIST, compares pass/fail code, ECC-word count, spare-word count and the exported repair signature with multimem.allocate_multi / hwmodel.signature, then writes and reads every word of every memory through its own user port (same_local_address_in_two_memories: reads back one word per memory instead of the full sweep).
+gls_coupling injects one inter-partition inversion coupling fault of the virtual address space (aggressor word 500 bit 5, victim word 3 bit 7, both in memory 0): at K = 0 the die is rejected with fail code 3, at K = 8 it passes with exactly one ECC word and no spare words, and the victim word then reads back corrected data with no uncorrectable-error flag; expected values from faultsim run_bist on the virtual memory.
+
+case                                   result  simulated time (ns)  clock cycles (40 ns)  wall time (s)
+clean_chip                             PASS    15877120             396928                653.5
+both_pooled_spares_go_to_memory_1      PASS    24697240             617431                888.2
+one_fault_class_per_memory             PASS    24697240             617431                659.6
+same_local_address_in_two_memories     PASS    24615880             615397                728.3
+gls_coupling                           PASS    25446482             636162                755.8
+total: 5 of 5 PASS, wall time 3686 s (61 min; machine shared with the TRIAD-L gate-level simulation for the first half)

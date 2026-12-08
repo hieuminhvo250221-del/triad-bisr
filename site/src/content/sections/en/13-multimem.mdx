@@ -40,21 +40,19 @@ address space; the memories are tested one after another and every user port is 
 **Layout.** The three-memory system went through the same LibreLane flow and settings as the
 single-memory design, on a <Num k="multimem.layout.die_w_mm" digits={2} /> × <Num k="multimem.layout.die_h_mm" digits={2} /> mm die. The 512-word macro sits at the top and the
 two 256-word macros at the bottom, mirrored so that the data pins of all three face the logic between
-them. Three runs were made.
+them. The run table records the full history; the narrative below is how the settings were chosen.
 
 <MultiLayout />
 
 <DataTable id="mm-runs" />
 
-At the 20 ns clock of the single-memory layout, setup fails at the slowest corner only, on
+Without the audit logic, at the 20 ns clock of the single-memory layout, setup fails at the slowest corner only, on
 the write path from the address multiplexer through the 32-entry steering table of the 512-word memory
 into its macro. In the first run the release check of the asynchronous reset also fails at the slow
 corners, because the clock tree is deeper than the default input delay assumes; from the second run on
 the reset release is constrained to half a period after the clock edge, as a synchroniser on the
-falling edge provides. The third run relaxes the clock to <Num k="multimem.layout.clock_ns" /> ns and meets setup and hold in all
-nine corners; the smallest period that meets setup everywhere is <Num k="multimem.layout.period_min" digits={2} /> ns.
-This layout predates the audit pass: with the audit logic, timing-driven placement crashes the pinned OpenROAD reproducibly,
-and without it the flow completes cleanly but misses setup by <Num k="multimem.audit_setup_miss_ns" digits={2} /> ns; the table and the figure show the pre-audit netlist.
+falling edge provides. A third run at <Num k="multimem.layout.clock_ns" /> ns met setup and hold in all
+nine corners. With the audit logic, timing-driven placement on that die crashes the pinned OpenROAD reproducibly (an upstream rebuffering defect), on the initial placement and on three perturbed ones; widening the die by <Num k="multimem.layout.die_wider_um" /> µm escapes the crash. That layout is the one reported: at <Num k="multimem.layout.clock_ns" /> ns it meets setup and hold in all nine corners with little margin — the worst setup slack of <Num k="multimem.layout.setup_min" digits={2} /> ns at the slowest corner is the write path of the 512-word macro, the worst hold slack is <Num k="multimem.layout.hold_min" digits={2} /> ns — and the smallest period that meets setup everywhere is <Num k="multimem.layout.period_min" digits={2} /> ns.
 
 <DataTable id="mm-signoff" />
 
@@ -67,4 +65,4 @@ fanout and capacitance violations remain, and the macro timing model exists for 
 
 ## Where the logic sits in the layout
 
-<ModuleMap run="p5_m3" />
+<ModuleMap run="p10_m5c" />

@@ -6,6 +6,7 @@ import random
 import cocotb
 from cocotb.triggers import FallingEdge, RisingEdge, Timer, with_timeout
 
+from triad.faultsim import Coupling, Faults, Memory, run_bist
 from triad.hwmodel import HwConfig, allocate, from_signature
 
 CFG = HwConfig(pbits=4, rows=2)
@@ -315,3 +316,57 @@ async def c7_user_write_race_sweep(dut):
         assert int(dut.scrub_ue.value) == 0
     report("c7_user_write_offsets_minus3_to_plus14_new_data_survives")
     mon.kill()
+
+
+async def cp_clear(dut):
+    dut.inj_cp_clear.value = 1
+    await Timer(1, "ns")
+    dut.inj_cp_clear.value = 0
+    await Timer(1, "ns")
+
+
+async def cp_inject(dut, slot, c):
+    """Write one coupling-fault slot of the macro model through the gls_life_tb injection channel."""
+    dut.inj_cp_slot.value = slot
+    dut.inj_cp_kind.value = {"in": 0, "id": 1, "st": 2}[c.kind]
+    dut.inj_cp_aw.value = c.aw
+    dut.inj_cp_ab.value = c.ab
+    dut.inj_cp_dir.value = c.dir
+    dut.inj_cp_vw.value = c.vw
+    dut.inj_cp_vb.value = c.vb
+    dut.inj_cp_val.value = c.val
+    dut.inj_cp_en.value = 1
+    await Timer(1, "ns")
+    dut.inj_cp_en.value = 0
+    await Timer(1, "ns")
+
+
+@cocotb.test()
+async def c8_coupling(dut):
+    """One inter-partition inversion coupling fault (aggressor word 248 in the last partition,
+    victim word 3 in the first - no single-partition march sees both), exercising the audit pass
+    of the p10_l10 netlist.  Every expected value comes from faultsim run_bist at the netlist's
+    NBG=6: K=0 rejects with fail code 3, K=8 repairs with exactly one ECC word and no spare words."""
+    rng = random.Random(11)
+    try:
+        for k in (0, 8):
+            await cp_clear(dut)
+            c = Coupling("in", 248, 5, 1, 3, 7, 0)
+            f = Faults()
+            f.coupling.append(c)
+            ref, _ = run_bist(Memory(256, 32, f), CFG, 24, k, 6)
+            await cp_inject(dut, 0, c)
+            got_pass, got_code = await bist(dut, {}, k, rng)
+            got_ecc = int(dut.stat_ecc_words.value)
+            tag = f"K={k}: faultsim pass={ref.passed} code={ref.code} ecc={ref.ecc_words} rtl=({got_pass},{got_code},{got_ecc})"
+            assert got_pass == int(ref.passed) and got_code == ref.code, tag
+            assert got_ecc == ref.ecc_words, tag
+            assert (k == 0 and got_pass == 0 and got_code == 3) or \
+                   (k == 8 and got_pass == 1 and got_ecc == 1), tag
+            if ref.passed:
+                await sweep(dut, rng, f"c8_k{k}")
+            cocotb.log.info("gls_life coupling K=%d: pass=%d code=%d ecc=%d (faultsim %s)",
+                            k, got_pass, got_code, got_ecc, ref.passed)
+        report("c8_coupling_inter_partition_k0_rejects_code3_k8_one_ecc_word")
+    finally:
+        await cp_clear(dut)

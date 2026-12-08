@@ -125,7 +125,7 @@ của từ dự phòng giữa lần ghi lại và lần đọc lại (t14), và 
   lớn còn lại (bộ giải mã thứ hai, đường đọc cổng 1, bộ mã hoá cho bước chuyển) và mux ở top. Nguồn: `results/ppa/synth_life.csv`.
 - Một lượt scrub trên bộ nhớ sạch 256 từ: 1 281 chu kỳ (5 chu kỳ mỗi từ).
 
-### 7.3 Layout (LibreLane, thiết lập, clock 20 ns và die của `p4_ll8`)
+### 7.3 Layout (LibreLane, thiết lập của `p4_ll8`; layout hiện tại `p10_l10` ở 21 ns, die 1300×840)
 
 | Lần | Thay đổi | Setup max_ss / nom_ss / min_ss (ns) | Hold xấu nhất (ns) | Routing / LVS / antenna / DRC (macro trừu tượng) |
 |---|---|---|---|---|
@@ -137,10 +137,13 @@ của từ dự phòng giữa lần ghi lại và lần đọc lại (t14), và 
   lái cột → `din0` của macro dài thêm. Cả hai là thừa: khi người dùng không có lệnh thì phép so bằng 0, và việc
   chọn giữa người dùng với bộ scrub chỉ cần `req_en`. Sau khi sửa, đường ghi vào macro còn dư 3,47 ns ở góc chậm
   nhất, và đường tới hạn là thanh ghi–thanh ghi.
-- **`p6_l2`** (được chọn, `results/asic/CURRENT_LIFE`): setup/hold đạt ở cả 9 góc; cổng 1: địa chỉ dư ≥ 14,5 ns,
-  đường đọc `dout1` (nửa chu kỳ) dư ≥ 9,28 ns, hold ≥ 0,78 ns; removal/recovery của `rst_n` ≥ +0,36 / +6,78 ns
-  với SDC mặc định; KLayout DRC 0; Magic DRC 568 lỗi bên trong macro, 0 khi trừu tượng macro; mô phỏng mức cổng
-  không SDF trên netlist sau định tuyến 7/7 (`results/asic/p6_l2/gls_functional.txt`).
+- **`p6_l2`** (của RTL trước kiểm toán, giữ lại làm mốc lịch sử): setup/hold đạt ở cả 9 góc ở 20 ns.
+- **`p10_l10`** (được chọn, `results/asic/CURRENT_LIFE`, RTL đã kiểm toán): ở 20 ns năm lần chạy thất bại — hai
+  lần crash legalise diode antenna, ba lần sạch vật lý nhưng trượt setup 0,33–0,70 ns ở góc chậm nhất, đỉnh đầu
+  cuối trong cone kho từ ECC — nên layout đóng ở **21 ns** trên die cao thêm 120 µm (1300×840): setup xấu nhất
+  +0,35 ns, hold +0,24 ns ở cả 9 góc; KLayout DRC 0; Magic DRC 0 khi trừu tượng macro; mô phỏng mức cổng không
+  SDF đạt gồm cả ca coupling giữa hai phân vùng (`results/asic/p10_l10/`). Chậm hơn lõi một nhịp clock là cái giá
+  của kiểm toán; kho từ ECC pipelined là việc tương lai.
 - **Còn mở, như `p4_ll8`:** max slew 605 chân ở góc điển hình / 10 995 ở góc chậm nhất, fanout 2 798, max cap
   22 / 37. Không được gọi là sạch sign-off.
 - **Công suất ước lượng không vector, góc điển hình:** 19,5 mW so với 10,9 mW của `p4_ll8`. Phần của macro tăng

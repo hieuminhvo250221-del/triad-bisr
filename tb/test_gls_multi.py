@@ -97,3 +97,66 @@ async def same_local_address_in_two_memories(dut):
         await tm.write_word(dut, m, 40, vals[m])
     for m in range(tm.NM):
         assert await tm.read_word(dut, m, 40) == (vals[m], 0, 0), m
+
+
+async def cp_clear(dut):
+    dut.inj_cp_clear.value = 1
+    await Timer(1, "ns")
+    dut.inj_cp_clear.value = 0
+    await Timer(1, "ns")
+
+
+async def cp_inject(dut, mem, slot, c):
+    """Write one coupling-fault slot of one macro model through the gls_multi_tb injection channel."""
+    dut.inj_cp_mem.value = mem
+    dut.inj_cp_slot.value = slot
+    dut.inj_cp_kind.value = {"in": 0, "id": 1, "st": 2}[c.kind]
+    dut.inj_cp_aw.value = c.aw
+    dut.inj_cp_ab.value = c.ab
+    dut.inj_cp_dir.value = c.dir
+    dut.inj_cp_vw.value = c.vw
+    dut.inj_cp_vb.value = c.vb
+    dut.inj_cp_val.value = c.val
+    dut.inj_cp_en.value = 1
+    await Timer(1, "ns")
+    dut.inj_cp_en.value = 0
+    await Timer(1, "ns")
+
+
+@cocotb.test()
+async def gls_coupling(dut):
+    """One inter-partition inversion coupling fault of the virtual address space, exercising the
+    audit pass of the p10_m5c netlist: aggressor word 500 (window 31) and victim word 3 (window 0),
+    both physically inside memory 0 (virtual base 0, so physical and virtual addresses coincide) -
+    a coupling cannot cross a macro boundary in the fault model, so different memories are not
+    expressible; the two windows are different partitions of the virtual space.  Every expected
+    value comes from faultsim run_bist on the virtual memory at the netlist's NBG=6: K=0 rejects
+    with fail code 3, K=8 repairs with exactly one ECC word and no spare words."""
+    from triad.faultsim import Coupling, Faults, Memory, run_bist
+    rng = random.Random(11)
+    try:
+        for k in (0, 8):
+            await cp_clear(dut)
+            c = Coupling("in", 500, 5, 1, 3, 7, 0)
+            f = Faults()
+            f.coupling.append(c)
+            ref, _ = run_bist(Memory(1024, 32, f), tm.MC.virtual, 24, k, 6)
+            await cp_inject(dut, 0, 0, c)
+            got = await bist(dut, tm.empty(), k, rng)
+            tag = f"K={k}: faultsim pass={ref.passed} code={ref.code} ecc={ref.ecc_words} rtl={got}"
+            assert got["passed"] == int(ref.passed) and got["code"] == ref.code, tag
+            assert got["ecc"] == ref.ecc_words and got["spares"] == len(ref.spare_order), tag
+            assert (k == 0 and got["passed"] == 0 and got["code"] == 3) or \
+                   (k == 8 and got["passed"] == 1 and got["ecc"] == 1), tag
+            if ref.passed:
+                # user traffic through the memory-0 port: victim word 3 reads corrected, no ue
+                dv = rng.getrandbits(tm.DW)
+                da = rng.getrandbits(tm.DW) | (1 << 5)
+                await tm.write_word(dut, 0, 3, dv)
+                await tm.write_word(dut, 0, 500, da)
+                d, ce, ue = await tm.read_word(dut, 0, 3)
+                assert d == dv and ue == 0, (tag, hex(d), hex(dv), ce, ue)
+            dut._log.info("gls_multi coupling K=%d: pass=%d code=%d ecc=%d (faultsim %s)",
+                          k, got["passed"], got["code"], got["ecc"], ref.passed)
+    finally:
+        await cp_clear(dut)

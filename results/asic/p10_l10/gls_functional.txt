@@ -1,0 +1,16 @@
+Functional gate-level simulation (no SDF) of the routed netlist of run p10_l10 (triad_life_top, 256 x 24, PBITS = 4, R = 2, NBG = 6, audit RTL)
+Command: RUN_DIR=../flow/librelane/triad_life_top/runs/p10_l10 bash tb/gls_life.sh p10_l10   (Icarus 11, cocotb 1.9.2, sky130_fd_sc_hd models, fault-injectable macro model of tb/sram_fault_model.v)
+Only top-level ports and the macro backdoor (mem, sa0, sa1, coupling) are used.  c1..c6 run a BIST on a map with a steered column and a spare word first; c7 starts from a reset chip.
+The offsets of c7 are relative to the scrubber's read of address 40, 5 * 40 cycles after the cycle in which scrub_busy first reads 1 (confirmed in RTL simulation, tb/test_life.py t15).
+c8 injects one inter-partition inversion coupling fault (aggressor word 248 bit 5, victim word 3 bit 7): at K = 0 the die is rejected with fail code 3, at K = 8 it passes with exactly one ECC word in the audit store and no spare words, and the user sweep reads back correct data.
+
+case                                                          result  simulated time (ns)  clock cycles (40 ns)  wall time (s)
+c1 BIST, user write/read of all words                         PASS    6186720              154668                114.5
+c2 clean scrub pass, no event (pass = 1280 cycles)            PASS    6238000              155950                160.8
+c3 soft flip: SOFT event, word restored, second pass silent   PASS    6289640              157241                194.8
+c4 hard fault, promote=1: PROMOTED, read without rd_ce, signature contains the address   PASS  6246840  156171  197.2
+c5 hard fault, promote=0: HARD_ECC, stat_ecc_field 1, alarm iff cfg_k = 0                 PASS  6289880  157247  167.0
+c6 hard + soft in one word: UE event, scrub_ue and address    PASS    6238000              155950                190.1
+c7 user write at offsets -3..+14 around the scrubber read of a soft-flipped word: new data survives   PASS  1669760  41744  63.4
+c8 inter-partition coupling: K=0 rejected with code 3, K=8 passes with one ECC word       PASS    6402122              160053                136.4
+total: 8 of 8 PASS, wall time 1224 s (machine shared with the multi-memory gate-level simulation)

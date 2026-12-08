@@ -438,7 +438,7 @@ notes(s, "Any repair by independent wrappers is also a repair by the pool, so po
 
 # ============================ three-memory layout ============================
 s = new_slide("Three-memory layout", 0)
-LAYOUT_M = ROOT / "results" / "asic" / "p5_m3" / "layout.png"
+LAYOUT_M = ROOT / "results" / "asic" / "p10_m5c" / "layout.png"
 pic(s, LAYOUT_M, MARGIN, BODY_TOP, Inches(5.2), Inches(4.8))
 tx = MARGIN + Inches(5.45)
 def nz(v):
@@ -462,9 +462,12 @@ table(s, tx, BODY_TOP + Inches(0.02), [4.2, 1.7],
       aligns=[L, R], row_h=Inches(0.37), size=13, head_size=12, mono_cols=(1,))
 text(s, tx, Inches(5.45), SW - MARGIN - tx, Inches(1.2),
      [[("Not sign-off clean.", {"color": WARN, "bold": True, "size": 17})],
-      f"Three runs: setup failed by {N('ml.run1.viol')} / {N('ml.run2.viol')} ns at one corner at {N('clk.ns')} ns; "
-      f"closed at {N('ml.clk.ns')} ns ({N('ml.clk.mhz')} MHz). {N('ml.gls')} of {N('ml.gls')} gate-level cases "
-      "(no delays) match the model."],
+      f"Without the audit, setup failed by {N('ml.run1.viol')} / {N('ml.run2.viol')} ns at one corner at "
+      f"{N('clk.ns')} ns in two runs; a third at {N('ml.clk.ns')} ns ({N('ml.clk.mhz')} MHz) met all nine corners. "
+      "With the audit, placement on that die crashes the pinned placer; the die is 40 um wider. The reported "
+      f"layout meets {N('ml.clk.ns')} ns with little margin - worst setup slack {N('ml.ws.min')} ns is the write "
+      f"path of the 512-word macro, worst hold slack {N('ml.wh.min')} ns. {N('ml.gls')} of {N('ml.gls')} "
+      "gate-level cases (no delays) match the model."],
      size=12, color=MUTED, space_after=Pt(4))
 text(s, MARGIN, Inches(6.5), Inches(5.2), Inches(0.4),
      [f"Routed layout, {N('ml.die.w')} × {N('ml.die.h')} mm die · {N('ml.clk.ns')} ns clock · 512-word macro at the top."],
@@ -488,13 +491,13 @@ bullets(s, MARGIN + Inches(6.1), BODY_TOP, Inches(6.0), [
     f"{N('lf.busy.reads')} reads under traffic ({N('lf.busy')} episodes): 0 wrong.",
     f"{N('lf.directed')} directed tests; {N('lf.mutants')} of {N('lf.mutants')} seeded bugs detected.",
     f"Area +{N('lf.area.add')} um2 (+{N('lf.area.pct')} %); a clean pass takes {N('lf.pass.cycles')} cycles.",
-    f"{N('clk.ns')} ns: setup/hold met in 9 corners; routing, LVS, antenna 0; slew/fanout/cap violations remain.",
+    f"{N('lf.ly.clk')} ns: setup/hold met in 9 corners; routing, LVS, antenna 0; slew/fanout/cap violations remain.",
 ], size=14)
 text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.4),
      ["Published techniques, integrated - not claimed as new"], size=13, color=MUTED)
 notes(s, "Scrubbing, write-back and re-read to tell soft from hard errors, and moving a word that relies on the ECC "
       "to an unused spare are published techniques. The evidence is simulation with stuck-at faults and bit flips; "
-      f"the layout meets setup and hold at {N('clk.ns')} ns in all nine corners and is not sign-off clean.")
+      f"the layout meets setup and hold at {N('lf.ly.clk')} ns in all nine corners - one nanosecond slower than the core, the price of the audit - and is not sign-off clean.")
 
 # ============================ lifetime ============================
 s = new_slide("Lifetime: which policy removes the risk?", 0)
@@ -765,9 +768,10 @@ FM = list(csv.DictReader(open(ROOT / "results" / "verification" / "rtl_fault_mod
 _oth = [int(r["over_budget"]) for r in FM if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
 lim.append("The audit runs one raw March pass with one background: a fault that neither it nor the verification pass "
            "sensitises is not counted; there is no re-allocation after the audit.")
-lim.append("TRIAD-L and TRIAD-M layouts predate the audit RTL: the multi-memory run crashes the pinned OpenROAD in "
-           "timing-driven placement (upstream rebuffering bug); the in-field design no longer fits the same die, and "
-           "even 60 µm taller it misses setup by 0.33 ns at the slow corner and hold by 0.22 ns at the fast corner.")
+lim.append("The audit costs timing margin in the two larger systems: the TRIAD-M layout closes with 0.03 ns of "
+           "worst setup slack on a die widened by 40 um (the original width crashes the pinned OpenROAD), and the "
+           "TRIAD-L layout runs at 21 ns where the core runs at 20 ns, on a die 120 um taller, because the ECC-word "
+           "store cone misses setup by 0.33-0.70 ns at 20 ns; a pipelined store is future work.")
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=13)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")

@@ -117,7 +117,7 @@ bash tb/mutation_multi.sh                   # 13 mutants of the TRIAD-M files, r
 bash flow/yosys/synth_multi.sh              # TRIAD-M area sweep -> build/export/ppa/synth_multi.csv
 bash flow/librelane/run_multi.sh <tag>      # LibreLane run of triad_multi_top (flow/librelane/triad_multi_top/config.json); export with DESIGN=triad_multi_top EXPORT_DIR=... flow/librelane/export.sh <tag>
 bash tb/gls_multi.sh <tag>                  # functional gate-level simulation of a triad_multi_top run (RUN_DIR selects the run directory)
-# results/asic/CURRENT_MULTI selects the multi-memory run shown in paper and site (p5_m3, RTL before the phase-10 audit)
+# results/asic/CURRENT_MULTI selects the multi-memory run shown in paper and site (p10_m5c, audit RTL)
 bash tb/regress_life.sh                     # TRIAD-L cocotb tests (DW=24 and DW=32 in parallel, ~25 min)
 bash tb/mass_life.sh                        # TRIAD-L Verilator scoreboard against model/triad/scrub.py (~1.5 h on 6 cores)
 bash tb/mutation_life.sh                    # 16 mutants of the TRIAD-L files, run in private copies of rtl/ (~25 min)
@@ -126,7 +126,7 @@ MASS_TOP=triad_life_top MASS_RTL="<triad_life_top file list>" bash tb/mass.sh 20
 bash flow/librelane/run_life.sh <tag>       # LibreLane run of triad_life_top (flow/librelane/triad_life_top/config.json)
 bash tb/gls_life.sh <tag>                   # functional gate-level simulation of a triad_life_top run
 PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle   # lifetime comparison of the policies (~2.5 h on 6 cores)
-# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p6_l2, RTL before the phase-10 audit)
+# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p10_l10, audit RTL)
 bash fw/build.sh                            # TRIAD-SoC firmware (riscv64-unknown-elf-gcc, rv32i) -> build/soc/firmware.hex, listing, sizes (~10 s)
 bash tb/regress_soc.sh                      # TRIAD-SoC scenarios S1-S5 + 20 random dies, cocotb + Icarus (~45 min; SOC_TESTS selects, SOC_DIES sets the die count)
 bash tb/mutation_soc.sh                     # 9 mutants of the new SoC files, private copies of rtl/, cheapest scenario first (~1 h, MUT_JOBS parallel)
@@ -179,8 +179,8 @@ python tools/check_claims.py                # claim register: evidence files and
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.
 - Phase 10 added the budget audit: `rtl/ecc_audit.v` (ECC-word store), `formal/audit*` (its proofs), audit states in
-  `rtl/bisr_ctrl.v` (now 20 states, 5-bit state register). The GDS `p10_c1` was built from the audit RTL; statements
-  about `p4_ll8`/`p5_m3`/`p6_l2` refer to layouts of the pre-audit RTL.
+  `rtl/bisr_ctrl.v` (now 20 states, 5-bit state register). The GDS `p10_c1` (core), `p10_l10` (TRIAD-L, 21 ns, die 1300 x 840) and `p10_m5c` (TRIAD-M, 21 ns, die
+  1320 x 1600) were built from the audit RTL; statements about `p4_ll8`/`p5_m3`/`p6_l2` refer to layouts of the pre-audit RTL.
 - Python: 3.10, type hints, tests with pytest.  Random experiments take an explicit seed.
 - New dependencies: exact version pins, published at least 7 days earlier; record them in
   `requirements.txt` / `docs/env/ENVIRONMENT.md`.

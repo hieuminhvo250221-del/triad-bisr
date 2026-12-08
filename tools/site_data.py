@@ -678,7 +678,9 @@ def multilayout_json() -> dict:
     if not runs or tag not in [r["tag"] for r in runs]:
         die("librelane_multi_run_table.csv must contain the CURRENT_MULTI run")
     da = cfg["DIE_AREA"]
+    old_cfg = json.loads(need(RESULTS / "asic" / "p5_m3" / "config.json", "pre-audit TRIAD-M config").read_text())
     return {"tag": tag, "clock_ns": period, "clock_mhz": 1000 / period,
+            "die_wider_um": int(round((da[2] - da[0]) - (old_cfg["DIE_AREA"][2] - old_cfg["DIE_AREA"][0]))),
             "die_w_mm": (da[2] - da[0]) / 1000, "die_h_mm": (da[3] - da[1]) / 1000,
             "setup_min": ws, "hold_min": min(float(r["hold_slack_ns"]) for r in tc), "period_min": period - ws,
             "macro_write_setup_min": min(float(r["write_setup_ns"]) for r in mp),
@@ -731,11 +733,7 @@ def multimem_json() -> dict:
             die(f"rtl_mass_multi.csv row {r['config']} has mismatches")
         mass.append({"config": r["config"], "memories": r["memories"],
                      **{c: int(r[c]) for c in ("R", "nbg", "maps", "mismatches", "cycles")}})
-    mrt = {r["run_tag"]: r for r in read_csv(need(RESULTS / "asic" / "librelane_multi_run_table.csv", "multi run table"))}
-    if "p10_m3" not in mrt or not mrt["p10_m3"].get("setup_wns_max_ss_ns"):
-        die("librelane_multi_run_table.csv lacks the p10_m3 row (audit-RTL timing failure evidence)")
-    audit_miss = round(abs(float(mrt["p10_m3"]["setup_wns_max_ss_ns"])), 2)
-    return {"layout": multilayout_json(), "audit_setup_miss_ns": audit_miss,
+    return {"layout": multilayout_json(),
             "trials": trials.pop(), "words": "512+256+256", "n90": n90, "area": area_rows,
             "area_three": {"pooled_r2": area("multi_512_256_256_r2"), "pooled_r4": area("multi_512_256_256_r4"),
                            "pooled_r6": area("multi_512_256_256_r6"),
@@ -861,12 +859,16 @@ def infield_json() -> dict:
               "corners": [{"corner": r["corner"], "setup": float(r["setup_slack_ns"]), "hold": float(r["hold_slack_ns"])} for r in tc],
               "runs": runs}
     lrt = {r["run_tag"]: r for r in read_csv(need(RESULTS / "asic" / "librelane_life_run_table.csv", "life run table"))}
-    if "p10_l4" not in lrt or not lrt["p10_l4"].get("setup_wns_max_ss_ns"):
-        die("librelane_life_run_table.csv lacks the p10_l4 row (audit-RTL timing evidence)")
-    l4 = lrt["p10_l4"]
+    miss = sorted(abs(float(r["setup_wns_max_ss_ns"])) for tag, r in lrt.items()
+                  if tag.startswith("p10_l") and tag != "p10_l3" and r.get("setup_wns_max_ss_ns")
+                  and float(r["setup_wns_max_ss_ns"]) < 0)
+    if len(miss) < 3:
+        die("life run table lacks the failed 20 ns audit-RTL runs")
+    old_cfg = json.loads(need(RESULTS / "asic" / "p6_l2" / "config.json", "pre-audit TRIAD-L config").read_text())
 
-    return {"audit_setup_miss_ns": round(abs(float(l4["setup_wns_max_ss_ns"])), 2),
-            "audit_hold_miss_ns": round(abs(float(l4["hold_wns"])), 2), "transparency": [{"config": r["config"], "maps": int(r["maps"]), "cycles": int(r["cycles_life"]),
+    return {"audit20_miss_lo_ns": round(miss[0], 2), "audit20_miss_hi_ns": round(miss[-1], 2),
+            "audit20_misses": len(miss), "die_taller_um": int(round(cfg["DIE_AREA"][3] - old_cfg["DIE_AREA"][3])),
+            "transparency": [{"config": r["config"], "maps": int(r["maps"]), "cycles": int(r["cycles_life"]),
                               "mismatches": int(r["mismatches_life"])} for r in tr],
             "transparency_maps": sum(int(r["maps"]) for r in tr),
             "scoreboard": [{"config": r["config"], "chips": int(r["chips"]), "quiet": int(r["quiet"]), "busy": int(r["busy"]),

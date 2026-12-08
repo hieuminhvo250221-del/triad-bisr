@@ -105,15 +105,18 @@ Chưa. Đạt: 0 lỗi định tuyến, 0 lỗi LVS, 0 vi phạm antenna, setup 
 +0,12 ns), KLayout DRC 0, Magic DRC 0 khi coi macro là hộp đen; mô phỏng mức cổng khớp cả ca coupling giữa hai phân
 vùng. Chưa đạt: vi phạm max-slew (680 chân ở góc điển hình, 9 753 ở góc chậm nhất, trong đó khoảng 95 % là chân diode
 antenna hoặc chân có gắn diode), max-fanout 2 826, max-cap 11–36. Layout hiện tại là `p10_c1` của RTL đã có kiểm
-toán; layout TRIAD-L và TRIAD-M vẫn là của RTL trước pha 10 (xem câu 14b). Nguồn: `results/asic/p10_c1/`, Bảng VII
+toán; layout TRIAD-L và TRIAD-M cũng là của RTL đã kiểm toán (xem câu 14b). Nguồn: `results/asic/p10_c1/`, Bảng VII
 của paper.
 
 **14b. Còn layout của TRIAD-L và TRIAD-M thì sao?**
-Cả hai vẫn đang là layout của RTL **trước** lượt kiểm toán (`p6_l2`, `p5_m3`) — đây là một giới hạn. TRIAD-M:
-placement theo timing crash xác định trong OpenROAD đã ghim (lỗi upstream RSZ-2008, đã sửa ở bản mới hơn nhưng đề
-tài không đổi công cụ); tắt timing-driven thì flow chạy xong sạch DRC/LVS/antenna nhưng setup thiếu 4,38 ns ở 21 ns.
-TRIAD-L: logic kiểm toán đẩy utilization quá mức die cũ cho phép (29,8 % → 34,2 % cùng một free area, legalization
-diode antenna thất bại); die cao hơn 60 µm (1300×780) thì vật lý sạch nhưng timing không đạt — lần tốt nhất (`p10_l4`) thiếu 0,33 ns setup ở góc chậm nhất và 0,22 ns hold ở góc nhanh nhất. Không còn lần chạy nào trong phạm vi đề tài. Nguồn:
+Cả hai nay đều là layout của RTL **đã** kiểm toán (pha 10b). TRIAD-M (`p10_m5c`, 21 ns): placement theo timing crash
+xác định trong OpenROAD đã ghim trên die 1280 µm ban đầu và ba phương án perturb khác (lỗi upstream RSZ-2008, đã sửa ở
+bản mới hơn nhưng đề tài không đổi công cụ); die rộng thêm 40 µm (1320×1600) thoát được crash. Layout đạt timing nhưng
+margin mỏng: setup xấu nhất +0,03 ns ở góc chậm nhất — chính đường ghi của macro 512 từ — và hold +0,09 ns. TRIAD-L
+(`p10_l10`): logic kiểm toán không vừa die cũ sau legalization diode antenna, và ở 20 ns năm lần chạy liên tiếp thiếu
+setup 0,33 đến 0,70 ns ở góc chậm nhất, đỉnh đầu cuối luôn nằm trong cone logic của kho từ ECC. Ở 21 ns trên die cao
+thêm 120 µm (1300×840) layout đạt setup +0,35 ns và hold +0,24 ns ở cả 9 góc. Cái giá là một nhịp xung clock so với
+lõi; kho từ ECC pipelined có thể lấy lại 20 ns nhưng đòi hỏi một vòng kiểm chứng mới — việc tương lai. Nguồn:
 `results/asic/librelane_multi_run_table.csv`, `results/asic/librelane_life_run_table.csv`.
 
 **15. Magic báo 568 lỗi DRC thì sao?**

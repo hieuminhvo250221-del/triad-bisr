@@ -2,6 +2,34 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-09 — Pha 10b: TRIAD-L và TRIAD-M đều có layout của RTL đã kiểm toán
+
+Người dùng quyết định hai layout còn lại **phải** là của RTL kiểm toán; trần số lần chạy được nới và được phép cân
+nhắc OpenROAD mới hơn nếu cần. Kết quả: cả hai đóng được trên chính LibreLane 3.0.17 đã ghim, không cần đổi công cụ.
+`git diff rtl/` nay rỗng (pha 10 đã commit ở 4f2aa46).
+
+**TRIAD-L — `p10_l10` (được chọn, `results/asic/CURRENT_LIFE`).** Ở 20 ns năm lần chạy thất bại: hai lần crash ở
+bước legalise diode antenna (`p10_l6`, `p10_l8`), ba lần hoàn tất sạch routing/LVS/antenna nhưng trượt setup 0,33
+đến 0,70 ns ở góc chậm nhất (`p10_l4/l7/l9`; `p10_l5` là chẩn đoán lặp lại của `l4`), đỉnh đầu cuối luôn trong cone
+logic của kho từ ECC. Fallback 21 ns đã duyệt trước: **die 1300×840** (cao thêm 120 µm vì legalization diode),
+mật độ 0,3, margin post-resize 0,25/0,2 setup 0,35/0,25. Kết quả: setup xấu nhất +0,354 ns (max_ss), hold xấu nhất
++0,244 ns (max_ff), removal +0,711; routing/KLayout/LVS/antenna 0; Magic blackbox 0; mô phỏng mức cổng đạt gồm cả
+ca coupling mới. **Nói thẳng: TRIAD-L chậm hơn lõi một nhịp clock (21 ns so với 20 ns)** — kho từ ECC pipelined có
+thể lấy lại 20 ns nhưng cần một vòng kiểm chứng mới, để làm việc tương lai. Mười lần chạy tất cả
+(`results/asic/librelane_life_run_table.csv`).
+
+**TRIAD-M — `p10_m5c` (được chọn, `results/asic/CURRENT_MULTI`).** Placement theo timing crash xác định (RSZ-2008,
+lỗi upstream của OpenROAD đã ghim) trên die 1280 µm ban đầu và hai phương án perturb mật độ (`p10_m5a/b`); **die
+rộng thêm 40 µm (1320×1600)** thì thoát crash và hoàn tất toàn flow trong 85 phút: setup xấu nhất **+0,027 ns** ở
+max_ss — mỏng, chính đường ghi của macro 512 từ `g_mem[0]` — hold +0,088 ns, removal +6,02; routing/KLayout/LVS/
+antenna 0; Magic blackbox 0 với cả hai loại macro được trừu tượng (lần đầu chỉ trừu tượng macro 1kbyte nên đếm
+phình to — chạy lại đúng thì 0); mô phỏng mức cổng đạt gồm ca coupling. Đồng hồ vẫn 21 ns như trước.
+Config đã commit của cả hai design khớp với lần chạy được chọn (multi chỉ khác một token 1280→1320).
+
+**Dọn dẹp:** venv và image docker của LibreLane 3.1.0.dev8 (cài dự phòng cho phương án B2 nhưng không bao giờ cần,
+vì probe B1 thành công) đã gỡ, giải phóng khoảng 7,5 GB. Các thư mục run thất bại của pha 10 đã xoá sau khi ghi
+vào bảng; giữ lại `p10_c1`, `p4_ll8`, `p6_l2`, `p5_m3` và hai layout được chọn.
+
 ## 2026-12-08 — Pha 10: lượt kiểm toán ngân sách ECC đóng lỗ hổng K; lõi có layout mới, TRIAD-L/M không
 
 **Thay đổi RTL** (đóng băng, `git diff rtl/` = 8 files, +141/−38; thêm `rtl/ecc_audit.v`): sau lượt 2 và trước

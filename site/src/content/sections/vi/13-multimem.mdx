@@ -39,18 +39,18 @@ lúc đó.
 
 **Layout.** Hệ ba bộ nhớ đi qua cùng luồng LibreLane và cùng thiết lập với thiết kế một bộ nhớ, trên die
 <Num k="multimem.layout.die_w_mm" digits={2} /> × <Num k="multimem.layout.die_h_mm" digits={2} /> mm. Macro 512 từ nằm trên, hai macro 256 từ nằm dưới và được lật để chân dữ
-liệu của cả ba hướng vào vùng logic ở giữa. Có ba lần chạy.
+liệu của cả ba hướng vào vùng logic ở giữa. Bảng dưới ghi toàn bộ lịch sử chạy; phần kể sau đây là cách các thiết lập được chọn.
 
 <MultiLayout />
 
 <DataTable id="mm-runs" />
 
-Ở clock 20 ns của layout một bộ nhớ, setup chỉ trượt ở góc chậm nhất, trên đường
+Không có logic kiểm toán, ở clock 20 ns của layout một bộ nhớ, setup chỉ trượt ở góc chậm nhất, trên đường
 ghi từ bộ chọn địa chỉ qua bảng lái cột 32 mục của bộ nhớ 512 từ vào macro của nó. Ở lần chạy đầu, phép
 kiểm thời điểm nhả reset bất đồng bộ cũng trượt ở các góc chậm, vì cây clock sâu hơn mức mà độ trễ đầu
 vào mặc định giả định; từ lần chạy thứ hai, thời điểm nhả reset được ràng buộc ở nửa chu kỳ sau sườn
-clock, như một bộ đồng bộ reset chạy ở sườn xuống tạo ra. Lần chạy thứ ba nới clock lên <Num k="multimem.layout.clock_ns" /> ns và
-đạt setup, hold ở cả chín góc; chu kỳ nhỏ nhất đạt setup ở mọi góc là <Num k="multimem.layout.period_min" digits={2} /> ns. Layout này thuộc RTL trước lượt kiểm toán: với logic kiểm toán, placement theo timing làm OpenROAD đã ghim crash lặp lại được, còn không dùng nó thì quy trình hoàn tất sạch nhưng trượt setup <Num k="multimem.audit_setup_miss_ns" digits={2} /> ns; bảng và hình hiển thị netlist trước kiểm toán.
+clock, như một bộ đồng bộ reset chạy ở sườn xuống tạo ra. Một lần chạy thứ ba ở <Num k="multimem.layout.clock_ns" /> ns đạt
+setup và hold ở cả chín góc. Với logic kiểm toán, placement theo timing trên die đó làm OpenROAD đã ghim crash lặp lại được (lỗi rebuffering của upstream), ở placement gốc và cả ba phương án perturb; die rộng thêm <Num k="multimem.layout.die_wider_um" /> µm thì thoát được crash. Layout đó chính là layout được báo cáo: ở <Num k="multimem.layout.clock_ns" /> ns nó đạt setup và hold ở cả chín góc với margin mỏng — slack setup xấu nhất <Num k="multimem.layout.setup_min" digits={2} /> ns ở góc chậm nhất chính là đường ghi của macro 512 từ, slack hold xấu nhất là <Num k="multimem.layout.hold_min" digits={2} /> ns — và chu kỳ nhỏ nhất đạt setup ở mọi góc là <Num k="multimem.layout.period_min" digits={2} /> ns.
 
 <DataTable id="mm-signoff" />
 
@@ -63,4 +63,4 @@ fanout và điện dung tối đa, và mô hình timing của macro chỉ có �
 
 ## Logic nằm ở đâu trong layout
 
-<ModuleMap run="p5_m3" />
+<ModuleMap run="p10_m5c" />

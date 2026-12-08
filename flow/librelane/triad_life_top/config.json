@@ -16,13 +16,13 @@
     ],
     "CLOCK_PORT": "clk",
     "CLOCK_NET": "clk",
-    "CLOCK_PERIOD": 20,
+    "CLOCK_PERIOD": 21,
     "FP_SIZING": "absolute",
     "DIE_AREA": [
         0,
         0,
         1300,
-        720
+        840
     ],
     "VDD_NETS": "vccd1",
     "GND_NETS": "vssd1",
@@ -82,6 +82,8 @@
     "RUN_POST_GRT_RESIZER_TIMING": true,
     "PL_TIMING_DRIVEN": true,
     "SYNTH_ABC_BUFFERING": false,
-    "PL_RESIZER_SETUP_SLACK_MARGIN": 0.15,
-    "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.1
+    "PL_RESIZER_SETUP_SLACK_MARGIN": 0.35,
+    "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25,
+    "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.25,
+    "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2
 }
