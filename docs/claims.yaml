@@ -71,10 +71,10 @@ claims:
     level: 2
     statement: "The wrapper with the unmodified OpenRAM macro is taken from RTL to GDS with open tools: routing, LVS, antenna, setup/hold in nine corners at a 20 ns clock (macro timing arcs included) and the GDS design-rule check (macro abstracted) pass."
     nearest_prior: [automb, cirimelli2023]
-    evidence: [results/asic/p4_ll8, results/asic/p4_ll8/sta_checks_summary.csv, results/asic/p4_ll8/sta_checks_corners.csv, results/asic/p4_ll8/macro_paths.csv, results/asic/librelane_run_table.csv, flow/librelane/triad_bisr_top/config.json]
-    reproduce: "bash flow/librelane/run.sh p4_ll8 && bash flow/librelane/drc_blackbox.sh p4_ll8"
+    evidence: [results/asic/p10_c1, results/asic/p10_c1/sta_checks_summary.csv, results/asic/p10_c1/sta_checks_corners.csv, results/asic/p10_c1/macro_paths.csv, results/asic/librelane_run_table.csv, flow/librelane/triad_bisr_top/config.json]
+    reproduce: "bash flow/librelane/run.sh p10_c1 && bash flow/librelane/drc_blackbox.sh p10_c1"
     status: partial
-    caveats: "LibreLane 3.0.17, run p4_ll8. Not sign-off clean: max-slew (9032 pins at the slow corner, 753 typical), max-fanout (2550) and max-cap (30 at the typical corner, 57 at the slow corner) violations remain. At the slow corner 4696 of the 9032 slew violations are pins of antenna diodes and 4075 more are the pins those diodes are attached to (97 % together); no cause is claimed. The macro liberty is OpenRAM's analytical model for the TT corner only and is used in all nine corners, so slow-corner slack through the macro is optimistic. Magic reports 568 nwell.4 errors inside the macro. Gate-level simulation is functional only; SDF annotation did not work in Icarus."
+    caveats: "LibreLane 3.0.17, run p10_c1 (RTL with the budget audit; p4_ll8 was the layout of the RTL before it). Not sign-off clean: max-slew (9753 pins at the slow corner, 680 typical), max-fanout (2826) and max-cap (11 at the typical corner, 36 at the slow corner) violations remain. At the slow corner 4973 of the 9753 slew violations are pins of antenna diodes and 4322 more are the pins those diodes are attached to (95 % together); no cause is claimed. The macro liberty is OpenRAM's analytical model for the TT corner only and is used in all nine corners, so slow-corner slack through the macro is optimistic. Magic reports 568 nwell.4 errors inside the macro. Gate-level simulation is functional only; SDF annotation did not work in Icarus. The 20 ns clock holds for this single-memory wrapper only: the in-field and multi-memory layouts (p10_l10, p10_m5c) close at 21 ns."
 
   - id: L2-protocol
     level: 2
@@ -110,7 +110,7 @@ claims:
     evidence: [results/reliability/fit_summary.csv, docs/07_reliability.md, model/triad/reliability.py]
     reproduce: "python model/analysis/fit_report.py"
     status: partial
-    caveats: "Raw soft-error rate is from the literature (mitra2005, autran2015), not measured on this macro; same-word double upsets are a sensitivity parameter only (results/reliability/fit_sensitivity.csv). The ceiling holds for faults that the per-partition passes observe; inter-partition coupling faults are corrected by the ECC without being counted (see L2-faultmodels)."
+    caveats: "Raw soft-error rate is from the literature (mitra2005, autran2015), not measured on this macro; same-word double upsets are a sensitivity parameter only (results/reliability/fit_sensitivity.csv). Since the budget audit the ceiling also covers words that reach the ECC through inter-partition coupling: they are counted and a die over the budget is rejected (see L2-faultmodels). It holds for the faults that the audit pass (March C-, one background) or pass 3 sensitises; a fault that neither sensitises is not counted."
 
   - id: L2-area
     level: 2

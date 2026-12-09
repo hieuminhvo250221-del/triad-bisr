@@ -121,7 +121,7 @@ lõi; kho từ ECC pipelined có thể lấy lại 20 ns nhưng đòi hỏi mộ
 
 **15. Magic báo 568 lỗi DRC thì sao?**
 Đều là một luật n-well (`nwell.4`) bên trong macro OpenRAM dùng nguyên; khi trừu tượng hoá macro thì còn 0. Macro được
-coi là IP đã kiểm trong LVS và DRC. Tôi không sửa macro. Nguồn: `results/asic/p4_ll8/drc.magic.rpt`, `drc_blackbox.rpt`.
+coi là IP đã kiểm trong LVS và DRC. Tôi không sửa macro. Nguồn: `results/asic/p10_c1/drc.magic.rpt`, `drc_blackbox.rpt`.
 
 **16. Timing qua macro có tin được không?**
 Chỉ một phần. Thư viện timing của macro chỉ có góc điển hình và là mô hình giải tích của OpenRAM, được dùng cho cả 9

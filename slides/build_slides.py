@@ -200,7 +200,7 @@ MISSING_BIST = "missing input: results/verification/bist_time.csv"
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 PROTO = ROOT / "results" / "protocol" / "protocol_oehler_d2_R2_S2_K8.png"
-LAYOUT = ROOT / "results" / "asic" / "p4_ll8" / "layout.png"
+LAYOUT = ROOT / "results" / "asic" / (ROOT / "results" / "asic" / "CURRENT").read_text(encoding="utf-8").strip() / "layout.png"
 BODY_TOP = Inches(1.45)
 CONTENT_W = SW - 2 * MARGIN
 R = PP_ALIGN.RIGHT
