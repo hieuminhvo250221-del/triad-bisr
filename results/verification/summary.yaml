@@ -1,5 +1,5 @@
 # Hand-maintained record of the last full regression (update after every run of the gates below).
-commit: phase 10 (audit RTL)
+commit: phase 11 (registered-store audit RTL)
 rtl_config_for_layout: {pbits: 4, r: 2, nbg: 6}
 gates:
   - {id: model_tests, name: "Python golden-model and theory tests", command: "pytest -q model", result: "138 passed", status: ok}
@@ -22,11 +22,13 @@ gates:
   - {id: life_transparency, name: "TRIAD-L: scrubbing off, same result and cycle count as the original wrapper", command: "MASS_TOP=triad_life_top bash tb/mass.sh (see model/analysis/life_transparency.py)", result: "35,000 fault maps, identical results and identical cycle counts", status: ok}
   - {id: life_system, name: "TRIAD-L: directed system tests (scrub, classification, promotion, user/scrubber races)", command: "bash tb/regress_life.sh", result: "20 of 20 in each of 2 configurations", status: ok}
   - {id: life_mass, name: "TRIAD-L: Verilator scoreboard against the scrub model and the user-data invariants", command: "bash tb/mass_life.sh", result: "30,000 chips, 0 mismatches", status: ok}
-  - {id: life_mutation, name: "TRIAD-L: injected bugs in the new modules detected", command: "bash tb/mutation_life.sh", result: "18 of 18", status: ok}
-  - {id: life_gls, name: "TRIAD-L: post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls_life.sh p10_l10", result: "8 of 8 cases on the audit-RTL netlist, including one inter-partition coupling case", status: warn}
+  - {id: life_mutation, name: "TRIAD-L: injected bugs in the new modules detected", command: "bash tb/mutation_life.sh", result: "24 of 24 (18 + 6 for the registered store; 2 of the 6 detected only by the unit test)", status: ok}
+  - {id: life_gls, name: "TRIAD-L: post-route gate-level simulation (functional, no SDF)", command: "bash tb/gls_life.sh p11_l1", result: "8 of 8 cases on the p11_l1 netlist (20 ns, registered-store audit RTL), same cycle counts as p10_l10, including one inter-partition coupling case", status: warn}
   - {id: soc_scenarios, name: "TRIAD-SoC: PicoRV32 on the repaired memory, seven scenarios and random dies against the models", command: "bash fw/build.sh; bash tb/regress_soc.sh", result: "7 of 7 scenarios, 20 of 20 random dies agree with the model", status: warn}
   - {id: soc_mutation, name: "TRIAD-SoC: injected bugs in the new files detected", command: "bash tb/mutation_soc.sh", result: "11 of 11", status: ok}
   - {id: formal_audit, name: "Formal: ECC-word audit store - no duplicates, count monotonic, bounded, over == count > K", command: "bash formal/run.sh audit", result: "proved by induction on a 4-entry store", status: ok}
+  - {id: formal_audit_eq, name: "Formal: registered ECC-word store ecc_audit_p cycle-identical to ecc_audit at its ports", command: "bash formal/run.sh audit_p audit_eq", result: "equivalence proved unbounded on a 4-entry store; real size (31 entries) bounded to depth 45, no counter-example; in-module properties proved by k-induction", status: warn}
+  - {id: life_audit_unit, name: "Unit test: ecc_audit vs ecc_audit_p, random traffic at the real size", command: "bash tb/run.sh audit_pair_tb test_audit ../rtl/ecc_audit.v ../rtl/ecc_audit_p.v ../rtl/alloc_enum.v audit_pair_tb.v", result: "210,000 random cycles, events in consecutive cycles, outputs equal every cycle, count/multi equal a reference model", status: ok}
   - {id: fault_models, name: "Fault models beyond stuck-at against the functional reference (13 classes x K in {0,8} x 300 dies)", command: "bash tb/mass_fm.sh", result: "7,800 dies, 0 mismatches, 0 over budget", status: ok}
   - {id: mutation_mass, name: "Mutation check with random stuck-at maps only (MASS=1200)", command: "MASS=1200 bash tb/mutation_check.sh", result: "22 of 30; 8 out of reach of stuck-at-only maps by design", status: warn}
 system_configs: ["PBITS=4 R=2", "PBITS=2 R=1", "PBITS=3 R=4"]

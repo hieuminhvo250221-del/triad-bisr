@@ -12,7 +12,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 seed="${1:-20261129}"; jobs="${2:-6}"
 root="${LIFE_DIR:-build/mass_life/scoreboard}"
 out="${LIFE_OUT:-build/export/verification}"
-RTL="${LIFE_RTL_FILES:-rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_ldp.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v}"
+RTL="${LIFE_RTL_FILES:-rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_ldp.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit_p.v rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v}"
 mkdir -p "$root"
 rc=0
 cfgs="${LIFE_CFGS:-8 24 4 2 20000;8 24 3 4 5000;8 32 4 2 5000}"

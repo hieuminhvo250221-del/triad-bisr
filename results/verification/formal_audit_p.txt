@@ -1,0 +1,9 @@
+# Formal evidence for the ECC-word audit store pair (phase 11). One line per proof: file, engine, size, result, runtime.
+# Full logs in results/verification/formal_audit_p/ (small proofs re-run clean on 2026-12-10, together about 2 min).
+
+formal/audit.sby       engine smtbmc bitwuzla  4-entry store (AW=3 CW=6 NE=4)   PASS - in-module properties of ecc_audit (no duplicates, monotone bounded count, over == count > K) proved by k-induction   ~1 min
+formal/audit_p.sby     engine smtbmc bitwuzla  4-entry store (AW=3 CW=6 NE=4)   PASS - the same in-module properties of ecc_audit_p proved by k-induction (only the source mutual-exclusion assumption)   ~1 min
+formal/audit_eq.sby    engine abc pdr          4-entry store (AW=3 CW=6 NE=4)   PASS - equivalence miter ecc_audit vs ecc_audit_p, free inputs, no event assumptions: outputs cycle-identical, proved UNBOUNDED ("Property proved")   0.29 s
+formal/audit_eq_big.sby    engine smtbmc bitwuzla, mode bmc  real size (AW=8 CW=30 NE=31)   PASS - bounded equivalence to depth 45, no counter-example   24 min
+formal/audit_eq_pdrbig.sby engine abc pdr      real size (AW=8 CW=30 NE=31)     TIMEOUT - unbounded PDR attempt at the real size did not finish in 30 min (killed); the unbounded proof stands at the reduced size only
+non-vacuity            two seeded bugs in ecc_audit_p (forward compare tied low; count without the insertion in flight) make the small proof FAIL after 13 and 11 steps with counter-example traces   see vacuity_fwd.log / vacuity_count.log

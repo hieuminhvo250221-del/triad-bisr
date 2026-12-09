@@ -9,14 +9,14 @@
         "dir::../../../rtl/alloc_enum.v",
         "dir::../../../rtl/alloc_dp.v",
         "dir::../../../rtl/bisr_ctrl.v",
-        "dir::../../../rtl/ecc_audit.v",
+        "dir::../../../rtl/ecc_audit_p.v",
         "dir::../../../rtl/triad_mem2.v",
         "dir::../../../rtl/triad_life_top.v",
         "dir::../../common/sram_blackbox.v"
     ],
     "CLOCK_PORT": "clk",
     "CLOCK_NET": "clk",
-    "CLOCK_PERIOD": 21,
+    "CLOCK_PERIOD": 20,
     "FP_SIZING": "absolute",
     "DIE_AREA": [
         0,

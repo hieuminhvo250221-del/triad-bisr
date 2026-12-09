@@ -140,7 +140,7 @@ module triad_life_top #(
         .clk(clk), .rst_n(rst_n), .init(dp_init), .upd(dp_upd), .part(dp_part), .e_flat(e_flat),
         .best_total(best_total), .rd_part(dp_part), .rd_r(dp_rd_r), .rd_q(dp_rd_q));
 
-    ecc_audit #(.AW(AW), .CW(CW)) u_audit (
+    ecc_audit_p #(.AW(AW), .CW(CW)) u_audit (
         .clk(clk), .rst_n(rst_n), .clear(cfg_clear), .cfg_k(cfg_k),
         .seed_we(seed_we), .seed_addr(spare_addr),
         .a_valid(f_valid & aud_active), .a_addr(f_addr), .a_diff(f_diff),

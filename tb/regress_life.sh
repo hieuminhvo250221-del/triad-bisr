@@ -5,9 +5,10 @@
 # model), both PBITS=4 R=2 NBG=1.  LIFE_RTL overrides the RTL file list, LIFE_TAG the build tag,
 # LIFE_TESTS a comma list of tests, LIFE_ONLY the list of configurations (dw24 dw32).
 set -uo pipefail
+rc_audit=0
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD"
-RTL="${LIFE_RTL:-../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/ecc_audit.v ../rtl/triad_ldp.v ../rtl/scrub_ctrl.v ../rtl/triad_mem2.v ../rtl/triad_life_top.v}"
+RTL="${LIFE_RTL:-../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/mbist_march.v ../rtl/alloc_enum.v ../rtl/alloc_dp.v ../rtl/bisr_ctrl.v ../rtl/ecc_audit_p.v ../rtl/triad_ldp.v ../rtl/scrub_ctrl.v ../rtl/triad_mem2.v ../rtl/triad_life_top.v}"
 tag="${LIFE_TAG:-life}"
 run() {  # name dw
   local out="$root/build/sim/${tag}_$1"
@@ -22,6 +23,10 @@ run() {  # name dw
     return 1
   fi
 }
+if [ -z "${LIFE_ONLY:-}" ] && [ -z "${LIFE_TESTS:-}" ]; then
+  echo "== audit unit test =="
+  bash tb/run.sh audit_pair_tb test_audit ../rtl/ecc_audit.v ../rtl/ecc_audit_p.v ../rtl/alloc_enum.v audit_pair_tb.v | tail -1 || rc_audit=1
+fi
 pids=()
 for r in ${LIFE_ONLY:-dw24 dw32}; do
   case $r in dw24) run dw24 24 & ;; dw32) run dw32 32 & ;; esac
@@ -47,4 +52,4 @@ for name, dw in (("dw24", 24), ("dw32", 32)):
 out.write_text("\n".join(rows) + "\n")
 __PY_END__
 fi
-exit $rc
+exit $((rc | rc_audit))

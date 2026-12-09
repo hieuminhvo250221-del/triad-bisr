@@ -16,7 +16,7 @@ triad_life_top_p4_r2,triad_life_top,4,2,bisr_ctrl,2645,291,48,1
 triad_life_top_p4_r2,triad_life_top,4,2,mbist_march,6201,661,87,1
 triad_life_top_p4_r2,triad_life_top,4,2,alloc_enum,37341,3996,649,1
 triad_life_top_p4_r2,triad_life_top,4,2,alloc_dp,4298,459,66,1
-triad_life_top_p4_r2,triad_life_top,4,2,ecc_audit,11559,778,265,1
+triad_life_top_p4_r2,triad_life_top,4,2,ecc_audit_p,11968,820,275,1
 triad_life_top_p4_r2,triad_life_top,4,2,triad_ldp,30851,2969,540,1
 triad_life_top_p4_r2,triad_life_top,4,2,scrub_ctrl,3960,369,91,1
 triad_life_top_p4_r2,triad_life_top,4,2,triad_mem2,-1,1,0,1
@@ -25,7 +25,7 @@ triad_life_top_p4_r2,triad_life_top,4,2,word_class,1724,280,0,17
 triad_life_top_p4_r2,triad_life_top,4,2,triad_life_top,713,142,0,1
 triad_life_top_p4_r2,triad_life_top,4,2,ecc30_24_dec,1266,144,0,2
 triad_life_top_p4_r2,triad_life_top,4,2,ecc30_24_enc,603,48,0,2
-triad_life_top_p4_r2,triad_life_top,4,2,TOTAL,132341,15090,1746,1
+triad_life_top_p4_r2,triad_life_top,4,2,TOTAL,132750,15132,1756,1
 triad_bisr_top_p3_r4,triad_bisr_top,3,4,bisr_ctrl,2640,290,48,1
 triad_bisr_top_p3_r4,triad_bisr_top,3,4,mbist_march,6201,661,87,1
 triad_bisr_top_p3_r4,triad_bisr_top,3,4,alloc_enum,71931,7923,1208,1
@@ -43,7 +43,7 @@ triad_life_top_p3_r4,triad_life_top,3,4,bisr_ctrl,2643,289,48,1
 triad_life_top_p3_r4,triad_life_top,3,4,mbist_march,6201,661,87,1
 triad_life_top_p3_r4,triad_life_top,3,4,alloc_enum,71858,7903,1208,1
 triad_life_top_p3_r4,triad_life_top,3,4,alloc_dp,7706,923,94,1
-triad_life_top_p3_r4,triad_life_top,3,4,ecc_audit,11559,778,265,1
+triad_life_top_p3_r4,triad_life_top,3,4,ecc_audit_p,11968,820,275,1
 triad_life_top_p3_r4,triad_life_top,3,4,triad_ldp,28695,2940,522,1
 triad_life_top_p3_r4,triad_life_top,3,4,scrub_ctrl,3990,358,91,1
 triad_life_top_p3_r4,triad_life_top,3,4,triad_mem2,-1,1,0,1
@@ -52,4 +52,4 @@ triad_life_top_p3_r4,triad_life_top,3,4,word_class,1724,280,0,33
 triad_life_top_p3_r4,triad_life_top,3,4,triad_life_top,713,142,0,1
 triad_life_top_p3_r4,triad_life_top,3,4,ecc30_24_dec,1266,144,0,2
 triad_life_top_p3_r4,triad_life_top,3,4,ecc30_24_enc,603,48,0,2
-triad_life_top_p3_r4,triad_life_top,3,4,TOTAL,195724,23899,2315,1
+triad_life_top_p3_r4,triad_life_top,3,4,TOTAL,196133,23941,2325,1

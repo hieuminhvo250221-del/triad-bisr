@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v", "ecc_audit.v",
+FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v", "ecc_audit_p.v",
          "scrub_ctrl.v", "triad_mem2.v", "triad_life_top.v", "soc_bootmem.v", "soc_uart_tx.v", "soc_bridge.v",
          "soc_csr.v", "triad_soc_top.v"]
 ONLY = os.environ.get("ONLY", "")

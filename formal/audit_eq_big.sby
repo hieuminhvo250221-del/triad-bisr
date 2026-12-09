@@ -1,0 +1,22 @@
+[options]
+mode bmc
+depth 45
+timeout 1800
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal audit_eq_formal.v
+read -formal ecc_audit.v
+read -formal ecc_audit_p.v
+read -formal alloc_enum.v
+chparam -set AW 8 -set CW 30 -set NE 31 audit_eq_formal
+prep -top audit_eq_formal
+flatten
+
+[files]
+audit_eq_formal.v
+../rtl/ecc_audit.v
+../rtl/ecc_audit_p.v
+../rtl/alloc_enum.v

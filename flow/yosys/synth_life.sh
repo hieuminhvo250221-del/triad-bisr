@@ -16,7 +16,7 @@ for pr in "4 2" "3 4"; do
   set -- $pr
   for design in triad_bisr_top triad_life_top; do
     if [ "$design" = triad_bisr_top ]; then files="$ecc rtl/triad_datapath.v $core rtl/triad_mem.v rtl/triad_bisr_top.v"
-    else files="$ecc rtl/triad_ldp.v $core rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v"; fi
+    else files="$ecc rtl/triad_ldp.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit_p.v rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v"; fi
     name="${design}_p$1_r$2"
     out="$TRIAD_BUILD/yosys/$name"; mkdir -p "$out"
     if [ -z "${REPARSE:-}" ] || [ ! -f "$out/area.rpt" ]; then

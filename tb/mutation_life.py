@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v", "ecc_audit.v",
+FILES = ["ecc30_24.v", "ecc39_32.v", "triad_ldp.v", "mbist_march.v", "alloc_enum.v", "alloc_dp.v", "bisr_ctrl.v", "ecc_audit_p.v",
          "scrub_ctrl.v", "triad_mem2.v", "triad_life_top.v"]
 CHIPS = os.environ.get("MUT_CHIPS", "120")
 ONLY = os.environ.get("ONLY", "")
@@ -40,6 +40,18 @@ MUTANTS = [
      "assign stat_ecc_words   = (aud_count > best_total) ? aud_count : best_total;", "assign stat_ecc_words   = best_total;"),
     ("same-cycle user write at MIG not blocked", "scrub_ctrl.v", "assign mig_we     = (state == S_MIG) && !dirty_now;",
      "assign mig_we     = (state == S_MIG);"),
+    ("audit pipe: forward compare dropped", "ecc_audit_p.v", "wire         fwd = v2 & ~dup2 & (a2 == ins_a);",
+     "wire         fwd = 1'b0;"),
+    ("audit pipe: in-flight duplicate not registered", "ecc_audit_p.v", "dup2 <= present | fwd;",
+     "dup2 <= 1'b0;"),
+    ("audit pipe: count ignores the insertion in flight", "ecc_audit_p.v",
+     "assign count = !ins ? cnt : (cnt < NE) ? cnt + 6'd1 : NEP1;", "assign count = cnt;"),
+    ("audit pipe: over uses >= instead of >", "ecc_audit_p.v", "assign over = (count > {1'b0, cfg_k});",
+     "assign over = (count >= {1'b0, cfg_k});"),
+    ("audit pipe: store does not de-duplicate", "ecc_audit_p.v", "if (i < cnt && mem[i] == ins_a) present = 1'b1;",
+     "if (0) present = 1'b1;"),
+    ("audit pipe: spare-word hit ignored", "ecc_audit_p.v", "ins_v <= seed_we | l_valid | (a_valid & ~a_hit & c_single);",
+     "ins_v <= seed_we | l_valid | (a_valid & c_single);"),
 ]
 
 
@@ -85,6 +97,15 @@ def main() -> int:
             out.append(f"detected     {name}   [scoreboard]")
             rows.append((name, "scoreboard"))
             continue
+        if fname == "ecc_audit_p.v":
+            rc, txt = run("bash tb/run.sh audit_pair_tb test_audit "
+                          f"../rtl/ecc_audit.v ../build/tmp/ml_{n}/rtl/ecc_audit_p.v ../build/tmp/ml_{n}/rtl/alloc_enum.v audit_pair_tb.v", {})
+            (d / "unit.log").write_text(txt)
+            if rc != 0:
+                out.append(f"detected     {name}   [unit]")
+                rows.append((name, "unit"))
+                print(out[-1], flush=True)
+                continue
         files_rel = " ".join(f"../build/tmp/ml_{n}/rtl/{f}" for f in FILES)
         rc, txt = run("bash tb/regress_life.sh", {"LIFE_RTL": files_rel, "LIFE_TAG": f"ml{n}", "LIFE_ONLY": "dw24"})
         (d / "cocotb.log").write_text(txt)

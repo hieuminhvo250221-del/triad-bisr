@@ -11,7 +11,7 @@ sc="${1:?usage: soc.sh <s1_clean|s2_repaired|s3_rejected|s4_infield|s5_uncorrect
 case "$sc" in s1_clean|s2_repaired|s3_rejected|s4_infield|s5_uncorrectable) ;; *) echo "unknown scenario $sc"; exit 2 ;; esac
 [ -f build/soc/firmware.hex ] || bash fw/build.sh > /dev/null
 rtl=../rtl
-SRC="$rtl/ecc30_24.v $rtl/ecc39_32.v $rtl/triad_ldp.v $rtl/mbist_march.v $rtl/alloc_enum.v $rtl/alloc_dp.v $rtl/bisr_ctrl.v $rtl/ecc_audit.v $rtl/scrub_ctrl.v $rtl/triad_mem2.v $rtl/triad_life_top.v ../third_party/picorv32/picorv32.v $rtl/soc_bootmem.v $rtl/soc_uart_tx.v $rtl/soc_bridge.v $rtl/soc_csr.v $rtl/triad_soc_top.v soc_tb.v"
+SRC="$rtl/ecc30_24.v $rtl/ecc39_32.v $rtl/triad_ldp.v $rtl/mbist_march.v $rtl/alloc_enum.v $rtl/alloc_dp.v $rtl/bisr_ctrl.v $rtl/ecc_audit_p.v $rtl/scrub_ctrl.v $rtl/triad_mem2.v $rtl/triad_life_top.v ../third_party/picorv32/picorv32.v $rtl/soc_bootmem.v $rtl/soc_uart_tx.v $rtl/soc_bridge.v $rtl/soc_csr.v $rtl/triad_soc_top.v soc_tb.v"
 out="$PWD/build/sim/demo_soc"; rm -rf "$out"; mkdir -p "$out"
 : > "$out.log"
 start=$(date +%s.%N)

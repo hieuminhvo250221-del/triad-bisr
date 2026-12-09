@@ -1,0 +1,170 @@
+SBY  4:18:29 [../build/formal/audit_eq] Removing directory '/home/hieu/work/triad_bisr/build/formal/audit_eq'.
+SBY  4:18:29 [../build/formal/audit_eq] Copy '/home/hieu/work/triad_bisr/formal/audit_eq_formal.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_eq/src/audit_eq_formal.v'.
+SBY  4:18:29 [../build/formal/audit_eq] Copy '/home/hieu/work/triad_bisr/formal/../rtl/ecc_audit.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_eq/src/ecc_audit.v'.
+SBY  4:18:29 [../build/formal/audit_eq] Copy '/home/hieu/work/triad_bisr/formal/../rtl/ecc_audit_p.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_eq/src/ecc_audit_p.v'.
+SBY  4:18:29 [../build/formal/audit_eq] Copy '/home/hieu/work/triad_bisr/formal/../rtl/alloc_enum.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_eq/src/alloc_enum.v'.
+SBY  4:18:29 [../build/formal/audit_eq] engine_0: abc pdr
+SBY  4:18:29 [../build/formal/audit_eq] base: starting process "cd ../build/formal/audit_eq/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY  4:18:29 [../build/formal/audit_eq] base: Warning: Replacing memory \mem with list of registers. See ecc_audit_p.v:86
+SBY  4:18:29 [../build/formal/audit_eq] base: Warning: Replacing memory \mem with list of registers. See ecc_audit.v:70
+SBY  4:18:29 [../build/formal/audit_eq] base: Warning: Drivers conflicting with a constant 1'0 driver:
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[0] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[1] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[3] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[4] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[5] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[6] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[7] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[8] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[9] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[10] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[11] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[12] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[13] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[14] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[15] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[16] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[17] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[18] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[19] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[20] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[21] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[22] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[23] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[24] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[25] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[26] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[27] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[28] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[29] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[30] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[31] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: Warning: Drivers conflicting with a constant 1'1 driver:
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[2] of cell $procdff$890 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: Warning: Drivers conflicting with a constant 1'0 driver:
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[0] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[1] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[3] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[4] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[5] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[6] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[7] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[8] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[9] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[10] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[11] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[12] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[13] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[14] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[15] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[16] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[17] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[18] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[19] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[20] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[21] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[22] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[23] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[24] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[25] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[26] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[27] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[28] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[29] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[30] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[31] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: Warning: Drivers conflicting with a constant 1'1 driver:
+SBY  4:18:29 [../build/formal/audit_eq] base: port Q[2] of cell $procdff$961 ($dff)
+SBY  4:18:29 [../build/formal/audit_eq] base: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_eq] prep: starting process "cd ../build/formal/audit_eq/model; yosys -ql design_prep.log design_prep.ys"
+SBY  4:18:29 [../build/formal/audit_eq] prep: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_eq] aig: starting process "cd ../build/formal/audit_eq/model; yosys -ql design_aiger.log design_aiger.ys"
+SBY  4:18:30 [../build/formal/audit_eq] aig: Warning: Treating undriven bit audit_eq_formal.\clk like $anyseq.
+SBY  4:18:30 [../build/formal/audit_eq] aig: Warning: Treating a total of 1 undriven bits in audit_eq_formal like $anyseq.
+SBY  4:18:30 [../build/formal/audit_eq] aig: finished (returncode=0)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: starting process "cd ../build/formal/audit_eq; yosys-abc -c 'read_aiger model/design_aiger.aig; fold; strash; pdr -v -l; write_cex -a engine_0/trace.aiw'"
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: ======== ABC command line "read_aiger model/design_aiger.aig; fold; strash; pdr -v -l; write_cex -a engine_0/trace.aiw"
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Warning: The last output is interpreted as a constraint.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: VarMax = 300. FrameMax = 10000. QueMax = 0. TimeMax = 1079. MonoCNF = no. SkipGen = no. SolveAll = no.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 0 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 5 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 6 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 10 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 11 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 14 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 15 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 16 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 18 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 19 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 20 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 21 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 26 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 27 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 31 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 32 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 35 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 36 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 37 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 39 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 40 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 41 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 42 in frame 0 (trivial).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Frame Clauses                                                     Max Queue Flops Time
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 1 : 0 15                                                                1    15      0.01 sec  T/O =  0  PRV = 23
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 2 : 0 26 36                                                             5    47      0.01 sec  T/O =  0  PRV = 23
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 3 in frame 2.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 3 : 0 9 4 37 ~10                                                         2    59      0.02 sec  T/O =  0  PRV = 24
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 4 : 0 9 4 11 30 ~16                                                      2    61      0.02 sec  T/O =  0  PRV = 24
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 5 : 0 9 4 15 39 74 ~18                                                  11    82      0.04 sec  T/O =  0  PRV = 24
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 6 : 0 9 4 15 29 76 72 ~43                                                7    92      0.07 sec  T/O =  0  PRV = 24
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 7 : 0 9 4 15 23 24 56 166 ~63                                            4   104      0.11 sec  T/O =  0  PRV = 24
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 7 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 8 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 9 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 12 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 13 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 17 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 23 in frame 7.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 8 : 0 9 4 15 23 24 34 105 37 ~152                                       10   107      0.15 sec  T/O =  0  PRV = 31
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 8 : 0 9 4 15 23 24 34 108 104 ~152                                      10   111      0.17 sec  T/O =  0  PRV = 31
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 44 in frame 8.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 46 in frame 8.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 47 in frame 8.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 48 in frame 8.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 9 : 0 9 4 15 23 24 23 51 97 67 ~193                                     13   111      0.21 sec  T/O =  0  PRV = 35
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 9 : 0 9 4 15 23 24 23 51 97 76 ~193                                      2   111      0.22 sec  T/O =  0  PRV = 35
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 24 in frame 9.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 25 in frame 9.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 43 in frame 9.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: 10 : 0 9 4 15 23 24 23 12 0 0 156 ~197                                    0   111      0.24 sec  T/O =  0  PRV = 38
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 1 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 2 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 4 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 22 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 28 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 29 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 30 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 33 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 34 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 38 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Proved output 45 in frame 49 (converged).
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Block =  102  Oblig =   971  Clause =   590  Call =  6122 (sat=64.2%)  Cex =   0  Start =  13
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: SAT solving =     0.15 sec ( 62.60 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: unsat     =     0.03 sec ( 11.46 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: sat       =     0.12 sec ( 51.15 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Generalize  =     0.11 sec ( 45.78 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Push clause =     0.04 sec ( 16.97 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Ternary sim =     0.01 sec (  3.14 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Containment =     0.00 sec (  0.21 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: CNF compute =     0.01 sec (  2.64 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Refinement  =     0.00 sec (  0.00 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: TOTAL       =     0.24 sec (100.00 %)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Property proved.  Time =     0.25 sec
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Counter-example is not available.
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: finished (returncode=0)
+SBY  4:18:30 [../build/formal/audit_eq] engine_0: Status returned by engine: PASS
+SBY  4:18:30 [../build/formal/audit_eq] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY  4:18:30 [../build/formal/audit_eq] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY  4:18:30 [../build/formal/audit_eq] summary: engine_0 (abc pdr) returned PASS
+SBY  4:18:30 [../build/formal/audit_eq] summary: engine_0 did not produce any traces
+SBY  4:18:30 [../build/formal/audit_eq] DONE (PASS, rc=0)

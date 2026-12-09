@@ -1,0 +1,91 @@
+SBY  4:18:29 [../build/formal/audit_p] Removing directory '/home/hieu/work/triad_bisr/build/formal/audit_p'.
+SBY  4:18:29 [../build/formal/audit_p] Copy '/home/hieu/work/triad_bisr/formal/audit_p_formal.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_p/src/audit_p_formal.v'.
+SBY  4:18:29 [../build/formal/audit_p] Copy '/home/hieu/work/triad_bisr/formal/../rtl/ecc_audit_p.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_p/src/ecc_audit_p.v'.
+SBY  4:18:29 [../build/formal/audit_p] Copy '/home/hieu/work/triad_bisr/formal/../rtl/alloc_enum.v' to '/home/hieu/work/triad_bisr/formal/../build/formal/audit_p/src/alloc_enum.v'.
+SBY  4:18:29 [../build/formal/audit_p] engine_0: smtbmc bitwuzla
+SBY  4:18:29 [../build/formal/audit_p] base: starting process "cd ../build/formal/audit_p/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY  4:18:29 [../build/formal/audit_p] base: Warning: Replacing memory \mem with list of registers. See ecc_audit_p.v:86
+SBY  4:18:29 [../build/formal/audit_p] base: Warning: Drivers conflicting with a constant 1'0 driver:
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[0] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[1] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[3] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[4] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[5] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[6] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[7] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[8] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[9] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[10] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[11] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[12] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[13] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[14] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[15] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[16] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[17] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[18] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[19] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[20] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[21] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[22] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[23] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[24] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[25] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[26] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[27] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[28] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[29] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[30] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[31] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: Warning: Drivers conflicting with a constant 1'1 driver:
+SBY  4:18:29 [../build/formal/audit_p] base: port Q[2] of cell $procdff$528 ($dff)
+SBY  4:18:29 [../build/formal/audit_p] base: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_p] prep: starting process "cd ../build/formal/audit_p/model; yosys -ql design_prep.log design_prep.ys"
+SBY  4:18:29 [../build/formal/audit_p] prep: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_p] smt2: starting process "cd ../build/formal/audit_p/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY  4:18:29 [../build/formal/audit_p] smt2: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: starting process "cd ../build/formal/audit_p; yosys-smtbmc -s bitwuzla --presat --unroll --noprogress -t 12  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: starting process "cd ../build/formal/audit_p; yosys-smtbmc -s bitwuzla --presat --unroll -i --noprogress -t 12  --append 0 --dump-vcd engine_0/trace_induct.vcd --dump-yw engine_0/trace_induct.yw --dump-vlogtb engine_0/trace_induct_tb.v --dump-smtc engine_0/trace_induct.smtc model/design_smt2.smt2"
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Solver: bitwuzla
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: ##   0:00:00  Solver: bitwuzla
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 0..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 0..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: ##   0:00:00  Trying induction in step 12..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 1..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: ##   0:00:00  Trying induction in step 11..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 1..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: ##   0:00:00  Trying induction in step 10..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 2..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 2..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: ##   0:00:00  Temporal induction successful.
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: ##   0:00:00  Status: passed
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_p] engine_0.induction: Status returned by engine for induction: pass
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 3..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 3..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 4..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 4..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 5..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 5..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 6..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 6..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 7..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 7..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 8..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 8..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 9..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 9..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 10..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 10..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assumptions in step 11..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Checking assertions in step 11..
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: ##   0:00:00  Status: passed
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: finished (returncode=0)
+SBY  4:18:29 [../build/formal/audit_p] engine_0.basecase: Status returned by engine for basecase: pass
+SBY  4:18:29 [../build/formal/audit_p] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY  4:18:29 [../build/formal/audit_p] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY  4:18:29 [../build/formal/audit_p] summary: engine_0 (smtbmc bitwuzla) returned pass for basecase
+SBY  4:18:29 [../build/formal/audit_p] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  4:18:29 [../build/formal/audit_p] summary: engine_0 did not produce any traces
+SBY  4:18:29 [../build/formal/audit_p] summary: successful proof by k-induction.
+SBY  4:18:29 [../build/formal/audit_p] DONE (PASS, rc=0)

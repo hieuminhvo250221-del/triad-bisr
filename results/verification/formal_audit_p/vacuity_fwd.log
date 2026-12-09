@@ -1,0 +1,163 @@
+SBY 15:35:11 [audit_eq] Removing directory '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/audit_eq'.
+SBY 15:35:11 [audit_eq] Copy '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/audit_eq_formal.v' to '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/audit_eq/src/audit_eq_formal.v'.
+SBY 15:35:11 [audit_eq] Copy '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/ecc_audit.v' to '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/audit_eq/src/ecc_audit.v'.
+SBY 15:35:11 [audit_eq] Copy '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/ecc_audit_p.v' to '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/audit_eq/src/ecc_audit_p.v'.
+SBY 15:35:11 [audit_eq] Copy '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/alloc_enum.v' to '/home/hieu/work/triad_bisr/build/vaccheck/m_fwd/audit_eq/src/alloc_enum.v'.
+SBY 15:35:11 [audit_eq] engine_0: abc pdr
+SBY 15:35:11 [audit_eq] base: starting process "cd audit_eq/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 15:35:11 [audit_eq] base: Warning: Replacing memory \mem with list of registers. See ecc_audit_p.v:86
+SBY 15:35:11 [audit_eq] base: Warning: Replacing memory \mem with list of registers. See ecc_audit.v:70
+SBY 15:35:11 [audit_eq] base: Warning: Drivers conflicting with a constant 1'0 driver:
+SBY 15:35:11 [audit_eq] base: port Q[0] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[1] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[3] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[4] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[5] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[6] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[7] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[8] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[9] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[10] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[11] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[12] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[13] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[14] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[15] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[16] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[17] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[18] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[19] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[20] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[21] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[22] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[23] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[24] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[25] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[26] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[27] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[28] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[29] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[30] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[31] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: Warning: Drivers conflicting with a constant 1'1 driver:
+SBY 15:35:11 [audit_eq] base: port Q[2] of cell $procdff$886 ($dff)
+SBY 15:35:11 [audit_eq] base: Warning: Drivers conflicting with a constant 1'0 driver:
+SBY 15:35:11 [audit_eq] base: port Q[0] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[1] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[3] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[4] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[5] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[6] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[7] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[8] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[9] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[10] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[11] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[12] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[13] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[14] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[15] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[16] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[17] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[18] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[19] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[20] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[21] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[22] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[23] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[24] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[25] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[26] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[27] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[28] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[29] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[30] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: port Q[31] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: Warning: Drivers conflicting with a constant 1'1 driver:
+SBY 15:35:11 [audit_eq] base: port Q[2] of cell $procdff$957 ($dff)
+SBY 15:35:11 [audit_eq] base: finished (returncode=0)
+SBY 15:35:11 [audit_eq] prep: starting process "cd audit_eq/model; yosys -ql design_prep.log design_prep.ys"
+SBY 15:35:11 [audit_eq] prep: finished (returncode=0)
+SBY 15:35:11 [audit_eq] aig: starting process "cd audit_eq/model; yosys -ql design_aiger.log design_aiger.ys"
+SBY 15:35:12 [audit_eq] aig: Warning: Treating undriven bit audit_eq_formal.\clk like $anyseq.
+SBY 15:35:12 [audit_eq] aig: Warning: Treating a total of 1 undriven bits in audit_eq_formal like $anyseq.
+SBY 15:35:12 [audit_eq] aig: finished (returncode=0)
+SBY 15:35:12 [audit_eq] engine_0: starting process "cd audit_eq; yosys-abc -c 'read_aiger model/design_aiger.aig; fold; strash; pdr -v -l; write_cex -a engine_0/trace.aiw'"
+SBY 15:35:12 [audit_eq] engine_0: ======== ABC command line "read_aiger model/design_aiger.aig; fold; strash; pdr -v -l; write_cex -a engine_0/trace.aiw"
+SBY 15:35:12 [audit_eq] engine_0: Warning: The last output is interpreted as a constraint.
+SBY 15:35:12 [audit_eq] engine_0: VarMax = 300. FrameMax = 10000. QueMax = 0. TimeMax = 1079. MonoCNF = no. SkipGen = no. SolveAll = no.
+SBY 15:35:12 [audit_eq] engine_0: Proved output 0 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 5 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 6 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 10 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 11 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 14 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 15 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 16 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 18 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 19 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 20 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 21 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 26 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 27 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 31 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 32 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 35 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 36 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 37 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 39 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 40 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 41 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Proved output 42 in frame 0 (trivial).
+SBY 15:35:12 [audit_eq] engine_0: Frame Clauses                                                     Max Queue Flops Time
+SBY 15:35:12 [audit_eq] engine_0: 1 : 0 15                                                                1    15      0.01 sec  T/O =  0  PRV = 23
+SBY 15:35:12 [audit_eq] engine_0: 2 : 0 26 36                                                             5    47      0.01 sec  T/O =  0  PRV = 23
+SBY 15:35:12 [audit_eq] engine_0: Proved output 3 in frame 2.
+SBY 15:35:12 [audit_eq] engine_0: 3 : 0 9 4 35 ~12                                                         2    59      0.02 sec  T/O =  0  PRV = 24
+SBY 15:35:12 [audit_eq] engine_0: 4 : 0 9 4 10 31 ~16                                                      2    61      0.02 sec  T/O =  0  PRV = 24
+SBY 15:35:12 [audit_eq] engine_0: 5 : 0 9 4 8 16 13 ~18                                                    6    61      0.03 sec  T/O =  0  PRV = 24
+SBY 15:35:12 [audit_eq] engine_0: Block =   42  Oblig =   135  Clause =    84  Call =   592 (sat=46.8%)  Cex =   0  Start =   0
+SBY 15:35:12 [audit_eq] engine_0: SAT solving =     0.01 sec ( 14.93 %)
+SBY 15:35:12 [audit_eq] engine_0: unsat     =     0.00 sec (  0.35 %)
+SBY 15:35:12 [audit_eq] engine_0: sat       =     0.01 sec ( 14.58 %)
+SBY 15:35:12 [audit_eq] engine_0: Generalize  =     0.00 sec (  6.02 %)
+SBY 15:35:12 [audit_eq] engine_0: Push clause =     0.00 sec (  5.67 %)
+SBY 15:35:12 [audit_eq] engine_0: Ternary sim =     0.00 sec (  2.02 %)
+SBY 15:35:12 [audit_eq] engine_0: Containment =     0.00 sec (  0.05 %)
+SBY 15:35:12 [audit_eq] engine_0: CNF compute =     0.00 sec (  4.02 %)
+SBY 15:35:12 [audit_eq] engine_0: Refinement  =     0.00 sec (  0.10 %)
+SBY 15:35:12 [audit_eq] engine_0: TOTAL       =     0.04 sec (100.00 %)
+SBY 15:35:12 [audit_eq] engine_0: Output 1 of miter "model/design_aiger" was asserted in frame 5.  Time =     0.04 sec
+SBY 15:35:12 [audit_eq] engine_0: finished (returncode=0)
+SBY 15:35:12 [audit_eq] engine_0: Status returned by engine: FAIL
+SBY 15:35:12 [audit_eq] smt2: starting process "cd audit_eq/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 15:35:12 [audit_eq] engine_0: starting process "cd audit_eq; yosys-witness aiw2yw engine_0/trace.aiw model/design_aiger.ywa engine_0/trace_aiw.yw"
+SBY 15:35:12 [audit_eq] smt2: finished (returncode=0)
+SBY 15:35:12 [audit_eq] engine_0: Converting AIGER witness trace 'engine_0/trace.aiw' to Yosys witness trace 'engine_0/trace_aiw.yw'...
+SBY 15:35:12 [audit_eq] engine_0: Using Yosys witness AIGER map file 'model/design_aiger.ywa'
+SBY 15:35:12 [audit_eq] engine_0: Converted 6 time steps.
+SBY 15:35:12 [audit_eq] engine_0: finished (returncode=0)
+SBY 15:35:12 [audit_eq] engine_0: starting process "cd audit_eq; yosys-smtbmc -s yices --noprogress --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc --yw engine_0/trace_aiw.yw model/design_smt2.smt2"
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Solver: yices
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Skipping step 0..
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Skipping step 1..
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Skipping step 2..
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Skipping step 3..
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Skipping step 4..
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Checking assertions in step 5..
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  BMC failed!
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Assert failed in audit_eq_formal: audit_eq_formal.v:35.13-35.38 (_witness_.check_audit_eq_formal_v_35_assert_30)
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Assert failed in audit_eq_formal: ecc_audit_p.v:114.44-114.65 (_witness_.check_flatten_dut1__ecc_audit_p_v_114_assert_183)
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace.vcd
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace_tb.v
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace.smtc
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace.yw
+SBY 15:35:12 [audit_eq] engine_0: ##   0:00:00  Status: FAILED
+SBY 15:35:12 [audit_eq] engine_0: finished (returncode=1)
+SBY 15:35:12 [audit_eq] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 15:35:12 [audit_eq] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 15:35:12 [audit_eq] summary: engine_0 (abc pdr) returned FAIL
+SBY 15:35:12 [audit_eq] summary: counterexample trace: audit_eq/engine_0/trace.vcd
+SBY 15:35:12 [audit_eq] summary:   failed assertion audit_eq_formal._witness_.check_audit_eq_formal_v_35_assert_30 at audit_eq_formal.v:35.13-35.38 step 5
+SBY 15:35:12 [audit_eq] summary:   failed assertion audit_eq_formal._witness_.check_flatten_dut1__ecc_audit_p_v_114_assert_183 at ecc_audit_p.v:114.44-114.65 step 5
+SBY 15:35:12 [audit_eq] DONE (FAIL, rc=2)

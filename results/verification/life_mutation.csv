@@ -17,3 +17,9 @@ mutant,detected_by
 "audit: rhit dropped from rmeta",scoreboard
 "audit: stat_ecc_words ignores the store",cocotb
 "same-cycle user write at MIG not blocked",cocotb
+"audit pipe: forward compare dropped",unit
+"audit pipe: in-flight duplicate not registered",scoreboard
+"audit pipe: count ignores the insertion in flight",unit
+"audit pipe: over uses >= instead of >",scoreboard
+"audit pipe: store does not de-duplicate",scoreboard
+"audit pipe: spare-word hit ignored",scoreboard

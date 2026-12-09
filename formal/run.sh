@@ -7,12 +7,15 @@
 #   dp.sby         dynamic programme: optimal and attained, for four (P, R) sizes      (complete bounded check)
 #   steer.sby      free-form traffic on the steering datapath                          (bounded, depth 11)
 #   audit.sby      ECC-word store: no duplicates, count monotone, count <= NE+1, over == (count > K) (induction)
+#   audit_p.sby    the same properties for the registered store ecc_audit_p (induction)
+#   audit_eq.sby   ecc_audit_p cycle-identical to ecc_audit at the small size (abc pdr, unbounded)
+#   audit_eq_big.sby  the same at the real size (bounded, depth 45, 30 min limit; not in the default list)
 # Usage: bash formal/run.sh [file | file:task ...]     (default: all)
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p ../build/formal
 fail=0
-[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit
+[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit audit_p audit_eq
 for it in "$@"; do
   f="${it%%:*}"; task=""; [ "$it" != "$f" ] && task="${it#*:}"
   log="../build/formal/$f${task:+_$task}.log"
