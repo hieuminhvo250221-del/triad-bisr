@@ -2,6 +2,48 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-10 — Pha 11: kho đếm ECC có tầng thanh ghi, TRIAD-L về 20 ns
+
+**Cái gì và vì sao.** Ở layout 21 ns của TRIAD-L (`p10_l10`), 255 đường setup xấu nhất đều là phép tra cứu của kho
+từ ECC chạy tiếp vào các write-enable của 248 flip-flop (+0,35 ns ở 21 ns, mọi thứ khác >= 2,88 ns); ở lõi cone
+này có 5,1 ns ở 20 ns. Vì vậy chỉ TRIAD-L (và SoC) dùng một bản kho thứ hai `rtl/ecc_audit_p.v`: thêm một tầng
+thanh ghi, phần chèn đang trên đường được so sánh tường minh. Các chân `busy/count/over/multi` giống hệt
+`ecc_audit` theo từng chu kỳ, nên kết quả và số chu kỳ BIST không đổi; wrapper một bộ nhớ và TRIAD-M giữ
+`ecc_audit` và các file RTL của chúng nguyên byte (chứng cớ `p10_c1`/`p10_m5c` còn nguyên giá trị). Mức kỹ thuật
+(level 2/3), không phải đóng góp mới.
+
+**Bằng chứng.**
+- Miter tương đương hai bản kho, đầu vào tự do, không giả thiết về sự kiện: chứng minh **không chặn** (`abc pdr`)
+  trên kho thu nhỏ (3 bit địa chỉ, 6 bit mã, 4 mục); kiểm tra chặn ở kích thước thật (8/30/31) tới độ sâu 45,
+  không phản ví dụ (24 phút); **lần thử PDR không chặn ở kích thước thật KHÔNG xong trong 30 phút**. Không rỗng:
+  hai lỗi gieo làm chứng minh thất bại sau 13 và 11 bước (`results/verification/formal_audit_p.txt`).
+- Tính chất trong module của `ecc_audit_p` (không trùng, count đơn điệu chặn, over == count > K): quy nạp k trên
+  kho 4 mục, chỉ còn giả thiết loại trừ lẫn nhau của các nguồn.
+- Kiểm thử đơn vị cặp ở kích thước thật: 210 000 chu kỳ ngẫu nhiên, sự kiện ở các chu kỳ liên tiếp, đầu ra bằng
+  nhau từng chu kỳ.
+- Mutation TRIAD-L 24/24 (18 + 6 mới cho kho; 2 trong 6 chỉ bị kiểm thử đơn vị bắt); scoreboard 30 000 chip 0
+  mismatch, mọi con số khớp kết quả trước; transparency 35 000 map cùng kết quả cùng số chu kỳ (CSV không đổi);
+  SoC 7 kịch bản + 20 die ngẫu nhiên đạt, mutation 11/11; GLS của `p11_l1` 8/8 cùng số chu kỳ với `p10_l10`.
+
+**Layout `p11_l1` (nay là `results/asic/CURRENT_LIFE`).** Clock **20 ns** trên cùng die 1300×840 như `p10_l10`
+(cao hơn 120 µm — phần giá của kiểm toán vẫn còn): setup xấu nhất +0,800 ns (max_ss), hold +0,204 ns (max_ff),
+removal +0,617; routing/KLayout/LVS/antenna 0; Magic 683 trong macro, 0 khi macro trừu tượng; cone xấu nhất giờ
+là thanh ghi background của máy March (`u_march.bg`), cone của kho có 3,66 ns. Vẫn không sạch sign-off:
+slew 9 666 chân ở góc chậm (738 typical), fanout 3 061, cap 60/37. `p10_l10` giữ trong bảng run làm lịch sử.
+
+**Chi phí.** `ecc_audit_p` 11 968 µm²/820 cell/275 FF so với 11 559/778/265 (+409 µm², +10 FF); TRIAD-L 132 750
+µm² (16P/2S) và 196 133 µm² (8P/4S); logic SoC 249 297 µm².
+
+**Giới hạn.** Chứng minh không chặn chỉ ở kích thước thu nhỏ; die vẫn cao thêm 120 µm; TRIAD-M vẫn 21 ns (đường
+ghi của macro 512 từ, không đổi); không sạch sign-off.
+
+**Sự cố thư mục run (9/12).** Các thư mục run LibreLane của mọi layout đã duyệt bị xoá khỏi mirror WSL bởi một
+lệnh `rsync --delete` thủ công thiếu exclusion `runs/` trong pha 11a (không truy lại được đúng lệnh). Không mất
+gì trong repository (báo cáo, hình, bảng đều ở `results/`). `p10_c1` và `p10_m5c` chạy lại từ file không đổi:
+`metrics.json` giống hệt từng khoá, mô phỏng mức cổng 2/2 và 5/5; hash GDS khác vì bản ghi ngày trong header GDS
+mang mốc chạy, nên hash không thể giống — và hình học không so sánh được vì file GDS gốc không còn — **hash trong
+`results/asic/<tag>/gds.sha256` đã thay bằng hash của file chạy lại ngày 10/12, metrics giống hệt**. Quy tắc mới: chỉ đồng bộ bằng `tools/sync_to_wsl.sh`.
+
 ## 2026-12-09 — Pha 10b: TRIAD-L và TRIAD-M đều có layout của RTL đã kiểm toán
 
 Người dùng quyết định hai layout còn lại **phải** là của RTL kiểm toán; trần số lần chạy được nới và được phép cân

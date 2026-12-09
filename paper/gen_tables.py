@@ -583,6 +583,16 @@ def infield(nums: dict[str, str]) -> None:
     if runs[0]["run_tag"] != "p6_l1" or tag not in tags or float(runs[0]["setup_wns_max_ss_ns"]) >= 0:
         sys.exit("gen_tables: the paper describes a failed first run p6_l1 followed by the selected run")
     nums["lf.ly.run1.viol"] = rd(-float(runs[0]["setup_wns_max_ss_ns"]), 2)
+    if not (adir / "path_groups.txt").is_file():
+        sys.exit(f"gen_tables: no path_groups.txt for {tag} (the paper names the worst path group of the in-field layout)")
+    rows = read(adir / "path_groups.txt")
+    worst = min(rows, key=lambda r: float(r["worst_slack_ns"]))
+    if not worst["start_net"].startswith("u_march."):
+        sys.exit("gen_tables: the paper says the worst path of the in-field layout starts in the March engine")
+    aud = [r for r in rows if r["start_net"].startswith("u_audit.")]
+    if not aud:
+        sys.exit("gen_tables: no path row starts in the ECC-word store of the in-field layout")
+    nums["lf.ly.audcone"] = rd(min(float(r["worst_slack_ns"]) for r in aud), 2)
     nums["lf.gls"] = g.group(1)
 
 

@@ -35,7 +35,7 @@ Cả ba được hình thức hoá bằng Lean 4: 19 định lý, không `sorry`
 | Layout một bộ nhớ (`p10_c1`, RTL có kiểm toán) | 20 ns (50 MHz), die 0,936 mm²; setup +0,88 ns, hold +0,12 ns ở 9 góc; định tuyến, LVS, antenna 0 | `results/asic/p10_c1/` |
 | Thời gian BIST (bộ nhớ lỗi, sửa được) | 153 640 chu kỳ = 3,07 ms | `results/verification/bist_time.csv` |
 | TRIAD-M, ba bộ nhớ 512 + 256 + 256 | 50 000 chip khớp mô hình; logic gộp rẻ hơn nhiều ba wrapper riêng; layout `p10_m5c` của RTL đã kiểm toán đạt timing ở 21 ns, die rộng thêm 40 µm (1320×1600), margin setup chỉ 0,03 ns | `results/multimem/`, `results/asic/p10_m5c/` |
-| TRIAD-L | 39 171 850 lần đọc dưới lưu lượng đều đúng; layout `p10_l10` của RTL đã kiểm toán đạt timing ở 21 ns — chậm hơn 20 ns của lõi, die cao thêm 120 µm (1300×840) | `results/verification/rtl_mass_life.csv`, `results/asic/p10_l10/` |
+| TRIAD-L | 39 171 850 lần đọc dưới lưu lượng đều đúng; layout `p11_l1` đạt timing ở 20 ns — cùng clock của lõi — nhờ kho từ ECC có tầng thanh ghi (chứng minh giống hệt bản tổ hợp ở các chân), die cao thêm 120 µm (1300×840) | `results/verification/rtl_mass_life.csv`, `results/asic/p11_l1/` |
 | TRIAD-SoC | 7 kịch bản + 20 die ngẫu nhiên khớp mô hình (mô phỏng RTL) | `results/soc/` |
 
 ## Điều phải nói thẳng

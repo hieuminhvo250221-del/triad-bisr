@@ -707,20 +707,25 @@ scrub address, runs against the scrubber: each of the \num{lf.busy.reads} reads 
 last written. The \num{lf.directed} directed tests pass, among them a user write at every cycle offset
 around the scrub read, and \num{lf.mutants} of \num{lf.mutants} seeded bugs are detected.
 
-\emph{Cost.} The controller, the second decoder and the second read path add \num{lf.area.add}\,\textmu m$^2$
+\emph{Cost.} The controller, the second decoder, the second read path and the register stage of the
+ECC-word store add \num{lf.area.add}\,\textmu m$^2$
 of cells (\num{lf.area.pct}\,\%) to the wrapper; a pass over a clean memory takes \num{lf.pass.cycles}
-cycles. Placed and routed with the settings of Section~\ref{sec:impl}, the audited wrapper no longer closes at
-the 20\,ns clock of the single-memory layout: of five runs at that clock, two crash in the legalisation of
-the antenna diodes and three complete with clean routing, LVS and antenna checks but miss setup by 0.33 to
-0.70\,ns at the slowest corner, the endpoints always in the logic cone of the ECC-word store. On a die 120\,\textmu m taller and at a 21\,ns clock it
-meets setup and hold in all nine corners (worst \num{lf.ly.ws} and \num{lf.ly.wh}\,ns); the read path from the
+cycles. Placed and routed with the settings of Section~\ref{sec:impl}, the audited wrapper did not close at
+the 20\,ns clock of the single-memory layout: of five runs at that clock, two crashed in the legalisation of
+the antenna diodes and three completed with clean routing, LVS and antenna checks but missed setup by 0.33 to
+0.70\,ns at the slowest corner, the endpoints always in the logic cone of the ECC-word store. The store's
+look-up is therefore registered in the in-field wrapper (one more pipeline stage, the insertion in flight
+compared explicitly). The registered store is proved cycle-identical to the combinational one at its
+ports (unbounded on a reduced store, bounded to depth 45 at the real size), and the checks of this
+section were repeated with it. At the 20\,ns clock, on a die 120\,\textmu m taller, the layout meets setup
+and hold in all nine corners (worst \num{lf.ly.ws} and \num{lf.ly.wh}\,ns); the worst path now starts in
+the March engine and the store's cone has \num{lf.ly.audcone}\,ns of slack. The read path from the
 second port has \num{lf.ly.p1.rs}\,ns of setup slack, and routing, LVS, antenna and the design-rule check with the
 macro abstracted report no violation. Maximum-slew, fanout and capacitance violations remain, as for the
 original wrapper (\num{lf.ly.slew.typ} slew pins at the typical corner, \num{lf.ly.slew.slow} at the slowest).
 A first run, in which the choice between user and scrubber on the write port depended on an address
 comparison, missed setup at the slowest corner by \num{lf.ly.run1.viol}\,ns. All \num{lf.gls} gate-level cases on the
-routed netlist, simulated without delays, pass. A pipelined ECC-word store would recover the clock at the
-price of a new verification round; it is future work.
+routed netlist, simulated without delays, pass.
 
 \emph{Lifetime.} Table~\ref{tab:life} compares policies in a model. New stuck cells arrive as a
 Poisson process, uniformly over the array, $H$ of them in expectation over ten years, and every policy
@@ -781,7 +786,7 @@ with a behavioural memory. The baselines
 that use ECC first were built from published descriptions. Most related work was available to us as
 abstracts only. In the RTL of the first layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
 \ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by that analyser although unrepairable and were rejected only by the final verification pass. The counters are now as wide as the partition needs; the same maps give \num{w128.fixed} mismatches, and the synthesis reports of the configurations with smaller partitions are unchanged.\fi{}
-The audit pass costs timing margin: the multi-memory layout closes with \num{ml.ws.min}\,ns of worst setup slack at the slowest corner, and the in-field layout needs a 21\,ns clock and a die 120\,\textmu m taller where the single-memory layout runs at 20\,ns. The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
+The audit pass costs area and margin: the multi-memory layout closes with \num{ml.ws.min}\,ns of worst setup slack at the slowest corner at a 21\,ns clock, and the in-field layout holds the 20\,ns clock of the single-memory layout only with a registered ECC-word store on a die 120\,\textmu m taller. The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
 
 \section{Conclusion}
 Treating ECC as a budgeted repair resource and steering spare columns per address partition lets a

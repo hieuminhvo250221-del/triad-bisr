@@ -168,5 +168,11 @@ lượt 1 (phân tích) -> DECIDE -> lượt 2 (cấp phát) -> KIỂM TOÁN -> 
   hoặc lượt 3 sai dữ liệu / lỗi không sửa được); 3 vượt ngân sách do lỗi chỉ lộ ra ở kiểm toán hoặc lượt 3.
 - Giới hạn còn lại: mỗi lần đọc được phân loại riêng, nên hai bit hỏng trái cực trong cùng một từ chỉ lộ ở lượt kiểm
   toán có thể bị coi là "đơn"; lượt 3 (`rd_ue`) là lưới chặn. Không phân tích lại: lỗi mới chỉ được đếm hoặc từ chối.
+- **Bản kho thứ hai** (`rtl/ecc_audit_p.v`, pha 11): cùng hợp đồng, thêm một tầng thanh ghi ở phép tra cứu của kho. Chỉ
+  `triad_life_top` (và SoC) dùng bản này — vì cone của kho là giới hạn clock ở TRIAD-L (255/255 đường xấu nhất của bản
+  21 ns `p10_l10` đều kết thúc trong kho); lõi và TRIAD-M giữ `ecc_audit` nguyên byte. Miter `ecc_audit` vs
+  `ecc_audit_p` được chứng minh giống hệt ở các chân theo từng chu kỳ: không chặn trên kho thu nhỏ 4 mục (abc pdr),
+  chặn tới độ sâu 45 ở kích thước thật, kèm kiểm thử đơn vị và hai lỗi gieo làm chứng minh thất bại. Chi phí
+  +409 µm²/+42 cell/+10 FF (`results/ppa/synth_life.csv`).
 
 Mô hình tham chiếu: `model/triad/faultsim.py` (`run_bist`: trường `planned`, `counted`, `audit_multi`, `store`).

@@ -497,7 +497,7 @@ text(s, MARGIN, Inches(6.5), CONTENT_W, Inches(0.4),
      ["Published techniques, integrated - not claimed as new"], size=13, color=MUTED)
 notes(s, "Scrubbing, write-back and re-read to tell soft from hard errors, and moving a word that relies on the ECC "
       "to an unused spare are published techniques. The evidence is simulation with stuck-at faults and bit flips; "
-      f"the layout meets setup and hold at {N('lf.ly.clk')} ns in all nine corners - one nanosecond slower than the core, the price of the audit - and is not sign-off clean.")
+      f"the layout meets setup and hold at {N('lf.ly.clk')} ns in all nine corners - the clock of the core, reached with a registered ECC-word store on a die 120 um taller - and is not sign-off clean.")
 
 # ============================ lifetime ============================
 s = new_slide("Lifetime: which policy removes the risk?", 0)
@@ -768,10 +768,10 @@ FM = list(csv.DictReader(open(ROOT / "results" / "verification" / "rtl_fault_mod
 _oth = [int(r["over_budget"]) for r in FM if r["fault_class"].endswith("_other") and r["fault_class"].startswith("cf_") and r["K"] == "0"]
 lim.append("The audit runs one raw March pass with one background: a fault that neither it nor the verification pass "
            "sensitises is not counted; there is no re-allocation after the audit.")
-lim.append("The audit costs timing margin in the two larger systems: the TRIAD-M layout closes with 0.03 ns of "
-           "worst setup slack on a die widened by 40 um (the original width crashes the pinned OpenROAD), and the "
-           "TRIAD-L layout runs at 21 ns where the core runs at 20 ns, on a die 120 um taller, because the ECC-word "
-           "store cone misses setup by 0.33-0.70 ns at 20 ns; a pipelined store is future work.")
+lim.append("The audit costs area and margin in the two larger systems: the TRIAD-M layout closes with 0.03 ns of "
+           "worst setup slack at 21 ns on a die widened by 40 um (the original width crashes the pinned OpenROAD), and the "
+           "TRIAD-L layout holds the 20 ns clock of the core only with a registered ECC-word store, on a die 120 um "
+           "taller: combinationally the store cone misses setup at 20 ns by 0.33-0.70 ns.")
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=13)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")

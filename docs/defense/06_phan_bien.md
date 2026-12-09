@@ -121,5 +121,5 @@ trên 348 832 bài toán. **D4. Lean có nối với mã không? [CHƯA]** Khôn
 
 Lỗ hổng ở C1 đã được sửa theo hướng kết hợp (b)+(c): một lượt March thô (kiểm toán) trên cả bộ nhớ giữa lượt 2 và
 lượt 3, cộng với việc lượt 3 đếm các từ được ECC sửa vào cùng kho — không chỉ từ chối mà còn **chấp nhận trong ngân
-sách** các từ kiểm toán tìm thấy. Hồi quy, lỗi chèn, tổng hợp đã chạy lại; layout lõi (`p10_c1`) và, sau pha 10b, cả layout TRIAD-L (`p10_l10`, 21 ns, die cao thêm 120 µm) lẫn TRIAD-M
+sách** các từ kiểm toán tìm thấy. Hồi quy, lỗi chèn, tổng hợp đã chạy lại; layout lõi (`p10_c1`) và, sau pha 10b, cả layout TRIAD-L (`p11_l1`, 20 ns sau pha 11 nhờ kho từ ECC có tầng thanh ghi, die cao thêm 120 µm) lẫn TRIAD-M
 (`p10_m5c`, 21 ns, die rộng thêm 40 µm, margin setup 0,03 ns) đều là của RTL đã kiểm toán (xem `03_hoi_dap.md` câu 14b).

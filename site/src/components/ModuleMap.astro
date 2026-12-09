@@ -2,7 +2,7 @@
 import { data } from "../lib/data";
 import { getLang, fmt } from "../i18n";
 
-interface Props { run: "p4_ll8" | "p5_m3" | "p6_l2" | "p10_c1" | "p10_l10" | "p10_m5c" }
+interface Props { run: "p4_ll8" | "p5_m3" | "p6_l2" | "p10_c1" | "p10_l10" | "p10_m5c" | "p11_l1" }
 const { run } = Astro.props;
 const lang = getLang();
 const L = data.layout_demo as unknown as { available: boolean; runs?: Record<string, any> };

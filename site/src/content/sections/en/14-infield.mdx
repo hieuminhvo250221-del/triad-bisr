@@ -41,7 +41,7 @@ A first run, in which the choice between user and scrubber on the write port dep
 missed setup at the slowest corner. The second run selects by the request signal alone and meets setup and hold
 in all nine corners. With the audit logic the wrapper no longer closes at the 20 ns clock of the single-memory layout:
 of five runs at that clock, two crash in the legalisation of the antenna diodes and three complete with clean routing,
-LVS and antenna checks but miss setup by <Num k="infield.audit20_miss_lo_ns" digits={2} /> to <Num k="infield.audit20_miss_hi_ns" digits={2} /> ns at the slowest corner, the endpoints always in the logic cone of the ECC-word store. On a die <Num k="infield.die_taller_um" /> µm taller and at a 21 ns clock the layout meets setup and hold in all nine corners — one nanosecond slower than the single-memory layout, the price of the audit. A pipelined ECC-word store would recover the clock at the price of a new verification round; it is future work.
+LVS and antenna checks but miss setup by <Num k="infield.audit20_miss_lo_ns" digits={2} /> to <Num k="infield.audit20_miss_hi_ns" digits={2} /> ns at the slowest corner, the endpoints always in the logic cone of the ECC-word store. The store's look-up is therefore registered in the in-field wrapper — one more pipeline stage, the insertion in flight compared explicitly — as <code>ecc_audit_p</code>, and the registered store is proved cycle-identical to the combinational one at its ports, and the regressions above were repeated with it: same results, same cycle counts. The evidence: the miter of the two stores is proved unbounded on a reduced store (4 entries) and bounded to depth 45 at the real size of 31 entries, the in-module properties are proved by k-induction, and a unit test of the pair runs 210 000 random cycles with equal outputs every cycle. At the 20 ns clock of the single-memory layout, on a die <Num k="infield.die_taller_um" /> µm taller — the part of the audit's price that stays — the layout meets setup and hold in all nine corners; the worst cone is now the March engine's background register, not the audit logic.
 
 <DataTable id="life-signoff" />
 
@@ -81,4 +81,4 @@ single-memory wrapper only.</p>
 
 ## Where the logic sits in the layout
 
-<ModuleMap run="p10_l10" />
+<ModuleMap run="p11_l1" />

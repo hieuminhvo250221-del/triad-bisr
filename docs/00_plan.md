@@ -203,5 +203,7 @@ trên tóm tắt"; hỗn hợp lỗi `kang_*` (không tìm thấy nguồn) bị 
 **Thứ tự cắt nếu thiếu thời gian:** GDS của SoC → chuyển sang cột dự phòng lúc vận hành → GLS có SDF →
 Lean L5 → Lean L4 → mã (39,32).
 
+**Ghi chú 2026-12-10 (pha 11).** TRIAD-L đóng timing ở 20 ns — cùng clock của lõi — nhờ bản kho từ ECC có tầng thanh ghi `rtl/ecc_audit_p.v` (chỉ TRIAD-L/SoC dùng; lõi và TRIAD-M giữ nguyên byte `ecc_audit`). Miter chứng minh giống hệt ở các chân theo từng chu kỳ: không chặn ở kích thước thu nhỏ, chặn độ sâu 45 ở kích thước thật. Layout `p11_l1` thay `p10_l10` làm CURRENT_LIFE. Chi tiết: `docs/STATUS.md`.
+
 **Không được viết:** "đầu tiên kết hợp ECC với dự phòng", "ngân sách ECC lập trình được là mới", "phân
 vùng là mới", "dùng chung bộ phân tích là mới", "sửa khi vận hành là mới", "phân vùng luôn tốt hơn".

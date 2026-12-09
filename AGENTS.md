@@ -53,6 +53,7 @@ Pitfalls that already cost time:
   build the backslashes in Python (`chr(92)`).
 - The WSL distro shuts down about 15 s after the last `wsl.exe` exits (Docker stops with it), so a
   long job must stay attached to a running `wsl` command.
+- Never sync the mirror with an ad-hoc `rsync --delete` that lacks the `runs/` exclusion of `tools/sync_to_wsl.sh`: on 2026-12-09 such a one-off sync deleted every `flow/librelane/*/runs/` directory in the mirror (45 GB of layouts); `p10_c1` and `p10_m5c` were regenerated with identical metrics.json; the GDS hashes differ (the GDS header carries the run date; the original files are gone, so the geometry could not be compared).
 - Windows drive C: must keep 15 GB free: it filling up once crashed WSL repeatedly. Never copy `flow/`
   or `build/` into a scratch snapshot (an RTL snapshot is a few MB; `flow/` is tens of GB).
 
@@ -110,7 +111,7 @@ MASS_CFGS='8 32 4 2 1 20000' bash tb/mass.sh                    # 256x32 data, (
 MASS_DEFECTS=40 MASS_CFGS='12 32 8 8 1 2000' bash tb/mass.sh    # 4096x32 (~20 min); set MASS_DIR/MASS_OUT for scratch runs
 bash flow/yosys/synth.sh 8 8 1 12 32        # quick synthesis: PBITS R NBG AW DW (memory blackboxed unless 256x24)
 MASS=1200 bash tb/mutation_check.sh         # same mutants against random maps only (8 survive by design: they need coupling or late faults, which only the directed tests provide; MASS mode exports MASS_STOP_ON_MISMATCH=1 and MASS_MAX_CYCLES=2000000, runtime options of tb/verilator/mass_main.cpp)
-bash formal/run.sh [ecc roundtrip dp steer audit]  # SymbiYosys; dp:p16r2 and steer take long; audit = ECC-word store properties
+bash formal/run.sh [ecc roundtrip dp steer audit audit_p audit_eq]  # SymbiYosys; dp:p16r2 and steer take long; audit = ECC-word store properties; audit_p = in-module properties of the registered store; audit_eq = miter ecc_audit vs ecc_audit_p (small size, unbounded; the depth-45 real-size and real-size PDR files exist but stay out of the default)
 bash tb/regress_multi.sh [chips]            # TRIAD-M cocotb tests (4 parallel simulations, ~2 h)
 bash tb/mass_multi.sh                       # TRIAD-M Verilator regression against multimem.allocate_multi
 bash tb/mutation_multi.sh                   # 13 mutants of the TRIAD-M files, run in private copies of rtl/
@@ -122,11 +123,11 @@ bash tb/regress_life.sh                     # TRIAD-L cocotb tests (DW=24 and DW
 bash tb/mass_life.sh                        # TRIAD-L Verilator scoreboard against model/triad/scrub.py (~1.5 h on 6 cores)
 bash tb/mutation_life.sh                    # 16 mutants of the TRIAD-L files, run in private copies of rtl/ (~25 min)
 bash flow/yosys/synth_life.sh               # TRIAD-L area against the single-memory wrapper -> build/export/ppa/synth_life.csv
-MASS_TOP=triad_life_top MASS_RTL="<triad_life_top file list>" bash tb/mass.sh 20000 5000 20261124 6   # transparency (scrubbing off); python model/analysis/life_transparency.py compares it with the original wrapper
+MASS_TOP=triad_life_top MASS_RTL="rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_ldp.v rtl/mbist_march.v rtl/alloc_enum.v rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit_p.v rtl/scrub_ctrl.v rtl/triad_mem2.v rtl/triad_life_top.v" bash tb/mass.sh 20000 5000 20261124 6   # transparency (scrubbing off); python model/analysis/life_transparency.py compares it with the original wrapper
 bash flow/librelane/run_life.sh <tag>       # LibreLane run of triad_life_top (flow/librelane/triad_life_top/config.json)
 bash tb/gls_life.sh <tag>                   # functional gate-level simulation of a triad_life_top run
 PYTHONPATH=model python model/analysis/lifecycle_report.py --trials 100000 --out build/export/lifecycle   # lifetime comparison of the policies (~2.5 h on 6 cores)
-# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p10_l10, audit RTL)
+# results/asic/CURRENT_LIFE selects the TRIAD-L run shown in paper and site (p11_l1, 20 ns, registered ECC-word store)
 bash fw/build.sh                            # TRIAD-SoC firmware (riscv64-unknown-elf-gcc, rv32i) -> build/soc/firmware.hex, listing, sizes (~10 s)
 bash tb/regress_soc.sh                      # TRIAD-SoC scenarios S1-S5 + 20 random dies, cocotb + Icarus (~45 min; SOC_TESTS selects, SOC_DIES sets the die count)
 bash tb/mutation_soc.sh                     # 9 mutants of the new SoC files, private copies of rtl/, cheapest scenario first (~1 h, MUT_JOBS parallel)
@@ -176,11 +177,12 @@ python tools/check_claims.py                # claim register: evidence files and
   `soc_uart_tx` + `soc_bootmem` around `triad_life_top` (256 x 32); firmware in `fw/` (riscv64-unknown-elf-gcc 10.2.0, `-march=rv32i`); simulation only;
   expected values of `tb/test_soc.py` come from `hwmodel` and `scrub`.
 - `tb/mass.sh` vectors depend on the shard count (4th argument, default 10): keep it to reproduce `results/`.
+- Phase 11 added `rtl/ecc_audit_p.v` (the ECC-word store with a registered lookup), used only by `triad_life_top` (and the SoC): the store cone was the clock limit of TRIAD-L (255/255 worst paths of the 21 ns layout ended in it), while the core and TRIAD-M keep `ecc_audit` byte-identical. The miter against `ecc_audit` is proved cycle-identical at the small size (abc pdr, unbounded) and bounded to depth 45 at the real size; `tb/test_audit.py` (run by `tb/regress_life.sh` and `tb/mutation_life.py`) is the random unit test. `p11_l1` (20 ns, die 1300 x 840) is the TRIAD-L layout.
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.
 - Phase 10 added the budget audit: `rtl/ecc_audit.v` (ECC-word store), `formal/audit*` (its proofs), audit states in
-  `rtl/bisr_ctrl.v` (now 20 states, 5-bit state register). The GDS `p10_c1` (core), `p10_l10` (TRIAD-L, 21 ns, die 1300 x 840) and `p10_m5c` (TRIAD-M, 21 ns, die
-  1320 x 1600) were built from the audit RTL; statements about `p4_ll8`/`p5_m3`/`p6_l2` refer to layouts of the pre-audit RTL.
+  `rtl/bisr_ctrl.v` (now 20 states, 5-bit state register). The GDS `p10_c1` (core) and `p10_m5c` (TRIAD-M, 21 ns, die
+  1320 x 1600) were built from the audit RTL, as was the superseded TRIAD-L run `p10_l10` (21 ns, die 1300 x 840) before `p11_l1` (20 ns) replaced it; statements about `p4_ll8`/`p5_m3`/`p6_l2` refer to layouts of the pre-audit RTL.
 - Python: 3.10, type hints, tests with pytest.  Random experiments take an explicit seed.
 - New dependencies: exact version pins, published at least 7 days earlier; record them in
   `requirements.txt` / `docs/env/ENVIRONMENT.md`.

@@ -37,7 +37,7 @@ Một lượt qua bộ nhớ 256 từ sạch mất <Num k="infield.pass_cycles" 
 <DataTable id="life-runs" />
 
 Ở lần chạy đầu, việc chọn giữa người dùng và bộ scrub trên cổng ghi phụ thuộc vào một phép so sánh địa chỉ, nên
-setup trượt ở góc chậm nhất. Lần chạy thứ hai chỉ chọn theo tín hiệu yêu cầu và đạt setup, hold ở cả chín góc. Với logic kiểm toán, wrapper không còn đóng được ở clock 20 ns của layout một bộ nhớ: trong năm lần chạy ở clock đó, hai lần crash ở bước legalise diode antenna và ba lần hoàn tất với routing, LVS, antenna sạch nhưng trượt setup <Num k="infield.audit20_miss_lo_ns" digits={2} /> đến <Num k="infield.audit20_miss_hi_ns" digits={2} /> ns ở góc chậm nhất, đỉnh đầu cuối luôn nằm trong cone logic của kho từ ECC. Trên die cao thêm <Num k="infield.die_taller_um" /> µm và ở clock 21 ns layout đạt setup, hold ở cả chín góc — chậm hơn một nano giây so với layout một bộ nhớ, cái giá của kiểm toán. Kho từ ECC pipelined có thể lấy lại clock cũ nhưng đòi hỏi một vòng kiểm chứng mới; đó là việc tương lai.
+setup trượt ở góc chậm nhất. Lần chạy thứ hai chỉ chọn theo tín hiệu yêu cầu và đạt setup, hold ở cả chín góc. Với logic kiểm toán, wrapper không còn đóng được ở clock 20 ns của layout một bộ nhớ: trong năm lần chạy ở clock đó, hai lần crash ở bước legalise diode antenna và ba lần hoàn tất với routing, LVS, antenna sạch nhưng trượt setup <Num k="infield.audit20_miss_lo_ns" digits={2} /> đến <Num k="infield.audit20_miss_hi_ns" digits={2} /> ns ở góc chậm nhất, đỉnh đầu cuối luôn nằm trong cone logic của kho từ ECC. Vì vậy phép tra cứu của kho được đưa qua một tầng thanh ghi trong wrapper vận hành — thêm một tầng pipeline, phần chèn đang trên đường được so sánh tường minh — thành <code>ecc_audit_p</code>, và bản có thanh ghi được chứng minh giống hệt bản tổ hợp ở các chân theo từng chu kỳ, và các hồi quy trên đã được chạy lại với nó: cùng kết quả, cùng số chu kỳ. Bằng chứng: miter của hai bản kho được chứng minh không chặn trên kho thu nhỏ (4 mục) và chặn tới độ sâu 45 ở kích thước thật 31 mục, các tính chất trong module được chứng minh bằng quy nạp k, và kiểm thử đơn vị của cặp chạy 210 000 chu kỳ ngẫu nhiên với đầu ra giống nhau từng chu kỳ. Ở clock 20 ns của layout một bộ nhớ, trên die cao thêm <Num k="infield.die_taller_um" /> µm — phần giá của kiểm toán vẫn còn — layout đạt setup, hold ở cả chín góc; cone xấu nhất giờ là thanh ghi background của máy March, không phải logic kiểm toán.
 
 <DataTable id="life-signoff" />
 
@@ -76,4 +76,4 @@ một bộ nhớ.</p>
 
 ## Logic nằm ở đâu trong layout
 
-<ModuleMap run="p10_l10" />
+<ModuleMap run="p11_l1" />

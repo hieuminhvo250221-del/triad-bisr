@@ -113,11 +113,22 @@ Cả hai nay đều là layout của RTL **đã** kiểm toán (pha 10b). TRIAD-
 xác định trong OpenROAD đã ghim trên die 1280 µm ban đầu và ba phương án perturb khác (lỗi upstream RSZ-2008, đã sửa ở
 bản mới hơn nhưng đề tài không đổi công cụ); die rộng thêm 40 µm (1320×1600) thoát được crash. Layout đạt timing nhưng
 margin mỏng: setup xấu nhất +0,03 ns ở góc chậm nhất — chính đường ghi của macro 512 từ — và hold +0,09 ns. TRIAD-L
-(`p10_l10`): logic kiểm toán không vừa die cũ sau legalization diode antenna, và ở 20 ns năm lần chạy liên tiếp thiếu
-setup 0,33 đến 0,70 ns ở góc chậm nhất, đỉnh đầu cuối luôn nằm trong cone logic của kho từ ECC. Ở 21 ns trên die cao
-thêm 120 µm (1300×840) layout đạt setup +0,35 ns và hold +0,24 ns ở cả 9 góc. Cái giá là một nhịp xung clock so với
-lõi; kho từ ECC pipelined có thể lấy lại 20 ns nhưng đòi hỏi một vòng kiểm chứng mới — việc tương lai. Nguồn:
-`results/asic/librelane_multi_run_table.csv`, `results/asic/librelane_life_run_table.csv`.
+(`p11_l1`, 20 ns — pha 11): vì cone kho từ ECC là phần duy nhất không vừa 20 ns (255 đường xấu nhất của bản 21 ns
+đều là phép tra cứu của kho chạy tiếp vào write-enable của 248 flip-flop), phép tra cứu được đưa qua một tầng thanh
+ghi trong bản kho riêng `ecc_audit_p` của TRIAD-L, được chứng minh giống hệt bản tổ hợp ở các chân theo từng chu kỳ.
+Layout đóng ở 20 ns — cùng clock của lõi — trên cùng die 1300×840 (vẫn cao thêm 120 µm, phần giá còn lại của kiểm
+toán): setup xấu nhất +0,80 ns, hold +0,20 ns ở cả 9 góc; cone xấu nhất giờ là thanh ghi background của máy March.
+Nguồn: `results/asic/librelane_multi_run_table.csv`, `results/asic/librelane_life_run_table.csv`.
+
+**14c. Vì sao TRIAD-L dùng một bản kho đếm khác với lõi?**
+Vì chỉ trong TRIAD-L cone của kho mới là giới hạn clock: ở lõi một bộ nhớ cone đó dư 5,1 ns ở 20 ns, còn trong
+TRIAD-L thiếu 0,33–0,70 ns — cổng scrub thứ hai và đường migration kéo dài logic sau kho. Sửa lõi chung sẽ phải
+kiểm chứng lại cả lõi và TRIAD-M vốn không cần, nên bản có thanh ghi `ecc_audit_p` chỉ dùng trong `triad_life_top`
+(và SoC); lõi và TRIAD-M giữ `ecc_audit` nguyên byte, giữ nguyên giá trị chứng cớ của `p10_c1`/`p10_m5c`. Sự tương
+đương được chứng minh không chặn trên kho thu nhỏ 4 mục (abc pdr, đầu vào tự do), chặn tới độ sâu 45 ở kích thước
+thật 31 mục (24 phút, không phản ví dụ; lần thử không chặn ở kích thước thật không xong trong 30 phút), kèm kiểm
+thử đơn vị 210 000 chu kỳ ngẫu nhiên và hai lỗi gieo làm chứng minh thất bại (không rỗng). Chi phí +409 µm²/+10 FF.
+Nguồn: `results/verification/formal_audit_p.txt`, `rtl/ecc_audit_p.v`.
 
 **15. Magic báo 568 lỗi DRC thì sao?**
 Đều là một luật n-well (`nwell.4`) bên trong macro OpenRAM dùng nguyên; khi trừu tượng hoá macro thì còn 0. Macro được
