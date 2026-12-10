@@ -24,6 +24,11 @@ case "$tool" in
   openroad)
     [ -f "build/export/demo/$tag/labels.tsv" ] || bash flow/librelane/module_map.sh "$d" "$tag" > /dev/null
     export ODB="$PWD/$run/final/odb/$d.odb" LABELS="$PWD/build/export/demo/$tag/labels.tsv"
+    stalog=$(ls "$run"/*-openroad-stapostpnr/max_ss_100C_1v60/sta.log 2>/dev/null | head -1)
+    if [ -n "$stalog" ] && [ -f "$run/final/spef/max/$d.max.spef" ]; then
+      export CORNER=max_ss_100C_1v60 SDC="$PWD/$run/final/sdc/$d.sdc" SPEF="$PWD/$run/final/spef/max/$d.max.spef"
+      export LIBS="$(grep -o "at '[^']*[.]lib'" "$stalog" | cut -d"'" -f2 | xargs)"
+    fi
     if [ -n "${VERIFY:-}" ]; then
       timeout 60 openroad -no_splash -gui tools/demo/layout_or.tcl </dev/null > "build/export/demo/$tag/openroad_gui.log" 2>&1 &
       pid=$!; sleep 25; if kill -0 $pid 2>/dev/null; then echo "openroad GUI alive after 25 s (pid $pid)"; import -display "$DISPLAY" -window root "build/export/demo/$tag/openroad_gui.png" 2>/dev/null || true; kill $pid; else echo "openroad GUI exited"; fi

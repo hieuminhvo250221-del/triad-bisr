@@ -1,5 +1,7 @@
 # OpenROAD GUI session of tools/demo/layout.sh: cells coloured by module (OpenROAD highlight groups 0..7).
-# ODB=<odb> LABELS=<labels.tsv from tools/demo/module_map.py> [SDC=.. SPEF=..]  openroad -gui tools/demo/layout_or.tcl
+# ODB=<odb> LABELS=<labels.tsv from tools/demo/module_map.py> [LIBS="a.lib b.lib" SDC=.. SPEF=..]  openroad -gui tools/demo/layout_or.tcl
+set timing [expr {[info exists ::env(LIBS)] && [info exists ::env(SDC)] && [info exists ::env(SPEF)]}]
+if {$timing} { foreach lib $::env(LIBS) { read_liberty $lib } }
 read_db $::env(ODB)
 gui::set_display_controls "Nets/*" visible false
 set mods {u_enum u_dpath u_dp u_march u_ctrl u_pool u_scrub u_audit}
@@ -13,4 +15,12 @@ if {[file exists $::env(LABELS)]} {
   close $fh
   puts "colours: [join [lmap m $mods c {green yellow cyan magenta red {dark green} {dark magenta} blue} {format {%s=%s} $c $m}] {, }]"
 }
-puts "worst setup path: needs liberty/SDC/SPEF; load them and call gui::show_worst_path (see docs)."
+if {$timing} {
+  read_sdc $::env(SDC)
+  read_spef $::env(SPEF)
+  puts "timing loaded ($::env(CORNER)): worst setup slack [sta::format_time [sta::worst_slack_cmd max] 3] ns, worst hold slack [sta::format_time [sta::worst_slack_cmd min] 3] ns"
+  puts "recomputed by this OpenROAD; the sign-off values of all nine corners are in results/asic/<run>/timing_corners.csv"
+  puts "Timing Report pane: press Update to list the paths, click one to draw it on the layout."
+} else {
+  puts "timing not loaded (no post-route STA step found in the run directory)."
+}

@@ -25,6 +25,12 @@ bằng `PrintWindow`, vì GTKWave 4 chạy trên Wayland nên công cụ X trong
 mọi tín hiệu của `die.gtkw` (34) và `soc.gtkw` (19) có trong file dump, `layout.sh` cho cả ba run. Chưa kiểm: menu
 Bookmarks của KLayout, sóng của các kịch bản SoC khác `s3_rejected`. Không đổi RTL, testbench hay số liệu nào.
 
+Bổ sung cùng ngày: `layout.sh <run> openroad` nạp timing của góc `max_ss_100C_1v60` (thư viện lấy từ nhật ký bước STA
+sau định tuyến của chính run đó, SDC và SPEF từ `final/`), nên ô Timing Report không còn rỗng. OpenROAD 26Q2 tính lại
+khớp báo cáo sign-off cho `p11_l1` (+0,800 / +0,617 ns) và `p10_c1` (+0,875 / +0,901 ns, lệch 0,3 ps ở hold), nhưng
+**lệch ở `p10_m5c`: setup +0,082 ns so với +0,027 ns của báo cáo** (hold trùng, +0,410 ns); chưa tìm nguyên nhân. Số
+của paper và web vẫn là số của báo cáo luồng (`timing_corners.csv`).
+
 ## 2026-12-10 — Pha 11: kho đếm ECC có tầng thanh ghi, TRIAD-L về 20 ns
 
 **Cái gì và vì sao.** Ở layout 21 ns của TRIAD-L (`p10_l10`), 255 đường setup xấu nhất đều là phép tra cứu của kho
