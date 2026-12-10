@@ -20,7 +20,9 @@ if {$timing} {
   read_spef $::env(SPEF)
   puts "timing loaded ($::env(CORNER)): worst setup slack [sta::format_time [sta::worst_slack_cmd max] 3] ns, worst hold slack [sta::format_time [sta::worst_slack_cmd min] 3] ns"
   puts "recomputed by this OpenROAD; the sign-off values of all nine corners are in results/asic/<run>/timing_corners.csv"
-  puts "Timing Report pane: press Update to list the paths, click one to draw it on the layout."
+  catch {gui::update_timing_report}
+  catch {gui::show_widget "Timing Report"}
+  puts "Timing Report pane: the Setup and Hold tabs list the worst paths; click a row to draw that path on the layout."
 } else {
   puts "timing not loaded (no post-route STA step found in the run directory)."
 }

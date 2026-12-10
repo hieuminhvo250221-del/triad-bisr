@@ -67,8 +67,9 @@ KLayout (phiên làm việc không bấm được menu), cửa sổ sóng của 
 terminal; OpenROAD và GTKWave thì đóng theo.
 
 **Timing trong OpenROAD (bổ sung 2026-12-11).** `layout.sh <run> openroad` nay nạp thư viện, SDC và SPEF của góc chậm
-nhất (`max_ss_100C_1v60`) và in slack xấu nhất ở ô Scripting; bấm **Update** ở ô Timing Report để liệt kê đường, bấm một
-đường để vẽ nó lên layout (nút Update chưa được kiểm từ phiên làm việc). Số in ra do OpenROAD 26Q2 tính lại: với
+nhất (`max_ss_100C_1v60`) và in slack xấu nhất ở ô Scripting; ô Timing Report tự liệt kê các đường xấu nhất
+(tab Setup và Hold; đã kiểm bằng ảnh chụp, dòng đầu của Setup là 0,800 ns), bấm một dòng để vẽ đường đó lên layout (việc
+bấm vào dòng chưa được kiểm từ phiên làm việc). Số in ra do OpenROAD 26Q2 tính lại: với
 `p11_l1` (+0,800 / +0,617 ns) và `p10_c1` (+0,875 / +0,901 ns) nó trùng báo cáo sign-off; với `p10_m5c` nó cho setup
 +0,082 ns trong khi báo cáo của luồng ghi +0,027 ns (chưa tìm nguyên nhân; hai phiên bản OpenROAD khác nhau). Số được
 trích trong paper và web luôn là của `results/asic/<run>/timing_corners.csv` (9 góc) và `sta_checks_summary.csv`.
