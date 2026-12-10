@@ -13,7 +13,7 @@ RTL="../rtl/ecc30_24.v ../rtl/ecc39_32.v ../rtl/triad_datapath.v ../rtl/mbist_ma
 out="$PWD/build/sim/demo"; rm -rf "$out"; mkdir -p "$out"
 python tools/demo/gen_fsm_filter.py rtl/bisr_ctrl.v "$PWD/tools/demo/bisr_state.filter" > /dev/null
 start=$(date +%s.%N)
-( cd tb && DEMO_FAULTS="$faults" DEMO_K="$k" TB_PBITS=4 TB_R=2 \
+( cd tb && DEMO_FAULTS="$faults" DEMO_K="$k" TESTCASE=demo_die TB_PBITS=4 TB_R=2 \
   EXTRA_COMPILE_ARGS="-Ptop_tb.PBITS=4 -Ptop_tb.R=2 -Ptop_tb.NBG=6" \
   make TOPLEVEL=top_tb MODULE=test_demo SRC="$RTL top_tb.v" SIM_BUILD="$out" > "$out.log" 2>&1 </dev/null )
 rc=$?
@@ -25,7 +25,8 @@ if [ -n "$waves" ]; then
   fst=$(ls "$out"/*.fst 2>/dev/null | head -1)
   [ -z "$fst" ] && { echo "no FST dump found in $out"; exit 1; }
   echo "waveform: $fst"
-  DISPLAY="${DISPLAY:-:0}" gtkwave "$fst" tools/demo/die.gtkw </dev/null > "$out/gtkwave.log" 2>&1 &
+  python tools/demo/gtkw_zoom.py "$out.log" tools/demo/die.gtkw "$out/die.gtkw"
+  DISPLAY="${DISPLAY:-:0}" gtkwave "$fst" "$out/die.gtkw" </dev/null > "$out/gtkwave.log" 2>&1 &
   echo "gtkwave started (pid $!)"
 fi
 exit $rc

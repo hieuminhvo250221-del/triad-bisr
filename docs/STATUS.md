@@ -2,6 +2,29 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-11 — Bộ demo: chạy thử, chụp cửa sổ, sửa năm lỗi
+
+Chạy thử ba script demo sau khi các thư mục run được dựng lại, lần đầu có ảnh chụp cửa sổ thật (chụp từ phía Windows
+bằng `PrintWindow`, vì GTKWave 4 chạy trên Wayland nên công cụ X trong WSL không thấy). Năm lỗi, đều đã sửa:
+
+1. `tools/demo/layout.sh` chỉ nhận ba tag `p4_ll8`/`p5_m3`/`p6_l2` (đã bị xoá ngày 12-09); lệnh ghi trong
+   `docs/defense/04_demo.md` với `p10_c1`/`p10_m5c`/`p11_l1` báo "unknown run". Nay script tìm thiết kế theo thư mục
+   run có `final/`.
+2. `tools/demo/die.sh` luôn thoát với mã 1 dù in `RESULT: MATCH`: thiếu `TESTCASE=demo_die`, nên cocotb chạy cả
+   `soc_demo` và test đó hỏng vì thiếu biến môi trường.
+3. GTKWave: thanh ghi trạng thái hiện số nhị phân chứ không hiện tên (cờ của trace thiếu bit filter và khoá của
+   `bisr_state.filter` không khớp dạng hex hai chữ số); cửa sổ mở ở mức phóng 1 ps; `die.gtkw` không có nhóm kiểm toán
+   dù tài liệu ghi là có. Nay: cờ `@2022`, khoá hex hai chữ số, thêm nhóm "Budget audit", `tools/demo/gtkw_zoom.py`
+   đặt mức phóng theo thời gian mô phỏng cho cả `die.sh` và `soc.sh`.
+4. KLayout: lớp `areaid.standardc` phủ kín die bằng một mảng hồng đặc; `layout_view.py` nay ẩn các lớp `areaid.*`.
+5. OpenROAD: định tuyến che hết màu module và `u_audit` không có trong danh sách màu; `layout_or.tcl` nay ẩn nhóm
+   Nets, đổi `u_mem` (4–14 cell) thành `u_audit`, in bảng màu bằng tên màu (đã đối chiếu vị trí với
+   `results/demo/<run>/module_map.png`).
+
+Đã chạy lại sau khi sửa: `die.sh` ba bản đồ lỗi (K = 0 và K = 1, mã thoát 0, 153 640 chu kỳ), `soc.sh s3_rejected`,
+mọi tín hiệu của `die.gtkw` (34) và `soc.gtkw` (19) có trong file dump, `layout.sh` cho cả ba run. Chưa kiểm: menu
+Bookmarks của KLayout, sóng của các kịch bản SoC khác `s3_rejected`. Không đổi RTL, testbench hay số liệu nào.
+
 ## 2026-12-10 — Pha 11: kho đếm ECC có tầng thanh ghi, TRIAD-L về 20 ns
 
 **Cái gì và vì sao.** Ở layout 21 ns của TRIAD-L (`p10_l10`), 255 đường setup xấu nhất đều là phép tra cứu của kho

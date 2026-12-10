@@ -17,5 +17,6 @@ if __name__ == "__main__":
     st = states(sys.argv[1])
     with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as fh:
         for n, v in st:
-            fh.write(f"{v:x} {n}\n")
+            for key in dict.fromkeys([f"{v:02X}", f"{v:02x}"]):
+                fh.write(f"{key} {n}\n")
     print(f"{len(st)} states -> {sys.argv[2]}")

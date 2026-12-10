@@ -54,12 +54,17 @@ Chạy trong WSL từ `~/work/triad_bisr` sau `source tools/env.sh`. Thời gian
 | Như trên, có sóng | thêm `--waves` | khoảng 55 giây + mở GTKWave | các nhóm tín hiệu đặt sẵn: trạng thái `bisr_ctrl` (20 trạng thái), địa chỉ March, báo lỗi, phương án tốt nhất, `steer_we`/`spare_we`, nhóm kiểm toán | phần cứng đi qua ba lượt và lượt kiểm toán như sơ đồ trạng thái trên web; sáu hình dạng sóng của một die ở `results/demo/waves/` |
 | Die cần cả ba tài nguyên | `bash tools/demo/die.sh "10:1,10:2,10:3,10:4,120:5,120:6,120:7,120:8,50:1,51:2,52:3" 1` | khoảng 45 giây | 2 từ dự phòng (10, 120), lái cột, 1 từ nhờ ECC (52) | ba tài nguyên được chọn cùng lúc |
 | SoC | `bash tools/demo/soc.sh s3_rejected` (hoặc `s2_repaired`, `s4_infield`, …) | khoảng 2 phút | dòng UART hiện dần khi mô phỏng chạy | tích hợp với CPU thật; **không** phải bằng chứng cho thuật toán (bộ nhớ hành vi, cấu hình 256 × 32) |
-| Layout | `bash tools/demo/layout.sh p10_c1 klayout` hoặc `... openroad` (`p10_m5c`, `p11_l1` cho hai layout kia — cả hai cũng của RTL đã kiểm toán) | vài giây để mở | KLayout với các khung nhìn đặt tên; OpenROAD tô màu cell theo module | thiết kế đã qua place-and-route; chỉ thẳng vào chỗ chưa đạt |
+| Layout | `bash tools/demo/layout.sh p10_c1 klayout` hoặc `... openroad` (`p10_m5c`, `p11_l1` cho hai layout kia — cả hai cũng của RTL đã kiểm toán) | KLayout khoảng 15 giây, OpenROAD dưới 1 phút | KLayout với các khung nhìn đặt tên; OpenROAD tô màu cell theo module, định tuyến ẩn sẵn | thiết kế đã qua place-and-route; chỉ thẳng vào chỗ chưa đạt |
 
-**Chưa được kiểm bằng mắt** (tôi không chụp được cửa sổ đồ hoạ từ phiên làm việc này): cả ba cửa sổ GTKWave, KLayout và
-OpenROAD mới được xác nhận là tiến trình còn sống sau khi mở. Trước buổi bảo vệ bạn phải tự mở từng cái và kiểm: tên trạng
-thái hiện đúng trong GTKWave (file `tools/demo/die.gtkw` dùng bộ lọc `bisr_state.filter`), các khung nhìn trong KLayout,
-màu theo module trong OpenROAD. `surfer` không chạy được trên máy này (thiếu GLIBC), dùng GTKWave.
+**Đã kiểm bằng ảnh chụp cửa sổ (2026-12-11).** Mỗi cửa sổ được mở bằng đúng lệnh ở bảng trên rồi chụp từ phía
+Windows: GTKWave của `die.sh ... --waves` (trạng thái hiện bằng tên, cả lần BIST vừa một khung, có nhóm kiểm toán),
+GTKWave của `soc.sh s3_rejected --waves`, KLayout của `p10_c1` và `p11_l1` (die, macro, định tuyến, lưới nguồn), OpenROAD
+của `p11_l1` và `p10_m5c` (cell tô màu theo module; bảng màu in ở ô Scripting: green = `u_enum`, yellow = `u_dpath`,
+cyan = `u_dp`, magenta = `u_march`, red = `u_ctrl`, dark green = `u_pool`, dark magenta = `u_scrub`, blue = `u_audit`).
+Lần kiểm này bắt được năm lỗi của bộ demo, đã sửa (xem `docs/STATUS.md`, 2026-12-11). **Chưa kiểm:** menu Bookmarks của
+KLayout (phiên làm việc không bấm được menu), cửa sổ sóng của các kịch bản SoC khác `s3_rejected`, KLayout của
+`p10_m5c`. `surfer` không chạy được trên máy này (thiếu GLIBC), dùng GTKWave. Cửa sổ KLayout không tự đóng khi đóng
+terminal; OpenROAD và GTKWave thì đóng theo.
 
 **Bản quay sẵn** nếu demo hỏng: `results/demo/die_log_*.txt` (hai nhật ký của `die.sh`), `results/demo/bist_wave.png`
 (sóng một lần BIST), `results/demo/<lần chạy>/` (bản đồ module và ảnh các bước của luồng); tất cả cũng nằm trên web ở mục

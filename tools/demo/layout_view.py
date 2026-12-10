@@ -9,6 +9,12 @@ mw.load_layout(os.environ["GDS"], 1)
 lv = mw.current_view()
 if os.environ.get("LYP"):
     lv.load_layer_props(os.environ["LYP"])
+    it = lv.begin_layers()
+    while not it.at_end():
+        node = it.current()
+        if (node.name or node.source).startswith("areaid"):  # areaid.standardc lies on every cell row and hides the die
+            node.visible = False
+        it.next()
 lv.max_hier()
 cv = lv.active_cellview()
 top = cv.layout().top_cell()

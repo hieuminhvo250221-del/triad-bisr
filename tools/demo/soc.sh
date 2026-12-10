@@ -25,7 +25,8 @@ printf 'wall time: %.1f s\n' "$(echo "$(date +%s.%N) - $start" | bc)"
 if [ -n "$waves" ]; then
   fst=$(ls "$out"/*.fst 2>/dev/null | head -1)
   [ -z "$fst" ] && { echo "no FST dump found"; exit 1; }
-  DISPLAY="${DISPLAY:-:0}" gtkwave "$fst" tools/demo/soc.gtkw </dev/null > "$out/gtkwave.log" 2>&1 &
+  python tools/demo/gtkw_zoom.py "$out.log" tools/demo/soc.gtkw "$out/soc.gtkw"
+  DISPLAY="${DISPLAY:-:0}" gtkwave "$fst" "$out/soc.gtkw" </dev/null > "$out/gtkwave.log" 2>&1 &
   echo "gtkwave started (pid $!), waveform $fst"
 fi
 exit $rc

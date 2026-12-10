@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Demo: layout views.   bash tools/demo/layout.sh <p4_ll8|p5_m3|p6_l2> [klayout|openroad]       (default klayout)
+# Demo: layout views.   bash tools/demo/layout.sh <run tag: p10_c1|p10_m5c|p11_l1> [klayout|openroad]   (default klayout)
 #   klayout : final GDS with the sky130 layer properties and the named views "whole die", "SRAM macro",
 #             "datapath row", "power grid" (Bookmarks menu).
 #   openroad: openroad -gui on the final ODB, cells coloured by module (labels from flow/librelane/module_map.sh, run here
@@ -7,8 +7,9 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 source tools/env.sh
-tag="${1:?usage: layout.sh <p4_ll8|p5_m3|p6_l2> [klayout|openroad]}"; tool="${2:-klayout}"
-case "$tag" in p4_ll8) d=triad_bisr_top ;; p5_m3) d=triad_multi_top ;; p6_l2) d=triad_life_top ;; *) echo "unknown run $tag"; exit 2 ;; esac
+tag="${1:?usage: layout.sh <p10_c1|p10_m5c|p11_l1> [klayout|openroad]}"; tool="${2:-klayout}"
+d=""; for c in triad_bisr_top triad_multi_top triad_life_top; do [ -d "flow/librelane/$c/runs/$tag/final" ] && d=$c; done
+[ -n "$d" ] || { echo "no finished run $tag under flow/librelane/*/runs (selected runs: $(echo $(cat results/asic/CURRENT results/asic/CURRENT_MULTI results/asic/CURRENT_LIFE)))"; exit 2; }
 run="flow/librelane/$d/runs/$tag"; export DISPLAY="${DISPLAY:-:0}"
 case "$tool" in
   klayout)

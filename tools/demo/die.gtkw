@@ -11,7 +11,7 @@ top_tb.bist_done
 top_tb.bist_pass
 @200
 -Controller (bisr_ctrl, state shown by name)
-@28
+@2022
 ^1 tools/demo/bisr_state.filter
 top_tb.dut.u_ctrl.state[4:0]
 @22
@@ -43,6 +43,16 @@ top_tb.dut.u_ctrl.steer_we
 top_tb.dut.u_ctrl.spare_we
 @22
 top_tb.dut.u_ctrl.spare_addr[7:0]
+@200
+-Budget audit (ECC-word store)
+@28
+top_tb.dut.u_ctrl.seed_we
+top_tb.dut.u_march.ce_valid
+@22
+top_tb.dut.u_audit.count[5:0]
+@28
+top_tb.dut.u_audit.over
+top_tb.dut.u_audit.multi
 @200
 -User port
 @28
