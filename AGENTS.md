@@ -140,7 +140,7 @@ bash lean/check.sh                          # Lean: build, no sorry, axiom audit
 bash tb/bist_time.sh                        # BIST time in clock cycles per configuration and for the phase-1 RTL (git archive of bfc05d1)
 python tools/sta_summaries.py results/asic/p10_c1   # check counts per corner and macro-path slacks from the stored STA reports (cross-checked with metrics.json)
 python tools/demo/waves.py build/sim/dump.fst results/demo/waves   # the six annotated waveform figures of results/demo/waves/
-python tools/demo/timing_views.py build/sim/demo/top_tb.fst results/demo/timing   # ten cycle-level views of the same die (run tools/demo/die.sh "<the 11-fault die>" 1 --waves first); windows are found by events in the dump
+python tools/demo/timing_views.py build/sim/demo/top_tb.fst results/demo/timing   # ten cycle-level views of the same die (run tools/demo/die.sh "<the 11-fault die>" 1 --waves first); windows are found by events in the dump; bash tools/demo/wave_at.sh <us> reopens that dump in gtkwave at one of them
 REPARSE=1 bash flow/yosys/sweep.sh build/tmp/s.csv  # re-read the synthesis reports in build/yosys/ without synthesising
 PYTHONPATH=model python model/analysis/resource_sweep.py --trials 400 --out build/export/explore   # exact repair rate over R, S, K (~50 min on 8 cores)
 python model/analysis/yield_density.py results build/export/explore   # yield at low defect densities from the stored repair rates

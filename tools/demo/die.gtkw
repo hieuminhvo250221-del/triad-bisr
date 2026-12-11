@@ -1,69 +1,172 @@
 [*] gtkwave save file for tools/demo/die.sh (BIST of one die); the dump file is given on the command line
+[*] groups follow the blocks of rtl/triad_bisr_top.v: top-level inputs and outputs first, then one group per block or interface
 [timestart] 0
 @200
--Top level
+-1. INPUTS of triad_bisr_top (driven by the testbench)
 @28
 top_tb.clk
 top_tb.rst_n
 top_tb.bist_start
-top_tb.bist_busy
-top_tb.bist_done
-top_tb.bist_pass
-@200
--Controller (bisr_ctrl, state shown by name)
-@2022
-^1 tools/demo/bisr_state.filter
-top_tb.dut.u_ctrl.state[4:0]
 @22
-top_tb.dut.u_ctrl.part[3:0]
-@200
--March (element, address, background)
-@22
-top_tb.dut.u_march.elem[2:0]
-top_tb.dut.u_march.idx[8:0]
-top_tb.dut.u_march.bg[2:0]
-@200
--Fault reports
-@28
-top_tb.dut.u_march.f_valid
-@22
-top_tb.dut.u_march.f_addr[7:0]
-top_tb.dut.u_march.f_diff[31:0]
-@200
--Analyser (enumerator best option, dynamic programme totals)
-@22
-top_tb.dut.u_enum.best0[5:0]
-top_tb.dut.u_enum.best1[5:0]
-top_tb.dut.u_enum.best_nm[6:0]
-top_tb.dut.u_dp.best_total[5:0]
-@200
--Repair configuration writes
-@28
-top_tb.dut.u_ctrl.steer_we
-top_tb.dut.u_ctrl.spare_we
-@22
-top_tb.dut.u_ctrl.spare_addr[7:0]
-@200
--Budget audit (ECC-word store)
-@28
-top_tb.dut.u_ctrl.seed_we
-top_tb.dut.u_march.ce_valid
-@22
-top_tb.dut.u_audit.count[5:0]
-@28
-top_tb.dut.u_audit.over
-top_tb.dut.u_audit.multi
-@200
--User port
+top_tb.cfg_k[4:0]
 @28
 top_tb.req_en
 top_tb.req_we
 @22
 top_tb.req_addr[7:0]
 top_tb.req_wdata[23:0]
-top_tb.rdata[23:0]
+@200
+-2. OUTPUTS of triad_bisr_top
+@28
+top_tb.bist_busy
+top_tb.bist_done
+top_tb.bist_pass
+@22
+top_tb.stat_fail_code[1:0]
+top_tb.stat_ecc_words[5:0]
+top_tb.stat_spare_words[2:0]
 @28
 top_tb.rvalid
+@22
+top_tb.rdata[23:0]
+@28
 top_tb.rd_ce
 top_tb.rd_ue
+@200
+-3. u_ctrl (bisr_ctrl): the controller, state shown by name
+@2022
+^1 tools/demo/bisr_state.filter
+top_tb.dut.u_ctrl.state[4:0]
+@22
+top_tb.dut.u_ctrl.part[3:0]
+top_tb.dut.u_ctrl.q[2:0]
+top_tb.dut.u_ctrl.r_rem[2:0]
+top_tb.dut.u_ctrl.need[6:0]
+top_tb.dut.u_ctrl.idx[3:0]
+@28
+top_tb.dut.u_ctrl.scan_ph
+@200
+-4. u_ctrl -> u_march: March command and completion
+@28
+top_tb.dut.m_start
+@22
+top_tb.dut.m_base[7:0]
+top_tb.dut.m_len[8:0]
+@28
+top_tb.dut.m_raw
+top_tb.dut.m_busy
+top_tb.dut.m_done
+top_tb.dut.m_fail
+@200
+-5. u_march (mbist_march): March C- engine
+@2022
+^2 tools/demo/march_state.filter
+top_tb.dut.u_march.state[2:0]
+@2022
+^3 tools/demo/march_elem.filter
+top_tb.dut.u_march.elem[2:0]
+@22
+top_tb.dut.u_march.bg[2:0]
+top_tb.dut.u_march.idx[8:0]
+top_tb.dut.u_march.cur_q[7:0]
+@28
+top_tb.dut.u_march.is_write
+top_tb.dut.t_en
+top_tb.dut.t_we
+@200
+-6. u_dpath -> u_mem: pins of the SRAM macro
+@28
+top_tb.dut.s_csb
+top_tb.dut.s_web
+@22
+top_tb.dut.s_addr[7:0]
+top_tb.dut.s_din[31:0]
+top_tb.dut.s_dout[31:0]
+@200
+-7. u_dpath (triad_datapath): read pipeline, three edges
+@28
+top_tb.dut.u_dpath.q_rd
+@22
+top_tb.dut.u_dpath.q_addr[7:0]
+@28
+top_tb.dut.u_dpath.q2_rd
+@22
+top_tb.dut.u_dpath.m_dout_q[31:0]
+@28
+top_tb.dut.u_dpath.q2_hit
+top_tb.dut.d_rvalid
+@22
+top_tb.dut.rraw[31:0]
+@28
+top_tb.dut.rhit
+@200
+-8. u_march -> analysers: fault and corrected-read reports
+@28
+top_tb.dut.f_valid
+@22
+top_tb.dut.f_addr[7:0]
+top_tb.dut.f_diff[31:0]
+@28
+top_tb.dut.ce_valid
+@200
+-9. u_enum (alloc_enum): steering options of one partition, 4-stage pipeline
+@28
+top_tb.dut.en_clear
+top_tb.dut.en_start
+top_tb.dut.en_busy
+top_tb.dut.en_done
+@22
+top_tb.dut.u_enum.i0[4:0]
+top_tb.dut.u_enum.i1[4:0]
+@28
+top_tb.dut.u_enum.s1_v
+top_tb.dut.u_enum.s2a_v
+top_tb.dut.u_enum.s2b_v
+@22
+top_tb.dut.e_flat[17:0]
+top_tb.dut.best0[5:0]
+top_tb.dut.best1[5:0]
+top_tb.dut.best_nm[6:0]
+@200
+-10. u_dp (alloc_dp): spare words over the partitions
+@28
+top_tb.dut.dp_init
+top_tb.dut.dp_upd
+@22
+top_tb.dut.u_dp.best[17:0]
+top_tb.dut.best_total[5:0]
+top_tb.dut.dp_rd_q[2:0]
+@200
+-11. u_ctrl -> u_dpath: repair configuration writes
+@28
+top_tb.dut.steer_we
+@22
+top_tb.dut.steer_sel0[5:0]
+top_tb.dut.steer_sel1[5:0]
+@28
+top_tb.dut.c_multi
+top_tb.dut.c_single
+top_tb.dut.spare_we
+@22
+top_tb.dut.spare_addr[7:0]
+@200
+-12. u_audit (ecc_audit): ECC-word store against the budget K
+@28
+top_tb.dut.seed_we
+top_tb.dut.aud_active
+top_tb.dut.u_audit.a_valid
+top_tb.dut.u_audit.a_hit
+top_tb.dut.u_audit.l_valid
+top_tb.dut.u_audit.ev
+top_tb.dut.u_audit.ins_v
+@22
+top_tb.dut.u_audit.ins_a[7:0]
+@28
+top_tb.dut.u_audit.present
+top_tb.dut.u_audit.busy
+@22
+top_tb.dut.u_audit.count[5:0]
+@28
+top_tb.dut.u_audit.over
+top_tb.dut.u_audit.multi
 [pattern_trace] 1

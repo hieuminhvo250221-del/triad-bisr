@@ -79,6 +79,10 @@ trích trong paper và web luôn là của `results/asic/<run>/timing_corners.cs
 phòng; gieo kho đếm; lượt kiểm toán; lượt 3; kết thúc BIST; người dùng đọc từ 52). Trục ngang là số thứ tự sườn lên của
 clock (sườn n ở 20 ns + n × 40 ns), nên mở đúng chỗ đó trong GTKWave được. Sinh lại bằng
 `python tools/demo/timing_views.py build/sim/demo/top_tb.fst <thư mục>` sau khi chạy `die.sh ... --waves`.
+Trong GTKWave, `tools/demo/die.gtkw` xếp 95 tín hiệu thành 12 nhóm theo khối của `rtl/triad_bisr_top.v` (đầu vào, đầu ra,
+`u_ctrl`, lệnh March, `u_march`, chân macro, pipeline đọc của `u_dpath`, báo lỗi, `u_enum`, `u_dp`, ghi cấu hình sửa,
+`u_audit`); trạng thái của `bisr_ctrl`, của March và tên phần tử March hiện bằng chữ. `bash tools/demo/wave_at.sh <µs>
+[số chu kỳ]` mở lại file dump đó ở đúng thời điểm, mặc định 16 chu kỳ một khung (đã kiểm bằng ảnh chụp ở 2,62 µs).
 
 **Bản quay sẵn** nếu demo hỏng: `results/demo/die_log_*.txt` (hai nhật ký của `die.sh`), `results/demo/bist_wave.png`
 (sóng một lần BIST), `results/demo/<lần chạy>/` (bản đồ module và ảnh các bước của luồng); tất cả cũng nằm trên web ở mục
