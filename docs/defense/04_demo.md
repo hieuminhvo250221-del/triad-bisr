@@ -74,6 +74,12 @@ bấm vào dòng chưa được kiểm từ phiên làm việc). Số in ra do O
 +0,082 ns trong khi báo cáo của luồng ghi +0,027 ns (chưa tìm nguyên nhân; hai phiên bản OpenROAD khác nhau). Số được
 trích trong paper và web luôn là của `results/asic/<run>/timing_corners.csv` (9 góc) và `sta_checks_summary.csv`.
 
+**Mười khung nhìn theo chu kỳ** của die ba tài nguyên (K = 1), vẽ từ file dump thật: `results/demo/timing/t01…t10_*.png`
+(reset và start; March đọc–so–ghi và báo lỗi đầu tiên; chuyển giao March → bộ duyệt → DP; DECIDE; ghi bảng lái và từ dự
+phòng; gieo kho đếm; lượt kiểm toán; lượt 3; kết thúc BIST; người dùng đọc từ 52). Trục ngang là số thứ tự sườn lên của
+clock (sườn n ở 20 ns + n × 40 ns), nên mở đúng chỗ đó trong GTKWave được. Sinh lại bằng
+`python tools/demo/timing_views.py build/sim/demo/top_tb.fst <thư mục>` sau khi chạy `die.sh ... --waves`.
+
 **Bản quay sẵn** nếu demo hỏng: `results/demo/die_log_*.txt` (hai nhật ký của `die.sh`), `results/demo/bist_wave.png`
 (sóng một lần BIST), `results/demo/<lần chạy>/` (bản đồ module và ảnh các bước của luồng); tất cả cũng nằm trên web ở mục
 Layout và Verification. Trên web còn có **Sân chơi**: bấm chọn ô lỗi trên bộ nhớ 8 × 8, chọn R, S, K và xem lời giải
