@@ -148,6 +148,16 @@ bash flow/yosys/scale.sh                    # logic area against memory size (40
 PYTHONPATH=model python model/analysis/fault_model_sweep.py --dies 300 --out build/export/verification   # faults beyond stuck-at, functional reference (model/triad/faultsim.py)
 bash tb/mass_fm.sh                          # the same fault classes on the RTL (Verilator) against faultsim; ~45 min
 PYTHONPATH=model python tools/site_cases.py # worked examples of the site (8 x 8 toy memory), checked against the solvers and brute force
+bash tools/thesis/figs/all.sh               # thesis diagrams and charts -> thesis/fig/ (Graphviz in WSL + build/thesis_venv on Windows; run from Git Bash)
+bash tools/thesis/all.sh                    # graduation report (English): thesis/src/*.md -> thesis/out/*.docx, PDF through Word, page images in build/thesis/pages/ (close Word first)
+build/thesis_venv/Scripts/python tools/thesis/check_translation.py   # English thesis sources against the Vietnamese originals in thesis/src_vi/ (structure, numbers, no Vietnamese left)
+TB_OPT="-Ptop_tb.SKIP_CLEAN=1 -Ptop_tb.CLK_GATE=1" bash tb/regress.sh 24   # the same regression with both phase-12 options on (they default to 0)
+bash tb/regress_lock.sh                     # lockstep of the gated-clock core against the free-clock core (40 maps, SKIP_CLEAN off and on)
+OPT=1 bash tb/mutation_check.sh             # the five mutants of the phase-12 options (patches rtl/ in place, run alone)
+BIST_REF= BIST_LABEL=opt BIST_VFLAGS="-GSKIP_CLEAN=1 -GCLK_GATE=1" BIST_DIR=build/p12/bt_opt BIST_OUT=build/p12/bt_opt.csv bash tb/bist_time.sh   # BIST time of a variant; python model/analysis/skip_time.py out.csv base=<tree> opt+skip=<tree> checks trees against model/triad/bisttime.py
+bash flow/librelane/run_opt.sh <tag>        # LibreLane run of the core with both options (flow/librelane/triad_bisr_top/config_opt.json); export with CONFIG=config_opt.json EXPORT_DIR=... flow/librelane/export.sh <tag>
+bash flow/power/vcd_power.sh <tag>          # vector-based power of a routed core netlist: gate-level VCD of three windows + OpenSTA read_vcd -> build/export/power/<tag>/ (~4 min)
+python model/analysis/sram_char.py build/spice   # ngspice read access of the macro in the three STA corners (trimmed schematic netlist, ~12 min); python tools/spice_margins.py <results/asic/tag> <sram_char.csv> <out.csv> puts the times into the read-path margins
 python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)
 ```
 
@@ -181,6 +191,13 @@ python tools/check_claims.py                # claim register: evidence files and
 - Phase 11 added `rtl/ecc_audit_p.v` (the ECC-word store with a registered lookup), used only by `triad_life_top` (and the SoC): the store cone was the clock limit of TRIAD-L (255/255 worst paths of the 21 ns layout ended in it), while the core and TRIAD-M keep `ecc_audit` byte-identical. The miter against `ecc_audit` is proved cycle-identical at the small size (abc pdr, unbounded) and bounded to depth 45 at the real size; `tb/test_audit.py` (run by `tb/regress_life.sh` and `tb/mutation_life.py`) is the random unit test. `p11_l1` (20 ns, die 1300 x 840) is the TRIAD-L layout.
 - `tb/mutation_check.sh` patches `rtl/` in place while it runs: never run it together with another job that reads
   `rtl/` (regression, synthesis, OpenLane); use an RTL snapshot (`MASS_RTL`, copied design dir) if you must.
+- Phase 12 added two parameters of the core that default to 0: `SKIP_CLEAN` (`rtl/bisr_ctrl.v`, fault-free partitions are not enumerated and not
+  visited by pass 2) and `CLK_GATE` (`rtl/triad_bisr_top.v`, one `sky130_fd_sc_hd__dlclkp_2` under `TRIAD_ICG_SKY130`, a behavioural latch gate
+  otherwise, for `u_march`/`u_enum`/`u_dp`/`u_audit`). `formal/skip_eq.sby` proves `SKIP_CLEAN = 0` cycle-identical to `formal/ref/bisr_ctrl_p11.v`;
+  `p12_c6` (`results/asic/CURRENT_OPT`) is the layout with both on. A latch sits in the clock path of that variant: a cycle-based harness must
+  evaluate the low clock phase (`tick()` of `tb/verilator/mass_main.cpp`). TRIAD-M, TRIAD-L and the SoC do not have the options.
+- `tools/sync_results.sh` copies everything under the mirror's `build/export/`, which still holds old exports: on 2026-12-15 it overwrote seven
+  tracked files of `results/` and added 125 stray ones (restored with git). Copy the directories you produced instead until `build/export/` is cleaned.
 - Phase 10 added the budget audit: `rtl/ecc_audit.v` (ECC-word store), `formal/audit*` (its proofs), audit states in
   `rtl/bisr_ctrl.v` (now 20 states, 5-bit state register). The GDS `p10_c1` (core) and `p10_m5c` (TRIAD-M, 21 ns, die
   1320 x 1600) were built from the audit RTL, as was the superseded TRIAD-L run `p10_l10` (21 ns, die 1300 x 840) before `p11_l1` (20 ns) replaced it; statements about `p4_ll8`/`p5_m3`/`p6_l2` refer to layouts of the pre-audit RTL.

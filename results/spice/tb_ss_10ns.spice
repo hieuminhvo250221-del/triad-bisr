@@ -1,0 +1,107 @@
+* read access of sky130_sram_1kbyte_1rw1r_32x256_8: corner ss, 1.6 V, 100 C, period 10 ns
+.lib "/home/hieu/.ciel/sky130A/libs.tech/ngspice/sky130.lib.spice" ss
+.temp 100
+X1 0 0 0 0 sky130_fd_pr__special_nfet_latch w=0.21 l=0.15 m=1
+X2 0 0 0 0 sky130_fd_pr__special_pfet_latch w=0.14 l=0.15 m=1
+X3 0 0 0 0 sky130_fd_pr__special_nfet_latch w=0.21 l=0.08 m=1
+X4 0 0 0 0 sky130_fd_pr__special_pfet_latch w=0.14 l=0.08 m=1
+X5 0 0 0 0 sky130_fd_pr__pfet_01v8 w=1.12 l=0.15 m=1
+X6 0 0 0 0 sky130_fd_pr__nfet_01v8 w=0.74 l=0.15 m=1
+X7 0 0 0 0 sky130_fd_pr__pfet_01v8 m=1 w=1.12 l=0.15
+X8 0 0 0 0 sky130_fd_pr__special_nfet_01v8 m=1 w=0.36 l=0.15
+X9 0 0 0 0 sky130_fd_pr__pfet_01v8 m=1 w=7.0 l=0.15
+X10 0 0 0 0 sky130_fd_pr__nfet_01v8 m=1 w=7.0 l=0.15
+X11 0 0 0 0 sky130_fd_pr__pfet_01v8 m=1 w=0.55 l=0.15
+X12 0 0 0 0 sky130_fd_pr__nfet_01v8 w=0.65 l=0.15 m=1
+X13 0 0 0 0 sky130_fd_pr__pfet_01v8 w=1.26 l=0.15 m=1
+X14 0 0 0 0 sky130_fd_pr__pfet_01v8 w=2 l=0.15 m=1
+X15 0 0 0 0 sky130_fd_pr__nfet_01v8 m=1 w=2.88 l=0.15
+X16 0 0 0 0 sky130_fd_pr__special_nfet_01v8 w=0.36 l=0.15 m=1
+X17 0 0 0 0 sky130_fd_pr__pfet_01v8 w=0.55 l=0.15 m=1
+X18 0 0 0 0 sky130_fd_pr__nfet_01v8 w=0.55 l=0.15 m=1
+X19 0 0 0 0 sky130_fd_pr__nfet_01v8 w=1 l=0.15 m=1
+X20 0 0 0 0 sky130_fd_pr__nfet_01v8 m=1 w=0.74 l=0.15
+X21 0 0 0 0 sky130_fd_pr__pfet_01v8 m=2 w=1.26 l=0.15
+X22 0 0 0 0 sky130_fd_pr__nfet_01v8 m=2 w=0.74 l=0.15
+X23 0 0 0 0 sky130_fd_pr__pfet_01v8 m=3 w=1.68 l=0.15
+X24 0 0 0 0 sky130_fd_pr__nfet_01v8 m=3 w=1.68 l=0.15
+X25 0 0 0 0 sky130_fd_pr__pfet_01v8 w=3 l=0.15 m=1
+X26 0 0 0 0 sky130_fd_pr__pfet_01v8 m=7 w=2.0 l=0.15
+X27 0 0 0 0 sky130_fd_pr__nfet_01v8 m=7 w=1.68 l=0.15
+X28 0 0 0 0 sky130_fd_pr__pfet_01v8 m=9 w=2.0 l=0.15
+X29 0 0 0 0 sky130_fd_pr__nfet_01v8 m=9 w=2.0 l=0.15
+X30 0 0 0 0 sky130_fd_pr__pfet_01v8 m=35 w=2.0 l=0.15
+X31 0 0 0 0 sky130_fd_pr__nfet_01v8 m=35 w=2.0 l=0.15
+X32 0 0 0 0 sky130_fd_pr__pfet_01v8 m=2 w=2.0 l=0.15
+X33 0 0 0 0 sky130_fd_pr__nfet_01v8 m=2 w=1.26 l=0.15
+X34 0 0 0 0 sky130_fd_pr__pfet_01v8 m=5 w=2.0 l=0.15
+X35 0 0 0 0 sky130_fd_pr__nfet_01v8 m=5 w=1.68 l=0.15
+X36 0 0 0 0 sky130_fd_pr__pfet_01v8 m=13 w=2.0 l=0.15
+X37 0 0 0 0 sky130_fd_pr__nfet_01v8 m=13 w=2.0 l=0.15
+X38 0 0 0 0 sky130_fd_pr__pfet_01v8 m=40 w=2.0 l=0.15
+X39 0 0 0 0 sky130_fd_pr__nfet_01v8 m=40 w=2.0 l=0.15
+X40 0 0 0 0 sky130_fd_pr__pfet_01v8 m=3 w=2.0 l=0.15
+X41 0 0 0 0 sky130_fd_pr__nfet_01v8 m=3 w=2.0 l=0.15
+X42 0 0 0 0 sky130_fd_pr__pfet_01v8 m=8 w=2.0 l=0.15
+X43 0 0 0 0 sky130_fd_pr__nfet_01v8 m=8 w=2.0 l=0.15
+X44 0 0 0 0 sky130_fd_pr__pfet_01v8 m=24 w=2.0 l=0.15
+X45 0 0 0 0 sky130_fd_pr__nfet_01v8 m=24 w=2.0 l=0.15
+X46 0 0 0 0 sky130_fd_pr__pfet_01v8 m=22 w=2.0 l=0.15
+X47 0 0 0 0 sky130_fd_pr__nfet_01v8 m=22 w=2.0 l=0.15
+X48 0 0 0 0 sky130_fd_pr__pfet_01v8 m=18 w=2.0 l=0.15
+X49 0 0 0 0 sky130_fd_pr__nfet_01v8 m=18 w=2.0 l=0.15
+X50 0 0 0 0 sky130_fd_pr__pfet_01v8 m=4 w=2.0 l=0.15
+X51 0 0 0 0 sky130_fd_pr__nfet_01v8 m=4 w=1.26 l=0.15
+X52 0 0 0 0 sky130_fd_pr__pfet_01v8 m=12 w=2.0 l=0.15
+X53 0 0 0 0 sky130_fd_pr__nfet_01v8 m=12 w=2.0 l=0.15
+X54 0 0 0 0 sky130_fd_pr__pfet_01v8 m=39 w=2.0 l=0.15
+X55 0 0 0 0 sky130_fd_pr__nfet_01v8 m=39 w=2.0 l=0.15
+.include ../sram_flat_ss.spice
+Vdd vdd 0 pwl(0 0 1n 1.6)
+Vclk clk 0 pulse(0 1.6 5.000000e-09 2.000e-10 2.000e-10 4.800000e-09 1.000000e-08)
+Vcsb csb 0 pwl(0.000000e+00 1.6000 1.000000e-08 1.6000 1.020000e-08 0.0000 6.000000e-08 0.0000 6.020000e-08 1.6000)
+Vweb web 0 pwl(0.000000e+00 1.6000 1.000000e-08 1.6000 1.020000e-08 0.0000 3.000000e-08 0.0000 3.020000e-08 1.6000)
+Vdin din 0 pwl(0.000000e+00 1.6000 2.000000e-08 1.6000 2.020000e-08 0.0000)
+Varow arow 0 pwl(0.000000e+00 0.0000 2.000000e-08 0.0000 2.020000e-08 1.6000 4.000000e-08 1.6000 4.020000e-08 0.0000 5.000000e-08 0.0000 5.020000e-08 1.6000)
+Xsram din din din din din din din din din din din din din din din din din din din din din din din din din din din din din din din din arow arow arow arow arow arow arow 0 0 0 0 0 0 0 0 0 csb vdd web clk 0 vdd vdd vdd vdd q31 q30 q29 q28 q27 q26 q25 q24 q23 q22 q21 q20 q19 q18 q17 q16 q15 q14 q13 q12 q11 q10 q9 q8 q7 q6 q5 q4 q3 q2 q1 q0 r31 r30 r29 r28 r27 r26 r25 r24 r23 r22 r21 r20 r19 r18 r17 r16 r15 r14 r13 r12 r11 r10 r9 r8 r7 r6 r5 r4 r3 r2 r1 r0 vdd 0 sky130_sram_1kbyte_1rw1r_32x256_8
+Cq0 q0 0 2.000e-14
+Cq1 q1 0 2.000e-14
+Cq2 q2 0 2.000e-14
+Cq3 q3 0 2.000e-14
+Cq4 q4 0 2.000e-14
+Cq5 q5 0 2.000e-14
+Cq6 q6 0 2.000e-14
+Cq7 q7 0 2.000e-14
+Cq8 q8 0 2.000e-14
+Cq9 q9 0 2.000e-14
+Cq10 q10 0 2.000e-14
+Cq11 q11 0 2.000e-14
+Cq12 q12 0 2.000e-14
+Cq13 q13 0 2.000e-14
+Cq14 q14 0 2.000e-14
+Cq15 q15 0 2.000e-14
+Cq16 q16 0 2.000e-14
+Cq17 q17 0 2.000e-14
+Cq18 q18 0 2.000e-14
+Cq19 q19 0 2.000e-14
+Cq20 q20 0 2.000e-14
+Cq21 q21 0 2.000e-14
+Cq22 q22 0 2.000e-14
+Cq23 q23 0 2.000e-14
+Cq24 q24 0 2.000e-14
+Cq25 q25 0 2.000e-14
+Cq26 q26 0 2.000e-14
+Cq27 q27 0 2.000e-14
+Cq28 q28 0 2.000e-14
+Cq29 q29 0 2.000e-14
+Cq30 q30 0 2.000e-14
+Cq31 q31 0 2.000e-14
+.option reltol=1e-3 abstol=1e-12 vntol=1e-5 method=gear
+.control
+set wr_singlescale
+set wr_vecnames
+save v(clk) v(q0) v(xsram.xbank0.wl_0_0) v(xsram.xbank0.wl_0_127) v(xsram.s_en0) v(xsram.wl_en0) v(xsram.p_en_bar0) v(xsram.rbl_bl0) v(xsram.xbank0.bl_0_0) v(xsram.xbank0.br_0_0)
+tran 10p 7.500000e-08 0 1.000e-10 uic
+wrdata waves.txt v(clk) v(q0) v(xsram.xbank0.wl_0_0) v(xsram.xbank0.wl_0_127) v(xsram.s_en0) v(xsram.wl_en0) v(xsram.p_en_bar0) v(xsram.rbl_bl0) v(xsram.xbank0.bl_0_0) v(xsram.xbank0.br_0_0)
+.endc
+.end

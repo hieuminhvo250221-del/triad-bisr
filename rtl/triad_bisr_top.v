@@ -9,6 +9,8 @@ module triad_bisr_top #(
     parameter PBITS = 4,   // 2**PBITS address partitions for the spare-column steering table
     parameter R     = 2,   // spare words
     parameter NBG   = 6,   // March data backgrounds (1..6)
+    parameter SKIP_CLEAN = 0,  // 1 = partitions without a fault in pass 1 are not enumerated/visited (bisr_ctrl)
+    parameter CLK_GATE = 0,    // 1 = clock the BIST-only blocks only while bist_start/bist_busy
     // derived (do not override)
     parameter QW    = (R < 8) ? 3 : 4    // "number of spare words" width
 ) (
@@ -86,7 +88,19 @@ module triad_bisr_top #(
     assign rvalid           = d_rvalid & ~bist_busy;
     assign stat_ecc_words   = (aud_count > best_total) ? aud_count : best_total;
 
-    bisr_ctrl #(.AW(AW), .PBITS(PBITS), .R(R), .SELW(SELW), .QW(QW), .WBITS(WBITS)) u_ctrl (
+    // Optional gated clock for the four blocks that only work during BIST (u_march, u_enum, u_dp,
+    // u_audit); the controller, the datapath and the memory stay on clk.  bist_start must be in the
+    // enable because dp_init/cfg_clear act in the cycle start is sampled.
+    wire clk_b;
+    generate if (CLK_GATE != 0) begin : g_cg
+        reg busy_q;   // one clock after busy falls, so the blocks see their last edge
+        always @(posedge clk or negedge rst_n) if (!rst_n) busy_q <= 1'b0; else busy_q <= bist_busy;
+        triad_clkgate u_cg (.clk(clk), .en(bist_start | bist_busy | busy_q), .gclk(clk_b));
+    end else begin : g_nocg
+        assign clk_b = clk;
+    end endgenerate
+
+    bisr_ctrl #(.AW(AW), .PBITS(PBITS), .R(R), .SKIP_CLEAN(SKIP_CLEAN), .SELW(SELW), .QW(QW), .WBITS(WBITS)) u_ctrl (
         .clk(clk), .rst_n(rst_n), .start(bist_start), .cfg_k(cfg_k),
         .busy(bist_busy), .done(bist_done), .pass(bist_pass), .fail_code(stat_fail_code),
         .m_start(m_start), .m_base(m_base), .m_len(m_len), .m_raw(m_raw), .m_done(m_done), .m_fail(m_fail),
@@ -100,7 +114,7 @@ module triad_bisr_top #(
         .spare_we(spare_we), .spare_addr(spare_addr));
 
     mbist_march #(.AW(AW), .DW(DW), .MW(2*SELW+1)) u_march (
-        .clk(clk), .rst_n(rst_n), .start(m_start), .base(m_base), .len(m_len), .raw(m_raw),
+        .clk(clk_b), .rst_n(rst_n), .start(m_start), .base(m_base), .len(m_len), .raw(m_raw),
         .nbg(aud_active ? 3'd1 : NBG[2:0]),
         .busy(m_busy), .done(m_done), .fail(m_fail),
         .req_en(t_en), .req_we(t_we), .req_addr(t_addr), .req_wdata(t_wdata),
@@ -108,14 +122,14 @@ module triad_bisr_top #(
         .f_valid(f_valid), .f_addr(f_addr), .f_diff(f_diff), .f_meta(f_meta), .ce_valid(ce_valid));
 
     alloc_enum #(.WBITS(WBITS), .R(R), .CW(CW)) u_enum (
-        .clk(clk), .rst_n(rst_n), .clear(en_clear),
+        .clk(clk_b), .rst_n(rst_n), .clear(en_clear),
         .f_valid(f_valid & ~aud_active), .f_idx(f_addr[WBITS-1:0]), .f_diff(f_diff),
         .start(en_start), .q_sel(en_qsel), .busy(en_busy), .done(en_done), .e_flat(e_flat),
         .best0(best0), .best1(best1), .best_nm(best_nm),
         .c_idx(c_idx), .c_multi(c_multi), .c_single(c_single));
 
     alloc_dp #(.PBITS(PBITS), .R(R)) u_dp (
-        .clk(clk), .rst_n(rst_n), .init(dp_init), .upd(dp_upd), .part(dp_part), .e_flat(e_flat),
+        .clk(clk_b), .rst_n(rst_n), .init(dp_init), .upd(dp_upd), .part(dp_part), .e_flat(e_flat),
         .best_total(best_total), .rd_part(dp_part), .rd_r(dp_rd_r), .rd_q(dp_rd_q));
 
     triad_datapath #(.AW(AW), .DW(DW), .PBITS(PBITS), .R(R)) u_dpath (
@@ -128,7 +142,7 @@ module triad_bisr_top #(
         .m_csb(s_csb), .m_web(s_web), .m_addr(s_addr), .m_din(s_din), .m_dout(s_dout));
 
     ecc_audit #(.AW(AW), .CW(CW)) u_audit (
-        .clk(clk), .rst_n(rst_n), .clear(cfg_clear), .cfg_k(cfg_k),
+        .clk(clk_b), .rst_n(rst_n), .clear(cfg_clear), .cfg_k(cfg_k),
         .seed_we(seed_we), .seed_addr(spare_addr),
         .a_valid(f_valid & aud_active), .a_addr(f_addr), .a_diff(f_diff),
         .a_s0(f_meta[SELW-1:0]), .a_s1(f_meta[2*SELW-1:SELW]), .a_hit(f_meta[2*SELW]),
@@ -139,4 +153,19 @@ module triad_bisr_top #(
         .clk(clk), .csb(s_csb), .web(s_web), .addr(s_addr), .din(s_din), .dout(s_dout));
 
     wire unused = &{1'b0, m_busy, en_busy, f_addr[AW-1:WBITS]};
+endmodule
+
+// Integrated clock-gating cell for CLK_GATE: the sky130 ICG under TRIAD_ICG_SKY130, the behavioural
+// model (low-active latch on the enable) elsewhere.  Kept at the end of this file so that no file
+// list anywhere changes.
+module triad_clkgate (input wire clk, input wire en, output wire gclk);
+`ifdef TRIAD_ICG_SKY130
+    sky130_fd_sc_hd__dlclkp_2 u_icg (.CLK(clk), .GATE(en), .GCLK(gclk));
+`else
+    reg en_l;   // enable sampled while clk is low: the gate never truncates a clock edge
+    /* verilator lint_off LATCH */
+    always @* if (!clk) en_l = en;
+    /* verilator lint_on LATCH */
+    assign gclk = clk & en_l;
+`endif
 endmodule

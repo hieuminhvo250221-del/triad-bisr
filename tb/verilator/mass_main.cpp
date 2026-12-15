@@ -46,6 +46,7 @@ static Vtriad_bisr_top* top;
 static uint64_t cycles = 0;
 
 static void tick() {  // one clock period; inputs change after the falling edge, as in the cocotb tests
+    top->clk = 0; top->eval();   // settle inputs during the low phase: the CLK_GATE latch must see en while clk is low
     top->clk = 1; top->eval();
     top->clk = 0; top->eval();
     ++cycles;

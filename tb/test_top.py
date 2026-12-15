@@ -715,3 +715,71 @@ async def audit_pass3_records(dut):
             assert got["passed"] == 1 and got["code"] == 0 and got["ecc"] == 1, got
         else:
             assert got["passed"] == 0 and got["code"] == 3 and got["ecc"] == 1, got
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# phase-12 options: SKIP_CLEAN / CLK_GATE cycle time against the sequencer model
+# ---------------------------------------------------------------------------------------------------------------
+from triad.bisttime import TAIL_MAX, bist_cycles, faulty_partitions  # noqa: E402
+
+
+async def bist_timed(dut, raw, budget, rng, reset=True):
+    """bist() plus the cycle count of tb/bist_time.sh: clock periods from the one in which
+    bist_start is sampled until the one in which bist_done is high."""
+    for a in range(WORDS):
+        m = raw.get(a, 0)
+        pol = rng.getrandbits(PW)
+        sram(dut).sa0[a].value = m & pol
+        sram(dut).sa1[a].value = m & ~pol
+    for name in ("bist_start", "req_en", "req_we", "req_addr", "req_wdata", "sig_shift", "sig_in"):
+        getattr(dut, name).value = 0
+    dut.cfg_k.value = budget
+    if reset:
+        dut.rst_n.value = 0
+        for _ in range(3):
+            await FallingEdge(dut.clk)
+        dut.rst_n.value = 1
+        await FallingEdge(dut.clk)
+    dut.bist_start.value = 1
+    await FallingEdge(dut.clk)
+    dut.bist_start.value = 0
+    cyc = 1
+    for _ in range(4_000_000):
+        if dut.bist_done.value == 1:
+            break
+        cyc += 1
+        await FallingEdge(dut.clk)
+    assert dut.bist_done.value == 1, "bist_done never rose"
+    await FallingEdge(dut.clk)
+    return cyc, dict(passed=int(dut.bist_pass.value), code=int(dut.stat_fail_code.value),
+                     ecc=int(dut.stat_ecc_words.value), spares=int(dut.stat_spare_words.value))
+
+
+@cocotb.test()
+async def skip_clean_time(dut):
+    """BIST cycle counts against triad.bisttime for a clean memory and a two-partition map.
+
+    (i) clean memory after reset and (iii) a restart on a clean memory without reset must match
+    the model exactly; (ii) the two-fault map has ECC words, so the store may hold the sequencer
+    up to TAIL_MAX cycles past the model."""
+    try:
+        skip = int(dut.dut.SKIP_CLEAN.value)
+    except (AttributeError, ValueError):
+        skip = int(os.environ.get("TB_SKIP", "0"))
+    nbg = NBG_TB
+    rng = random.Random(51)
+
+    clean = bist_cycles(CFG, nbg, frozenset(), True, skip_clean=bool(skip))
+    got, st = await bist_timed(dut, {}, 0, rng)
+    assert st["passed"] == 1 and st["code"] == 0, st
+    assert got == clean, f"clean memory: rtl={got} model={clean} (SKIP_CLEAN={skip})"
+
+    raw = {37: 1 << 5, 200: 1 << 2}
+    model = bist_cycles(CFG, nbg, faulty_partitions(raw, CFG), True, skip_clean=bool(skip))
+    got, st = await bist_timed(dut, raw, 2, rng)
+    assert st["passed"] == 1 and st["code"] == 0, st
+    assert 0 <= got - model <= TAIL_MAX, f"two-fault map: rtl={got} model={model} (SKIP_CLEAN={skip})"
+
+    got, st = await bist_timed(dut, {}, 0, rng, reset=False)
+    assert st["passed"] == 1 and st["code"] == 0, st
+    assert got == clean, f"restart on clean memory: rtl={got} model={clean} (SKIP_CLEAN={skip})"

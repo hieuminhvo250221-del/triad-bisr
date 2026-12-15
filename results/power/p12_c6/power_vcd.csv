@@ -1,0 +1,115 @@
+run,window,corner,pins_annotated,pins_unannotated,kind,part,power_mw
+p12_c6,active,max_ss_100C_1v60,84295,0,group,Sequential,0.8555
+p12_c6,active,max_ss_100C_1v60,84295,0,group,Combinational,0.4178
+p12_c6,active,max_ss_100C_1v60,84295,0,group,Clock,1.0884
+p12_c6,active,max_ss_100C_1v60,84295,0,group,Macro,0.9685
+p12_c6,active,max_ss_100C_1v60,84295,0,group,Pad,0.0
+p12_c6,active,max_ss_100C_1v60,84295,0,group,Total,3.3302
+p12_c6,active,max_ss_100C_1v60,84295,0,block,antenna diodes,-0.0
+p12_c6,active,max_ss_100C_1v60,84295,0,block,"buffers: timing repair, I/O",0.1544
+p12_c6,active,max_ss_100C_1v60,84295,0,block,clock tree,1.0128
+p12_c6,active,max_ss_100C_1v60,84295,0,block,macro,0.9685
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_audit,0.0089
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_ctrl,0.0883
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_dp,0.0067
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_dpath,0.9479
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_enum,0.0434
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_march,0.0239
+p12_c6,active,max_ss_100C_1v60,84295,0,block,u_mem,0.0
+p12_c6,active,max_ss_100C_1v60,84295,0,block,unassigned logic,0.0752
+p12_c6,active,max_ss_100C_1v60,84295,0,block,unlabelled,0.0003
+p12_c6,active,nom_tt_025C_1v80,84295,0,group,Sequential,1.0732
+p12_c6,active,nom_tt_025C_1v80,84295,0,group,Combinational,0.4311
+p12_c6,active,nom_tt_025C_1v80,84295,0,group,Clock,1.3146
+p12_c6,active,nom_tt_025C_1v80,84295,0,group,Macro,0.9685
+p12_c6,active,nom_tt_025C_1v80,84295,0,group,Pad,0.0
+p12_c6,active,nom_tt_025C_1v80,84295,0,group,Total,3.7873
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,antenna diodes,0.0001
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,"buffers: timing repair, I/O",0.1689
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,clock tree,1.2218
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,macro,0.9685
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_audit,0.0
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_ctrl,0.1126
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_dp,0.0
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_dpath,1.1892
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_enum,0.0082
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_march,0.0259
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,u_mem,0.0
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,unassigned logic,0.092
+p12_c6,active,nom_tt_025C_1v80,84295,0,block,unlabelled,0.0003
+p12_c6,bist,max_ss_100C_1v60,84295,0,group,Sequential,2.6205
+p12_c6,bist,max_ss_100C_1v60,84295,0,group,Combinational,0.2783
+p12_c6,bist,max_ss_100C_1v60,84295,0,group,Clock,3.833
+p12_c6,bist,max_ss_100C_1v60,84295,0,group,Macro,0.9685
+p12_c6,bist,max_ss_100C_1v60,84295,0,group,Pad,0.0
+p12_c6,bist,max_ss_100C_1v60,84295,0,group,Total,7.7002
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,antenna diodes,-0.0001
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,"buffers: timing repair, I/O",0.0929
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,clock tree,3.755
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,macro,0.9685
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_audit,0.4214
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_ctrl,0.0942
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_dp,0.293
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_dpath,0.8431
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_enum,1.0771
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_march,0.0802
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,u_mem,0.0
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,unassigned logic,0.0745
+p12_c6,bist,max_ss_100C_1v60,84295,0,block,unlabelled,0.0003
+p12_c6,bist,nom_tt_025C_1v80,84295,0,group,Sequential,3.3783
+p12_c6,bist,nom_tt_025C_1v80,84295,0,group,Combinational,0.2593
+p12_c6,bist,nom_tt_025C_1v80,84295,0,group,Clock,4.6369
+p12_c6,bist,nom_tt_025C_1v80,84295,0,group,Macro,0.9685
+p12_c6,bist,nom_tt_025C_1v80,84295,0,group,Pad,0.0
+p12_c6,bist,nom_tt_025C_1v80,84295,0,group,Total,9.243
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,antenna diodes,0.0003
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,"buffers: timing repair, I/O",0.0925
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,clock tree,4.5411
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,macro,0.9685
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_audit,0.5352
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_ctrl,0.12
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_dp,0.374
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_dpath,1.0647
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_enum,1.3563
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_march,0.0989
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,u_mem,0.0
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,unassigned logic,0.0912
+p12_c6,bist,nom_tt_025C_1v80,84295,0,block,unlabelled,0.0003
+p12_c6,idle,max_ss_100C_1v60,84295,0,group,Sequential,0.7909
+p12_c6,idle,max_ss_100C_1v60,84295,0,group,Combinational,0.0644
+p12_c6,idle,max_ss_100C_1v60,84295,0,group,Clock,1.0885
+p12_c6,idle,max_ss_100C_1v60,84295,0,group,Macro,0.9685
+p12_c6,idle,max_ss_100C_1v60,84295,0,group,Pad,0.0
+p12_c6,idle,max_ss_100C_1v60,84295,0,group,Total,2.9122
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,antenna diodes,0.0
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,"buffers: timing repair, I/O",0.0161
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,clock tree,1.0128
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,macro,0.9685
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_audit,0.0089
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_ctrl,0.0882
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_dp,0.0067
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_dpath,0.687
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_enum,0.0434
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_march,0.006
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,u_mem,0.0
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,unassigned logic,0.0745
+p12_c6,idle,max_ss_100C_1v60,84295,0,block,unlabelled,0.0003
+p12_c6,idle,nom_tt_025C_1v80,84295,0,group,Sequential,0.9946
+p12_c6,idle,nom_tt_025C_1v80,84295,0,group,Combinational,0.0001
+p12_c6,idle,nom_tt_025C_1v80,84295,0,group,Clock,1.3146
+p12_c6,idle,nom_tt_025C_1v80,84295,0,group,Macro,0.9685
+p12_c6,idle,nom_tt_025C_1v80,84295,0,group,Pad,0.0
+p12_c6,idle,nom_tt_025C_1v80,84295,0,group,Total,3.2777
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,antenna diodes,0.0001
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,"buffers: timing repair, I/O",0.0
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,clock tree,1.2218
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,macro,0.9685
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_audit,0.0
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_ctrl,0.1125
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_dp,0.0
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_dpath,0.8713
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_enum,0.0081
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_march,0.004
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,u_mem,0.0
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,unassigned logic,0.0911
+p12_c6,idle,nom_tt_025C_1v80,84295,0,block,unlabelled,0.0003

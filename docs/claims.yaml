@@ -175,6 +175,33 @@ claims:
     status: measured
     caveats: "Engineering mechanism, not a novel concept: a budget on ECC-masked hard faults is prior art; this is our enforcement. The audit never re-runs the allocation. Store bounded to 31 entries, the range of K. Simulation evidence only. Mutation: 30 of 30 mutants detected (9 audit mutants among them); the store properties are proved by induction on a 4-entry store (formal/run.sh audit)."
 
+  - id: L3-skip-clean
+    level: 3
+    statement: "Optional SKIP_CLEAN: a partition in which pass 1 saw no fault is not enumerated and is not visited by pass 2. Same verdict, counters, steering table and spare words as without the option on every tested map; the BIST time of the layout configuration falls from 98712 to 83256 cycles for a fault-free memory (15.7 %) and from 153640 to 96466 cycles for the 11-fault demonstration die (37.2 %); the longest time is unchanged."
+    nearest_prior: [automb]
+    evidence: [results/verification/bist_time_skip.csv, results/demo/die_log_11faults_opt.txt, model/triad/bisttime.py, model/analysis/skip_time.py, model/tests/test_bisttime.py, formal/skip_eq.sby, tb/mutation_check.sh, rtl/bisr_ctrl.v]
+    reproduce: "bash formal/run.sh skip_eq && TB_OPT='-Ptop_tb.SKIP_CLEAN=1 -Ptop_tb.CLK_GATE=1' bash tb/regress.sh 24 && BIST_REF= BIST_LABEL=opt BIST_VFLAGS='-GSKIP_CLEAN=1 -GCLK_GATE=1' BIST_DIR=build/p12/bt_opt bash tb/bist_time.sh"
+    status: measured
+    caveats: "Skipping fault-free regions is a standard test-time technique, not a contribution. Off by default: the three earlier layouts and their evidence use SKIP_CLEAN = 0, proved cycle-identical to the previous sequencer by an unbounded miter (formal/skip_eq.sby; the SKIP_CLEAN = 1 miter fails at step 5). Behavioural difference with the option: a fault that first appears in a skipped partition after pass 1 gets no spare word or steering entry; the audit and pass 3 still count or reject it. Evidence is simulation: 4 configurations x 1001 maps x 4 builds, 0 mismatches against the golden model and against the cycle model; 70/70 cocotb tests with the option on; 4 of 5 seeded mutants caught by directed tests, the fifth (clock-gate enable) by the lockstep test. Only the single-memory core has the option; TRIAD-M, TRIAD-L and the SoC do not."
+
+  - id: L3-clock-gate
+    level: 3
+    statement: "Optional CLK_GATE: the March engine, the enumerator, the dynamic programme and the ECC-word store (1162 of 1654 flip-flops) are clocked through one sky130 clock-gating cell that is open only during BIST. On the routed layouts, power from gate-level simulated activity at the typical corner falls from 8.76 to 3.28 mW when idle after BIST (62.6 %) and from 9.24 to 3.79 mW under user traffic (59.0 %); during BIST it rises from 9.06 to 9.24 mW (2.0 %)."
+    nearest_prior: [automb]
+    evidence: [results/power/p10_c1/power_vcd.csv, results/power/p12_c6/power_vcd.csv, flow/power/vcd_power.sh, tools/power_vcd.py, tb/test_gls_power.py, tb/lock_tb.v, tb/test_lock.py, results/asic/p12_c6/metrics.json, results/asic/p12_c6/timing_corners.csv, results/asic/librelane_run_table.csv, results/ppa/synth_options.csv]
+    reproduce: "bash tb/regress_lock.sh && bash flow/librelane/run_opt.sh p12_c6 && bash tb/gls.sh p12_c6 librelane && bash flow/power/vcd_power.sh p10_c1 && bash flow/power/vcd_power.sh p12_c6"
+    status: partial
+    caveats: "Clock gating is a standard low-power technique, not a contribution. Power: zero-delay gate-level simulation (no glitches), three windows on one die (3369 BIST cycles, 1024 cycles of traffic, 512 idle cycles), macro power from its analytical Liberty model; all pins annotated. Layout p12_c6 (both options, same die and 20 ns clock as p10_c1): setup +1.006 ns, hold +0.109 ns over nine corners, routing/KLayout/LVS/antenna 0, Magic 0 with the macro abstracted, GLS 2/2; it closed only at the sixth run (the first missed setup by 0.004 ns at max_ss; the resizer repaired nothing until its setup margin exceeded its own pre-route estimate of +4.76 ns). NOT sign-off clean, and worse than p10_c1: 12209 slew, 2879 fanout, 63 cap violations at the slow corner against 9753 / 2826 / 36. Logic +837 um2 (0.7 %). Equivalence at the pins is simulation evidence (lockstep over 40 maps with SKIP_CLEAN off and on, negative control fails), not a proof. A cycle-based harness must evaluate the low clock phase (tb/verilator/mass_main.cpp was fixed for this)."
+
+  - id: L2-macro-spice
+    level: 2
+    statement: "Transistor-level simulation (ngspice, PDK schematic netlist with the array trimmed to two word lines and the bit lines of one data bit) of the read access of sky130_sram_1kbyte_1rw1r_32x256_8 in the three STA corners: the output reaches 90 % of VDD 1.69 / 2.81 / 5.28 ns after the falling clock edge (fast / typical / slow) and holds its value 0.87 / 1.81 / 4.76 ns after the next rising edge. With these times the read path keeps at least 4.46 ns of setup slack in both core layouts, and its hold margin at the fast corner is 0.03 ns (p10_c1) and 0.22 ns (p12_c6), which the Liberty model cannot show."
+    nearest_prior: [guthaus2016, cirimelli2023]
+    evidence: [results/spice/sram_char.csv, results/spice/read_margins_p10_c1.csv, results/spice/read_margins_p12_c6.csv, results/spice/waves_ss_20ns.txt, model/analysis/sram_char.py, tools/spice_margins.py]
+    reproduce: "python model/analysis/sram_char.py build/spice && python tools/spice_margins.py results/asic/p10_c1 build/spice/sram_char.csv build/spice/read_margins_p10_c1.csv"
+    status: partial
+    caveats: "A check of the analytical Liberty model, not a characterisation: schematic netlist without wire resistance or capacitance (real lines are slower), one data bit, 20 fF load, 0.2 ns input edges, 20 ns clock (plus one 10 ns run at the slow corner in which the read does not settle). Setup/hold of the macro inputs and the write path are not simulated. The device models are the PDK's, shared per device class (55 classes) because ngspice 41 could not read 19000 per-instance model copies; drain currents of every class are identical to the PDK subcircuit in all three corners. The hold margin combines SPICE times with STA clock arrivals (falling-edge arrival at the macro) and includes the 0.25 ns clock uncertainty; it is an estimate."
+
   - id: L3-budget-idea
     level: 3
     statement: "A user-set limit on how much ECC capability is spent on hard faults."

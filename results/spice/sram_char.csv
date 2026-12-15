@@ -1,0 +1,5 @@
+corner,vdd,temp_c,period_ns,load_ff,slew_ns,wl_after_fall_ns,s_en_after_fall_ns,clk_to_q_ns,q_after_fall_ns,q_90pct_after_fall_ns,q_low_after_rise_ns,q_held_after_rise_ns,reads_correct
+tt,1.8,25,20.0,20.0,0.2,0.957,2.633,12.569,2.569,2.808,2.099,1.808,1
+ss,1.6,100,20.0,20.0,0.2,1.725,5.002,14.282,4.282,5.275,6.221,4.759,1
+ff,1.95,-40,20.0,20.0,0.2,0.609,1.606,11.53,1.53,1.687,0.983,0.866,1
+ss,1.6,100,10.0,20.0,0.2,1.725,,9.311,4.311,,5.943,4.508,0

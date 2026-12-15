@@ -12,6 +12,8 @@ module bisr_ctrl #(
     parameter AW    = 8,             // log2(words)
     parameter PBITS = 4,
     parameter R     = 2,
+    parameter SKIP_CLEAN = 0,        // 1 = a partition in which pass 1 saw no fault is not
+                                     //     enumerated and pass 2 does not visit it
     // width parameters, passed down from the parent (do not override)
     parameter SELW  = 6,             // steering entry {valid, column}
     parameter QW    = (R < 8) ? 3 : 4,  // "number of spare words" width
@@ -79,6 +81,17 @@ module bisr_ctrl #(
     reg [QW-1:0]     r_rem, q;
     reg [6:0]        need;
     reg              any_fault;
+    reg  [(1<<PBITS)-1:0] pf;        // partitions in which pass 1 reported a fault (SKIP_CLEAN)
+
+    // Skipping a clean partition is safe: (a) the last f_valid of a March coincides with m_done while
+    // the state is still P1_MARCH, so pf[part] is final in P1_ENS; (b) for a fault-free window
+    // e[q] = 0 for every q and best is non-increasing in r, so the DP update is the identity and the
+    // choice is q = 0 — skipping dp_upd changes nothing, and pass 2 never reads that choice row;
+    // (c) steering entries and spare words of a skipped partition stay at their cleared values,
+    // which is what the unskipped flow writes; (d) a fault that appears in a skipped partition after
+    // pass 1 is still seen by the audit and pass 3, which are unchanged (counted against K or
+    // rejected, never passed silently).
+    wire skip = (SKIP_CLEAN != 0) & ~pf[part];
 
     wire last_part = &part;
     wire last_idx  = &idx;
@@ -86,12 +99,12 @@ module bisr_ctrl #(
 
     assign aud_active = (state == AUD_GO) | (state == AUD_MARCH) | (state == AUD_END);
     wire   m_part   = (state != P3_GO) & (state != P3_MARCH) & ~aud_active;   // per-partition March (passes 1 and 2)
-    assign m_start  = (state == P1_GO) | (state == P2_GO) | (state == AUD_GO) | (state == P3_GO);
+    assign m_start  = (state == P1_GO) | ((state == P2_GO) & ~skip) | (state == AUD_GO) | (state == P3_GO);
     assign m_raw    = (state != P3_GO) & (state != P3_MARCH);
     assign m_base   = m_part ? {part, {WBITS{1'b0}}} : {AW{1'b0}};
     assign m_len    = m_part ? ({{AW{1'b0}}, 1'b1} << WBITS) : ({{AW{1'b0}}, 1'b1} << AW);
     assign en_clear = (state == P1_GO) | (state == P2_GO);
-    assign en_start = (state == P1_ENS) | (state == P2_ENS);
+    assign en_start = ((state == P1_ENS) & ~skip) | (state == P2_ENS);
     assign en_qsel  = q;
     assign c_idx    = idx;
     assign dp_init  = (state == IDLE) & start;
@@ -115,17 +128,23 @@ module bisr_ctrl #(
             state <= IDLE; part <= {PBITS{1'b0}}; idx <= {WBITS{1'b0}}; scan_ph <= 1'b0;
             r_rem <= {QW{1'b0}}; q <= {QW{1'b0}}; need <= 7'd0; any_fault <= 1'b0;
             busy <= 1'b0; done <= 1'b0; pass <= 1'b0; fail_code <= 2'd0;
+            pf <= {(1<<PBITS){1'b0}};
         end else begin
             done <= 1'b0;
             if (f_valid) any_fault <= 1'b1;
+            if (f_valid && state == P1_MARCH) pf[part] <= 1'b1;
             case (state)
                 IDLE: if (start) begin
                     busy <= 1'b1; pass <= 1'b0; fail_code <= 2'd0; any_fault <= 1'b0;
                     part <= {PBITS{1'b0}}; q <= {QW{1'b0}}; state <= P1_GO;
+                    pf <= 0;
                 end
                 P1_GO:    state <= P1_MARCH;
                 P1_MARCH: if (m_done) state <= P1_ENS;
-                P1_ENS:   state <= P1_ENUM;
+                P1_ENS:   if (skip) begin
+                    part <= part + 1'b1;
+                    state <= last_part ? DECIDE : P1_GO;
+                end else state <= P1_ENUM;
                 P1_ENUM:  if (en_done) state <= P1_UPD;
                 P1_UPD: begin
                     part <= part + 1'b1;
@@ -139,7 +158,10 @@ module bisr_ctrl #(
                         part <= {PBITS{1'b1}}; r_rem <= RQ; state <= P2_GO;
                     end
                 end
-                P2_GO: begin
+                P2_GO:  if (skip) begin
+                    part <= part - 1'b1;
+                    state <= (part == {PBITS{1'b0}}) ? AUD_GO : P2_GO;
+                end else begin
                     q <= dp_rd_q; state <= P2_MARCH;
                 end
                 P2_MARCH: if (m_done) state <= P2_ENS;

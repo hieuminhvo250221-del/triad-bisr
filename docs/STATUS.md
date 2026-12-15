@@ -2,6 +2,98 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-15 — Pha 12: hai tuỳ chọn tối ưu của lõi, layout p12_c6, công suất có vector, SPICE macro
+
+Tuần 1 của kế hoạch hai tuần trước ngày bảo vệ (100 % ASIC, không có bo FPGA). Mọi thay đổi RTL là **tham số mặc định
+tắt**: ba layout cũ (`p10_c1`, `p11_l1`, `p10_m5c`) và bằng chứng của chúng không đổi. Không có gì ở đây được nhận là
+mới: bỏ qua vùng không lỗi và chặn clock là kỹ thuật chuẩn (claims `L3-skip-clean`, `L3-clock-gate`), SPICE là kiểm
+tra mô hình (`L2-macro-spice`). Chưa commit.
+
+**1. `SKIP_CLEAN` (rtl/bisr_ctrl.v).** 16 cờ ghi phân vùng có lỗi ở lượt 1; phân vùng sạch không duyệt (−966 chu kỳ)
+và lượt 2 không ghé (−3 432 chu kỳ). Kết quả sửa chữa giữ nguyên; khác biệt duy nhất: lỗi xuất hiện sau lượt 1 trong
+phân vùng đã bỏ qua không còn được cấp từ dự phòng, kiểm toán và lượt 3 vẫn đếm hoặc loại.
+- Mặc định tắt = bộ điều khiển cũ: miter hình thức không chặn (`formal/skip_eq.sby`, abc pdr) so với bản đóng băng
+  `formal/ref/bisr_ctrl_p11.v`; miter với `SKIP_CLEAN = 1` thất bại ở bước 5; báo cáo tổng hợp 4 cấu hình giống hệt
+  trước/sau; `tb/regress.sh 24` 70/70.
+- Bật: 70/70 với `TB_OPT="-Ptop_tb.SKIP_CLEAN=1 -Ptop_tb.CLK_GATE=1"`; 4 cấu hình × 1 001 bản đồ × 4 bản dựng
+  (base, gate, skip, cả hai): 0 sai khác với mô hình vàng; mô hình chu kỳ mới `model/triad/bisttime.py` (khớp 18 số đo
+  đã lưu) dự đoán đúng từng bản đồ (0 ngoài mô hình, đuôi ≤ 2 chu kỳ) — `results/verification/bist_time_skip.csv`.
+- Cấu hình layout (256 × 24, 16 phân vùng, sáu nền): bộ nhớ sạch 98 712 → 83 256 (−15,7 %); die demo 11 lỗi ở 3 phân
+  vùng 153 640 → 96 466 (−37,2 %, đo trên RTL, `results/demo/die_log_11faults_opt.txt`); trung bình 952 bản đồ ngẫu
+  nhiên có lỗi 107 649 → 88 679 (−17,6 %); trường hợp dài nhất không đổi.
+- Mutant: 4/5 bị kiểm thử định hướng bắt; mutant thứ năm (enable của cổng clock thiếu `bist_start`) bị kiểm thử
+  lockstep bắt (đối chứng âm của nó chính là mutant này).
+
+**2. `CLK_GATE` (rtl/triad_bisr_top.v).** `u_march`, `u_enum`, `u_dp`, `u_audit` (1 162 / 1 654 flip-flop) chạy sau
+một cell `sky130_fd_sc_hd__dlclkp_2`, enable = `bist_start | bist_busy | busy_q`.
+- Lockstep (`tb/regress_lock.sh`): hai bản lõi (clock tự do / clock chặn) so mọi chân ra, chân macro và trạng thái ở
+  mỗi sườn xuống, 40 bản đồ × (SKIP tắt, bật): 0 sai khác; đối chứng âm thất bại ở bản đồ đầu.
+- **Bài học:** harness Verilator (`tb/verilator/mass_main.cpp`) không `eval()` pha clock thấp nên latch của cổng clock
+  không thấy `bist_start`; đã thêm một `eval` ở pha thấp, số liệu của bản không chặn không đổi.
+- Công suất có vector (`flow/power/vcd_power.sh`, `tools/power_vcd.py`, `tb/test_gls_power.py`): mô phỏng mức cổng
+  netlist đã route ở clock 20 ns, VCD của mọi chân (84 295 chân, 0 chân không gán), OpenSTA `read_vcd` + SPEF. Góc
+  điển hình, mW: BIST 9,06 → 9,24 (+2,0 %); đọc/ghi sau BIST 9,24 → 3,79 (−59,0 %); rỗi sau BIST 8,76 → 3,28
+  (−62,6 %). Góc chậm: −56,7 % / −60,1 %. Giới hạn: mô phỏng không trễ (không glitch), macro theo Liberty giải tích.
+
+**3. Layout `p12_c6` (`results/asic/CURRENT_OPT`).** Cùng die 1300 × 720, clock 20 ns, `config_opt.json` =
+`config.json` + `SYNTH_PARAMETERS` + `VERILOG_DEFINES TRIAD_ICG_SKY130` (`flow/librelane/run_opt.sh`). Setup +1,006 ns
+(max_ss), hold +0,109 ns, chín góc đều đạt; routing/KLayout/LVS/antenna 0; Magic 570 trong macro, 0 khi macro trừu
+tượng; GLS 2/2. Logic +837 µm² (+0,7 %, `results/ppa/synth_options.csv`).
+- **Sáu lần chạy.** `p12_c1` (margin như p10_c1) trượt setup 0,004 ns ở max_ss (một đường của bộ duyệt trên cây clock
+  chặn). Resizer không sửa vì trước định tuyến nó ước lượng slack góc chậm +4,76 ns; c2 (0,35/0,25) và c3 (1,0) cho
+  metrics.json giống hệt c1, c4 (2,0) và c5 (3,0) bị dừng sau bước resizer; c6 với margin 5,6/4,0 ns mới khiến
+  resizer đổi cỡ 2 cổng. Chỉ `p12_c1` và `p12_c6` còn thư mục run.
+- **Không sạch sign-off, và tệ hơn p10_c1:** slew 12 209 (chậm) / 845 (điển hình), fanout 2 879, cap 63 / 27 so với
+  9 753 / 680, 2 826, 36 / 11.
+
+**4. SPICE macro (`model/analysis/sram_char.py`, `tools/spice_margins.py`, `results/spice/`).** ngspice 41, netlist
+schematic của PDK, mảng cắt còn 380/8 192 cell (hai word line, bit line của một bit), ngoại vi đầy đủ (18 918
+transistor), ba góc của STA, tải 20 fF, clock 20 ns. ngspice không đọc nổi 19 000 bản sao model theo từng instance
+(> 15 phút chưa xong): script cho mỗi lớp linh kiện (55 lớp) một instance PDK và trỏ mọi transistor cùng lớp vào model
+của nó; dòng máng từng lớp bằng đúng bản PDK ở cả ba góc. Mỗi góc chạy 7–10 phút.
+- Macro đọc ở pha clock thấp. Đầu ra đạt 90 % sau sườn xuống: 1,69 / 2,81 / 5,28 ns (ff / tt / ss); Liberty ghi
+  0,36–0,45 ns. Đầu ra bị xoá sau sườn lên kế tiếp: giữ 0,87 / 1,81 / 4,76 ns.
+- Setup đường đọc với số SPICE: còn ≥ 4,46 ns ở mọi góc của cả hai layout lõi → 50 MHz đứng vững cho đường đọc.
+- Clock 10 ns ở góc chậm: đầu ra cắt 50 % sau 9,31 ns, chưa ổn định khi hết chu kỳ → 100 MHz không khả thi với macro
+  này.
+- **Phát hiện mới (rủi ro):** Liberty không mô tả việc đầu ra bị xoá sau sườn lên, nên STA báo hold 8,8–9,8 ns; với
+  số SPICE, biên hold ở góc nhanh chỉ +0,03 ns (`p10_c1`) và +0,22 ns (`p12_c6`), đã gồm 0,25 ns bất định clock.
+- Giới hạn: không có ký sinh dây (dây thật chậm hơn), một bit, một tải; chưa mô phỏng setup/hold của đầu vào macro và
+  đường ghi (đường có slack nhỏ nhất của thiết kế).
+
+**5. Báo cáo.** `thesis/src/60_chapter5.md` thêm mục 5.8 (bốn tiểu mục, 5 bảng, 4 hình), cập nhật bảng PPA (5.9), tóm
+tắt chương, Conclusion; số ca pytest 152 → 161 (ảnh `s4_pytest.png` chụp lại). Bản tiếng Việt `thesis/src_vi/` không
+được cập nhật nên `check_translation.py` nay báo lệch cấu trúc ở Chương 5 và Conclusion (có chủ ý).
+
+**Lưu ý vận hành.** `tools/sync_results.sh` chép cả `build/export/` cũ của mirror vào `results/` (125 tệp thừa và 7
+tệp theo dõi bị ghi đè trong lần chạy hôm nay, đã khôi phục bằng git): chỉ chép từng thư mục cần thiết cho tới khi
+`build/export/` của mirror được dọn. Paper, website, slide **chưa** cập nhật (vẫn ghi 138 ca pytest, chưa có pha 12).
+
+## 2026-12-13 — Báo cáo đồ án tốt nghiệp (mẫu VKU), bản tiếng Anh
+
+Người dùng yêu cầu cuốn báo cáo 100 % tiếng Anh. Bản giao: `thesis/out/Thesis_VoMinhHieu_TRIAD-BISR.{docx,pdf}`,
+133 trang (16 trang đầu đánh số La Mã, 103 trang từ Introduction đến Conclusion, References và ba Appendix),
+5 chương, 71 hình, 34 bảng đánh số, 72 tài liệu. Nguồn: `thesis/src/*.md` (tiếng Anh), `thesis/meta.yaml`,
+hình trong `thesis/fig/` (nguồn gốc từng hình: `thesis/fig/MANIFEST.md`). Bản tiếng Việt viết trước được giữ làm
+bản gốc đối chiếu trong `thesis/src_vi/` (PDF/DOCX cũ: `thesis/out/vi/`, không còn được cập nhật).
+
+- Dựng lại: `bash tools/thesis/figs/all.sh` (sơ đồ, đồ thị) rồi `bash tools/thesis/all.sh` (DOCX bằng python-docx,
+  PDF bằng Word, ảnh từng trang trong `build/thesis/pages/`).
+- `tools/thesis/check_translation.py` so cấu trúc bản tiếng Anh với bản gốc tiếng Việt (đề mục, hình, bảng, công
+  thức, tham chiếu, trích dẫn, đoạn mã, mọi con số) và báo chữ tiếng Việt còn sót: 9/9 tệp đạt.
+- Sơ đồ khối và máy trạng thái vẽ bằng `tools/thesis/figs/arch.py` (thư viện `blk.py`, có kiểm tra bố cục tự động),
+  nội dung đọc từ RTL; đồ thị vẽ từ CSV trong `results/` (`charts.py`); nhãn trong hình đều bằng tiếng Anh.
+- Ảnh terminal là đầu ra lệnh thật; ảnh GTKWave/KLayout/OpenROAD là ảnh chụp cửa sổ thật.
+- Hai ảnh có giới hạn, ghi rõ trong chú thích: ảnh Lean dùng đầu ra đã lưu ngày 25/11 (bộ đệm Mathlib trong mirror
+  không còn đủ để chạy lại `lean/check.sh`); ảnh `tb/regress.sh` chỉ gồm hai nhóm đầu.
+- Báo cáo dựng: 0 hình thiếu, 0 tham chiếu hỏng, 0 tài liệu không được trích; PDF không còn chữ tiếng Việt.
+  `tools/check_claims.py` đạt.
+- Lệch số liệu phát hiện khi soát: `python -m pytest -q` hiện cho 152 ca đạt (ảnh chụp trong báo cáo), trong khi
+  `results/verification/summary.yaml`, paper và site vẫn ghi 138. Báo cáo đã dùng 152; paper/site chưa sửa.
+- Không đổi RTL, mô hình, luồng layout, `results/`, paper hay site. Chưa commit.
+- Việc còn lại cho người viết: đọc lại toàn văn, chỉnh trang Acknowledgements, xin nhận xét và chữ ký của GVHD,
+  kiểm tra đạo văn theo yêu cầu của khoa; rà danh mục tài liệu nếu khoa yêu cầu APA nghiêm ngặt.
+
 ## 2026-12-11 — Bộ demo: chạy thử, chụp cửa sổ, sửa năm lỗi
 
 Chạy thử ba script demo sau khi các thư mục run được dựng lại, lần đầu có ảnh chụp cửa sổ thật (chụp từ phía Windows

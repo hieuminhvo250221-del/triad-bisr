@@ -1,0 +1,24 @@
+variant,module,area_um2
+options off,mbist_march,6193.4
+options off,alloc_enum,37178.2
+options off,alloc_dp,4297.9
+options off,triad_datapath,24005.5
+options off,ecc_audit,11558.6
+options off,word_class,1724.2
+options off,bisr_ctrl,2643.8
+options off,triad_bisr_top,609.3
+options off,ecc30_24_dec,1266.2
+options off,ecc30_24_enc,603.1
+options off,design hierarchy,119390.8
+SKIP_CLEAN=1 CLK_GATE=1,triad_bisr_top,640.6
+SKIP_CLEAN=1 CLK_GATE=1,bisr_ctrl,3479.6
+SKIP_CLEAN=1 CLK_GATE=1,mbist_march,6200.9
+SKIP_CLEAN=1 CLK_GATE=1,alloc_enum,37119.4
+SKIP_CLEAN=1 CLK_GATE=1,alloc_dp,4297.9
+SKIP_CLEAN=1 CLK_GATE=1,triad_datapath,24005.5
+SKIP_CLEAN=1 CLK_GATE=1,ecc_audit,11558.6
+SKIP_CLEAN=1 CLK_GATE=1,word_class,1724.2
+SKIP_CLEAN=1 CLK_GATE=1,triad_clkgate,21.3
+SKIP_CLEAN=1 CLK_GATE=1,ecc30_24_dec,1266.2
+SKIP_CLEAN=1 CLK_GATE=1,ecc30_24_enc,603.1
+SKIP_CLEAN=1 CLK_GATE=1,design hierarchy,120227.8

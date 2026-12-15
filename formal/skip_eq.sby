@@ -1,0 +1,21 @@
+[options]
+mode prove
+depth 16
+
+[engines]
+abc pdr
+
+[script]
+read -formal skip_eq_formal.v
+read -formal bisr_ctrl_p11.v
+read -formal bisr_ctrl.v
+prep -top skip_eq_formal
+flatten
+techmap
+opt -fast
+setundef -zero
+
+[files]
+skip_eq_formal.v
+ref/bisr_ctrl_p11.v
+../rtl/bisr_ctrl.v

@@ -1,0 +1,25 @@
+# Negative control of the miter: the new sequencer with SKIP_CLEAN = 1 must NOT be cycle-equal
+# to the p11 sequencer.  Bounded check, expected to FAIL at a shallow depth (the free m_done can
+# end a partition March at any time, so a clean partition reaches P1_ENS within a few cycles).
+[options]
+mode bmc
+depth 16
+
+[engines]
+smtbmc
+
+[script]
+read -formal skip_eq_formal.v
+read -formal bisr_ctrl_p11.v
+read -formal bisr_ctrl.v
+chparam -set SKIP 1 skip_eq_formal
+prep -top skip_eq_formal
+flatten
+techmap
+opt -fast
+setundef -zero
+
+[files]
+skip_eq_formal.v
+ref/bisr_ctrl_p11.v
+../rtl/bisr_ctrl.v

@@ -42,7 +42,7 @@ for d in "$run"/[0-9]*-magic-drc/reports/drc.magic.rpt "$run"/[0-9]*-klayout-drc
 done
 ir=$(ls "$run"/[0-9]*-openroad-irdropreport/irdrop.rpt "$run"/[0-9]*-openroad-irdropreport/reports/*.rpt 2>/dev/null | head -1 || true)
 [ -n "$ir" ] && cp "$ir" "$out/irdrop.rpt" || true
-cp "$TRIAD_ROOT/flow/librelane/$design/config.json" "$out/config.json"
+cp "$TRIAD_ROOT/flow/librelane/$design/${CONFIG:-config.json}" "$out/config.json"
 
 # timing_corners.csv: worst setup/hold slack per corner from the multi-corner STA (wns.*.rpt).
 echo "corner,setup_slack_ns,hold_slack_ns" > "$out/timing_corners.csv"

@@ -32,6 +32,30 @@ mutate() {  # <name> <file> <sed expression> [testcase]
     echo "detected     $1"
   fi
 }
+if [ -n "${OPT:-}" ]; then
+  # Phase-12 mutants of the optional features (SKIP_CLEAN / CLK_GATE); OPT=1 runs ONLY these five,
+  # always with the option parameters on (top_tb.SKIP_CLEAN=1, top_tb.CLK_GATE=1).
+  OPTARGS="-Ptop_tb.SKIP_CLEAN=1 -Ptop_tb.CLK_GATE=1"
+  omut() {  # <name> <file> <sed expression> [testcase]
+    cp "$keep"/*.v rtl/
+    sed -i "$3" "rtl/$2"
+    if cmp -s "rtl/$2" "$keep/$2"; then echo "ERROR: sed target not found, mutant NOT APPLIED:  $1" | tee /dev/stderr; missed=$((missed + 1)); return; fi
+    if EXTRA_COMPILE_ARGS="$OPTARGS" TESTCASE="${4:-directed_cases}" \
+        bash tb/run.sh top_tb test_top $RTL top_tb.v >/dev/null 2>&1; then
+      echo "MISSED       $1"; missed=$((missed + 1))
+    else
+      echo "detected     $1"
+    fi
+  }
+  omut "skip: pf never records a fault"      bisr_ctrl.v      's/if (f_valid && state == P1_MARCH) pf\[part\] <= 1'"'"'b1;/if (f_valid \&\& state == P1_MARCH) pf[part] <= 1'"'"'b0;/'
+  omut "skip: pass-2 polarity inverted"      bisr_ctrl.v      's/(state == P2_GO) & ~skip/(state == P2_GO) \& skip/; s/P2_GO:  if (skip) begin/P2_GO:  if (~skip) begin/'
+  omut "skip: pf not cleared at start"       bisr_ctrl.v      's/pf <= 0;/pf <= pf;/' skip_clean_time
+  omut "gate: enable lacks bist_start"       triad_bisr_top.v 's/bist_start | bist_busy | busy_q/bist_busy | busy_q/' restart_without_reset
+  omut "skip: pass-1 skip ignores pf"        bisr_ctrl.v      's/(SKIP_CLEAN != 0) & ~pf\[part\]/(SKIP_CLEAN != 0)/'
+  cp "$keep"/*.v rtl/; rm -rf "$keep"
+  echo "mutants not detected: $missed"
+  exit "$missed"
+fi
 mutate "read path takes the wrong spare column"    triad_datapath.v 's/r_code\[q2_s0\[SELW-2:0\]\] = m_dout_q\[CW\];/r_code[q2_s0[SELW-2:0]] = m_dout_q[CW+1];/'
 mutate "S3 records the un-delayed S2a option"      alloc_enum.v     's/best0 <= s2b_o0; best1 <= s2b_o1; best_nm <= s2b_nm;/best0 <= s2a_o0; best1 <= s2a_o1; best_nm <= count(s2a_wm);/'
 mutate "count tree drops the root cross term"      alloc_enum.v     's/| (any_n\[j\] & any_n\[j+l\]);/| ((l != NP\/2) \& (any_n[j] \& any_n[j+l]));/'

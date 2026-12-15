@@ -4,6 +4,7 @@
 module top_tb #(
     parameter AW = 8, parameter DW = 24,
     parameter PBITS = 4, parameter R = 2, parameter NBG = 1,
+    parameter SKIP_CLEAN = 0, parameter CLK_GATE = 0,
     parameter QW = (R < 8) ? 3 : 4
 ) (
     input  wire        rst_n,
@@ -31,7 +32,8 @@ module top_tb #(
     initial clk = 1'b0;
     always #20 clk = ~clk;
 
-    triad_bisr_top #(.AW(AW), .DW(DW), .PBITS(PBITS), .R(R), .NBG(NBG)) dut (
+    triad_bisr_top #(.AW(AW), .DW(DW), .PBITS(PBITS), .R(R), .NBG(NBG),
+                     .SKIP_CLEAN(SKIP_CLEAN), .CLK_GATE(CLK_GATE)) dut (
         .clk(clk), .rst_n(rst_n), .bist_start(bist_start), .cfg_k(cfg_k),
         .bist_busy(bist_busy), .bist_done(bist_done), .bist_pass(bist_pass),
         .stat_fail_code(stat_fail_code), .stat_ecc_words(stat_ecc_words), .stat_spare_words(stat_spare_words),

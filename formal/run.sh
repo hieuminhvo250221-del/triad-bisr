@@ -9,13 +9,15 @@
 #   audit.sby      ECC-word store: no duplicates, count monotone, count <= NE+1, over == (count > K) (induction)
 #   audit_p.sby    the same properties for the registered store ecc_audit_p (induction)
 #   audit_eq.sby   ecc_audit_p cycle-identical to ecc_audit at the small size (abc pdr, unbounded)
+#   skip_eq.sby    bisr_ctrl SKIP_CLEAN=0 cycle-identical to the p11 sequencer (abc pdr, unbounded)
+#   skip_ne.sby    negative control: SKIP_CLEAN=1 must fail (bounded; not in the default list)
 #   audit_eq_big.sby  the same at the real size (bounded, depth 45, 30 min limit; not in the default list)
 # Usage: bash formal/run.sh [file | file:task ...]     (default: all)
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p ../build/formal
 fail=0
-[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit audit_p audit_eq
+[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit audit_p audit_eq skip_eq
 for it in "$@"; do
   f="${it%%:*}"; task=""; [ "$it" != "$f" ] && task="${it#*:}"
   log="../build/formal/$f${task:+_$task}.log"

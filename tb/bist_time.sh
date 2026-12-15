@@ -6,6 +6,10 @@
 # (one shard, 0 to 24 defects).  A cycle count is the number of clock periods from the one in which
 # bist_start is sampled until bist_done is high; every map is also checked against the golden model.
 #   BIST_CFGS="AW DW PBITS R NBG maps;..."   configurations of the current RTL
+#   BIST_VFLAGS="..."                        extra Verilator flags for the current RTL (e.g.
+#                                          "-GSKIP_CLEAN=1 -GCLK_GATE=1")
+#   BIST_LABEL=<name>                        tree directory and meta "rtl" field of the current
+#                                          RTL (default "current")
 #   BIST_REF=<commit>                        also measure the RTL of that commit (empty: skip)
 #   BIST_REF_CFGS="PBITS R NBG maps;..."     its configurations (256 x 24 only)
 # PBITS=1 at AW=8 (128-word partitions) is outside the supported range: the 7-bit word counters of
@@ -23,6 +27,7 @@ root="$top/${BIST_DIR:-build/bist_time}"
 cfgs="${BIST_CFGS:-8 24 2 2 6 1000;8 24 3 2 6 1000;8 24 4 2 6 1000;8 24 4 2 1 1000;8 32 4 2 6 1000;12 32 8 8 1 20}"
 ref="${BIST_REF-bfc05d1}"
 ref_cfgs="${BIST_REF_CFGS:-4 2 6 1000;4 2 1 1000}"
+label="${BIST_LABEL:-current}"
 VFLAGS="--cc --exe --build -j 8 --no-timing --coverage-line --coverage-toggle --public-flat-rw -O3 -Wno-fatal -Wno-DECLFILENAME -Wno-MULTIDRIVEN"
 rm -rf "$root"; mkdir -p "$root"
 
@@ -39,17 +44,17 @@ simulate() {  # dir
 IFS=";" read -ra list <<< "$cfgs"
 for cfg in "${list[@]}"; do
   set -- $cfg
-  name="a${1}d${2}p${3}r${4}n${5}"; d="$root/current/$name"; mkdir -p "$d"
-  echo "== current $name: $6 maps =="
+  name="a${1}d${2}p${3}r${4}n${5}"; d="$root/$label/$name"; mkdir -p "$d"
+  echo "== $label $name: $6 maps =="
   python model/analysis/bist_time.py patch tb/verilator/mass_main.cpp "$d/mass_main.cpp"
-  verilator $VFLAGS -GAW="$1" -GDW="$2" -GPBITS="$3" -GR="$4" -GNBG="$5" \
+  verilator $VFLAGS ${BIST_VFLAGS:-} -GAW="$1" -GDW="$2" -GPBITS="$3" -GR="$4" -GNBG="$5" \
     -CFLAGS "-O2 -DAW=$1 -DDW=$2 -DPBITS=$3 -DNROWS=$4" --top-module triad_bisr_top --Mdir "$d/obj" \
     tb/sram_fault_model.v rtl/ecc30_24.v rtl/ecc39_32.v rtl/triad_datapath.v rtl/mbist_march.v rtl/alloc_enum.v \
     rtl/alloc_dp.v rtl/bisr_ctrl.v rtl/ecc_audit.v rtl/triad_mem.v rtl/triad_bisr_top.v "$d/mass_main.cpp" \
     > "$d/build.log" 2>&1 </dev/null || { tail -30 "$d/build.log"; exit 2; }
   vectors "$d" "$1" "$2" "$3" "$4" "$6"
-  printf '{"rtl": "current", "config": "%s", "aw": %s, "dw": %s, "pbits": %s, "R": %s, "nbg": %s, "seed": %s, "maps": %s}\n' \
-    "$name" "$1" "$2" "$3" "$4" "$5" "$seed" "$6" > "$d/meta.json"
+  printf '{"rtl": "%s", "config": "%s", "aw": %s, "dw": %s, "pbits": %s, "R": %s, "nbg": %s, "seed": %s, "maps": %s}\n' \
+    "$label" "$name" "$1" "$2" "$3" "$4" "$5" "$seed" "$6" > "$d/meta.json"
   simulate "$d"
 done
 
