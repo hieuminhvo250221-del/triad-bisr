@@ -424,6 +424,40 @@ function tbl(): Tbl {
         ],
       };
     }
+    case "options": {
+      const o = data.options as {
+        tag: string;
+        bt: { clean_base: number; clean_opt: number; max_base: number; max_opt: number };
+        die: { base: number; opt: number };
+        pw: { nom_tt: { bist: number[]; active: number[]; idle: number[] } };
+        ws: number;
+        sp: { rh_pdk_base: number; rh_base: number; rh_pdk_opt: number; rh_opt: number };
+        mass: { maps: number; cfgs: number };
+      };
+      const pctf = (a0: number, a1: number) => {
+        const d = (a1 / a0 - 1) * 100;
+        return Math.abs(d) < 0.05 ? "0.0 %" : `${d < 0 ? "−" : "+"}${fmt(Math.abs(d), 1)} %`;
+      };
+      const pw = o.pw.nom_tt;
+      const at = (w: number[], i: number) => w[i]!;
+      const R = (label: string, x: string, y: string, p?: string): Row => ({
+        cells: [{ v: label }, { v: x, cls: "numcol" }, { v: p ? `${y} (${p})` : y, cls: "numcol" }],
+      });
+      return {
+        caption: t("optCaption").replace("{maps}", fmt(o.mass.maps, 0)).replace("{cfgs}", `${o.mass.cfgs}`),
+        cols: ["", t("optWithout"), t("optWith")],
+        note: t("optNote"),
+        rows: [
+          R(t("optCycClean"), fmt(o.bt.clean_base, 0), fmt(o.bt.clean_opt, 0), pctf(o.bt.clean_base, o.bt.clean_opt)),
+          R(t("optCycWorst"), fmt(o.bt.max_base, 0), fmt(o.bt.max_opt, 0), pctf(o.bt.max_base, o.bt.max_opt)),
+          R(t("optCycDie"), fmt(o.die.base, 0), fmt(o.die.opt, 0), pctf(o.die.base, o.die.opt)),
+          R(t("optPwBist"), `${fmt(at(pw.bist, 0), 2)} mW`, `${fmt(at(pw.bist, 1), 2)} mW`, pctf(at(pw.bist, 0), at(pw.bist, 1))),
+          R(t("optPwIdle"), `${fmt(at(pw.idle, 0), 2)} mW`, `${fmt(at(pw.idle, 1), 2)} mW`, pctf(at(pw.idle, 0), at(pw.idle, 1))),
+          R(t("optPwTraffic"), `${fmt(at(pw.active, 0), 2)} mW`, `${fmt(at(pw.active, 1), 2)} mW`, pctf(at(pw.active, 0), at(pw.active, 1))),
+          R(t("optHold"), `${fmt(o.sp.rh_pdk_base, 2)} → ${fmt(o.sp.rh_base, 2)} ns`, `${fmt(o.sp.rh_pdk_opt, 2)} → ${fmt(o.sp.rh_opt, 2)} ns`),
+        ],
+      };
+    }
     case "mm-runs": {
       const Lr = data.multimem.layout;
       const sl = (v: number): Cell => ({ v: `${v < 0 ? "−" : "+"}${fmt(Math.abs(v), 2)}`, cls: v < 0 ? "numcol open" : "numcol" });

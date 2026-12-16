@@ -4,7 +4,7 @@ Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
 ## 2026-12-16 — Pha 13: bằng chứng thêm cho hai tuỳ chọn, mô hình timing macro từ SPICE, layout p13_c1, toàn văn Lv 2021
 
-Không sửa `rtl/`. Chưa push; chưa cập nhật paper, website, slide.
+Không sửa `rtl/`. Chưa push.
 
 **1. Công trình liên quan.** Đọc được **toàn văn Lv 2021** (bản thảo tác giả đăng trên ResearchGate, 13 trang;
 `build/prior/lv2021.pdf`, không vào git). Kết quả so từng điểm ở `docs/defense/07_cong_trinh_lien_quan.md`:
@@ -46,6 +46,15 @@ suất, cổng 1 vẫn là số giải tích góc điển hình → **đường 
 
 **5. Báo cáo.** Mục 5.8.1 thêm bằng chứng hình thức, hồi quy 180 000 và "giá đo được"; 5.8.4 viết lại hai kết luận;
 mục mới 5.8.5 (2 bảng) thay bảng biên tính tay; Conclusion cập nhật. `thesis/src_vi/` không cập nhật.
+
+**6. Paper, website, slide, demo (13b).** `tools/optnums.py` đọc mọi số của pha 12–13 từ `results/` cho cả
+`paper/gen_tables.py` (khoá `opt.*`, `opt2.*`, `sp.*`) và `tools/site_data.py` (`options.json`). Paper: sửa phần công
+trình liên quan theo toàn văn Lv 2021 (không còn nhận luật must-repair theo từ), thêm mục "Two options and a
+circuit-level check of the macro"; 11 trang, không overfull, không tham chiếu hỏng. Website: `summary.yaml` (161 ca
+pytest, năm cổng `opt_*`), trang PPA có bảng "Two options, off by default" (EN + VI), trang Contribution và Limitations
+cập nhật; `astro check` 0 lỗi, build đạt; **chưa deploy** (chỉ deploy khi push). Slide: slide 3, 4 sửa, thêm slide
+"Two options and a macro check" (31 slide). Demo: `tools/demo/die.sh ... --opt` (153 640 → 96 466 chu kỳ, cả hai khớp
+mô hình). `docs/defense/`: file mới 07, cập nhật 01, 03 (câu 16, 16b, 19b–19d, 27), 04, 05.
 
 **Ghi chú vận hành.** Job nền trong WSL chết khi lệnh `wsl` khởi động nó kết thúc (hồi quy 20 000 bản đồ × 3 phải chạy
 lại): giữ một lệnh `wsl` gắn tới khi xong. Ổ C: còn 19 GB (mỗi run LibreLane 3 GB; `p12_c1` có thể xoá nếu cần chỗ).

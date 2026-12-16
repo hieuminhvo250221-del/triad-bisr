@@ -136,10 +136,18 @@ Nguồn: `results/verification/formal_audit_p.txt`, `rtl/ecc_audit_p.v`.
 Đều là một luật n-well (`nwell.4`) bên trong macro OpenRAM dùng nguyên; khi trừu tượng hoá macro thì còn 0. Macro được
 coi là IP đã kiểm trong LVS và DRC. Tôi không sửa macro. Nguồn: `results/asic/p10_c1/drc.magic.rpt`, `drc_blackbox.rpt`.
 
-**16. Timing qua macro có tin được không?**
-Chỉ một phần. Thư viện timing của macro chỉ có góc điển hình và là mô hình giải tích của OpenRAM, được dùng cho cả 9
-góc, nên slack qua macro ở góc chậm là lạc quan. Con số đáng tin hơn: đường đọc nửa chu kỳ còn dư ít nhất 9,43 ns
-trong 10 ns cho thời gian truy cập thật.
+**16. Timing qua macro có tin được không?** *(cập nhật 2026-12-16)*
+Đường đọc: có, ở mức mô phỏng mạch. Thư viện timing của PDK chỉ có góc điển hình và là mô hình giải tích, nên tôi mô
+phỏng mạch thao tác đọc của macro bằng ngspice ở ba góc: đầu ra hợp lệ 1,69 / 2,81 / 5,28 ns sau sườn xuống (thư viện
+ghi dưới 0,5 ns). Đưa số này vào ba tệp Liberty theo góc và chạy lại STA: đường đọc còn setup ít nhất 4,33 ns ở
+`p10_c1`. Mô phỏng còn cho thấy macro **xoá đầu ra sau sườn lên kế tiếp**, điều thư viện không mô tả: hold thật của
+đường đọc ở góc nhanh chỉ 0,09 ns (`p10_c1`) và 0,21–0,22 ns (`p12_c6`, `p13_c1`), trong khi STA cũ báo 8,75 ns.
+Biên này dương nhưng mỏng. Giới hạn: netlist schematic, không ký sinh dây; **đường ghi** và setup/hold đầu vào macro
+chưa mô phỏng, vẫn dựa vào mô hình giải tích. Nguồn: `results/spice/`, `flow/common/lib/`, mục 5.8.4–5.8.5 của báo cáo.
+
+**16b. Có lên được 100 MHz không?**
+Không với macro này. Mô phỏng mạch ở clock 10 ns, góc chậm: đầu ra cắt 50 % sau 9,31 ns và chưa ổn định khi hết chu
+kỳ. Logic cũng chưa đạt: chu kỳ nhỏ nhất ở góc chậm là khoảng 19 ns. Nguồn: `results/spice/sram_char.csv`.
 
 **17. Có mô phỏng mức cổng có trễ không?**
 Không. Mô phỏng mức cổng trên netlist sau định tuyến là chức năng, không SDF (8/8 ca khớp mô hình). Thử gắn SDF trên
@@ -156,6 +164,28 @@ bộ nhớ nhỏ tới vừa hoặc với ít phân vùng hơn. Nguồn: `result
 Từ RTL đầu tiên tới RTL hiện tại: clock 40 ns → 20 ns, diện tích +26,6 % (94 427 → 119 588 µm², trong đó lượt kiểm
 toán của pha 10 là +14,3 %), độ trễ đọc 2 → 3 sườn clock, số chu kỳ tự sửa tăng nhưng thời gian thực giảm từ 4,94
 xuống 3,07 ms ở 20 ns. TRIAD-L thêm diện tích phần scrub trên nền đó. Nguồn: Bảng VI của paper, `docs/10_infield.md`.
+
+**19b. Hai tuỳ chọn tối ưu (bỏ qua phân vùng sạch, chặn clock) là gì và có mới không?** *(bổ sung 2026-12-16)*
+Không mới; cả hai là kỹ thuật chuẩn, mặc định tắt nên ba layout cũ không đổi (có miter hình thức chứng minh bộ điều
+khiển với tuỳ chọn tắt giống hệt bản cũ từng chu kỳ). Bỏ qua phân vùng sạch: bộ nhớ sạch 98 712 → 83 256 chu kỳ, die
+demo 153 640 → 96 466, trường hợp dài nhất không đổi; kết quả sửa giống hệt trên 180 000 bản đồ lỗi. Chặn clock: 1 162
+trên 1 654 flip-flop sau một cell chặn clock; công suất sau BIST giảm khoảng 60 % (8,76 → 3,28 mW khi rỗi), tính từ
+hoạt động mô phỏng mức cổng, không phải đo trên chip. Giá: logic +0,7 %; layout có tuỳ chọn nhiều vi phạm slew hơn
+(12 209 so với 9 753). Nguồn: mục 5.8 của báo cáo, `results/power/`, `results/asic/p12_c6/`.
+
+**19c. Bỏ qua phân vùng sạch có làm lọt lỗi không?**
+Không lọt, nhưng có một cái giá. Lỗi xuất hiện sau lượt 1 trong phân vùng đã bỏ qua vẫn bị lượt kiểm toán và lượt 3
+thấy: nó bị đếm vào K hoặc die bị loại, nhưng không còn được cấp từ dự phòng. Đo trên 13 lớp lỗi (7 800 die): không
+die nào trả dữ liệu sai hay vượt ngân sách; 12 lớp không đổi; riêng lỗi ghép cặp trạng thái giữa hai phân vùng, ở
+K = 0 chỉ 55 thay vì 69 trên 300 die đạt. Lập luận "phân vùng sạch không đổi bảng quy hoạch động" được kiểm hình thức
+cho 4 và 8 phân vùng; với 16 phân vùng bộ giải không xong sau 5 giờ. Nguồn: `results/verification/rtl_fault_models_opt.csv`,
+`formal/skip_dp.sby`, `formal/skip_enum.sby`.
+
+**19d. Công suất 3,28 mW có phải số đo không?**
+Không. Đó là OpenSTA tính từ hoạt động của mọi chân (84 295 chân, không chân nào để mặc định) ghi lại khi mô phỏng
+netlist sau định tuyến ở 50 MHz, với ký sinh đã trích. Mô phỏng không có trễ nên không tính glitch; công suất macro
+lấy từ mô hình Liberty giải tích. So sánh giữa hai layout thì vững vì cả hai chịu cùng giới hạn; giá trị tuyệt đối
+vẫn là ước lượng. Nguồn: `flow/power/vcd_power.sh`, `results/power/`.
 
 **20. Vì sao hệ ba bộ nhớ chỉ đạt 21 ns?**
 Đường tới hạn là đường ghi vào macro 512 từ qua bảng lái cột 32 mục, cộng với lệch cây clock khoảng 1,5 ns giữa
@@ -196,7 +226,8 @@ thiếu flip-flop có chân enable (đã sửa). Nguồn: `docs/STATUS.md`.
 
 **27. Nếu có thêm thời gian thì làm gì?**
 Theo thứ tự: sửa cây clock và buffer để hết vi phạm slew/fanout; mô phỏng mức cổng có SDF bằng một simulator hỗ trợ
-đủ; nhờ người thứ hai rà soát chứng minh và đọc toàn văn hai bài gần nhất; đưa lên một shuttle MPW để đo trên silicon;
+đủ; mô phỏng mạch đường ghi của macro với ký sinh trích từ layout để có thư viện timing đầy đủ; nhờ người thứ hai rà
+soát chứng minh và đọc toàn văn Sun 2011; đưa lên một shuttle MPW để đo trên silicon;
 đo tốc độ lỗi mềm thật.
 
 **28. Người khác tái lập kết quả thế nào?**

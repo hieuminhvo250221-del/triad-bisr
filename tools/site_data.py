@@ -1081,6 +1081,14 @@ def layout_demo_json() -> dict:
     return {"available": True, "runs": runs}
 
 
+def options_json() -> dict:
+    """Phase-12/13 options SKIP_CLEAN / CLK_GATE and the circuit-level macro check;
+    raw values come from the shared reader tools/optnums.py (same code as paper/gen_tables.py)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from optnums import read_options
+    return read_options(RESULTS)
+
+
 def main() -> None:
     gen = {
         "asic": asic_json,
@@ -1104,6 +1112,7 @@ def main() -> None:
         "doubts": doubts_json,
         "fsm": fsm_json,
         "layout_demo": layout_demo_json,
+        "options": options_json,
     }
     if "--check" in sys.argv:
         a = gen["asic"]()

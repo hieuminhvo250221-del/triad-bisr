@@ -31,7 +31,7 @@ error-correcting code (ECC) for soft errors. Letting the ECC absorb hard faults 
 removes the soft-error protection of every word that relies on it. We study the repair problem in
 which spare words, spare columns and ECC are allocated together and the number of ECC-reliant words is
 capped by a programmable budget $K$. We show that the problem stays NP-complete for every fixed $K$,
-give must-repair rules and a tight bound of $R+S(R+K)+K$ faulty words on the fault store, and show that
+give a must-repair rule for columns that the budget makes valid and a tight bound of $R+S(R+K)+K$ faulty words on the fault store, and show that
 for a fixed number of spare columns it is solved exactly by enumeration. We build this into a
 self-test and self-repair wrapper around an unmodified OpenRAM macro in SkyWater 130\,nm, in which each
 spare column is steered to a different bit in each address partition by a small table. On \num{trials}
@@ -64,7 +64,9 @@ None of the ingredients is new, and we claim none of them.
 \emph{ECC for hard faults.} EBISR applies ECC first and spares to what is left, on chip
 \cite{lu2015ats,lu2016}; Sun \emph{et al.} describe a BIRA that exploits on-chip ECC \cite{sun2011};
 Wu \emph{et al.} sequence ECC and BIRA using production bitmaps \cite{wu2012eemr}; Lv \emph{et al.}
-give an optimal tester-side analysis for memories with in-memory ECC \cite{lv2021}, and Han
+give an optimal analysis for a DRAM with spare rows, spare columns and in-memory ECC, as tester
+software: a must-repair rule for rows, filters, and a search tree that branches on every codeword with
+several defects \cite{lv2021}, and Han
 \emph{et al.} a pattern-matching one that spends less ECC \cite{han2021}.
 A tester-side flow for stacked DRAM combines the repair algorithm with a multi-bit on-die code \cite{yeon2026}.
 \emph{Spare words.} Repair by spare words alone \cite{schober2001} and an on-chip analyser for spare rows,
@@ -85,13 +87,19 @@ and in the open-source autoMBIST generator \cite{automb}, are established.
 described in \cite{su2005,mayuga2016,mayuga2020}; unused spares have also been used to strengthen the
 code itself \cite{datta2009}. Section~\ref{sec:field} integrates these
 techniques and compares policies; it claims none of them.
-For most of these papers we had the abstract but not the full text, so the comparison is with what the
-abstracts state, and we do not claim that no earlier work overlaps with ours.
+We read \cite{lv2021} in full. Its repairability condition is ours without a budget, and two
+ingredients of Section~\ref{sec:theory} are in it for spare rows and columns: the must-repair rule for
+words (its rule for rows when a row holds one codeword) and branching on a word with several faults.
+It has no budget, no bound on the stored faults, no must-repair rule for columns, and a search that is
+exponential in the number of defects in the worst case. For most of the other papers, \cite{sun2011}
+among them, we had the abstract but not the full text, so the comparison is with what the abstracts
+state, and we do not claim that no earlier work overlaps with ours.
 
 Within that landscape the paper adds the following, in decreasing order of novelty:
 \begin{itemize}
 \item \emph{Theory} (Section~\ref{sec:theory}). For repair with spare words, spare columns and at most
-$K$ ECC-reliant words we give NP-completeness for every fixed $K$, must-repair rules, a tight bound of
+$K$ ECC-reliant words we give NP-completeness for every fixed $K$, a must-repair rule for columns that
+the budget makes valid, a tight bound of
 $R+S(R+K)+K$ faulty words on the fault store, an exact search, a polynomial algorithm for a fixed
 number of spare columns, and an exact decomposition over address partitions. To our knowledge, the
 bound and the exact minimisation of ECC-reliant words under a word budget have not been stated before.
@@ -106,8 +114,8 @@ cost in FIT.
 \end{itemize}
 
 \begin{table*}[t]
-\caption{Closest prior work, as far as abstracts and public documents state; a dash means not stated in
-the material available to us}
+\caption{Closest prior work, as far as abstracts and public documents state (full text for
+\cite{lv2021}); a dash means not stated in the material available to us}
 \label{tab:prior}
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -116,7 +124,7 @@ the material available to us}
 Work & ECC absorbs hard faults & Limit on that use & Analysis & Spare column steered per partition & Open design \\
 \midrule
 EBISR (Lu \emph{et al.}) \cite{lu2015ats,lu2016} & yes, ECC first & -- & on chip & no & no \\
-Lv \emph{et al.} \cite{lv2021} & yes & -- & optimal, on the tester & no & no \\
+Lv \emph{et al.} \cite{lv2021} & yes & no & optimal search, on the tester & no & no \\
 Siemens (Romain \emph{et al.}, Yun \emph{et al.}, Tessent, patent)
  \cite{romain2024,yun2026,racine2025,nadeau2022patent} & yes & yes, chosen after silicon & on chip & -- & no \\
 Lu, Chao and Miyase (flash) \cite{lu2026flash} & yes & yes, number of codewords & -- & -- & no \\
@@ -158,6 +166,8 @@ With $R'$ and $S'$ spares still free, a column with more than $R'+K$ faulty word
 and so is a word with more than $S'+\epsilon$ faulty bits, where $\epsilon=1$ if $K\ge1$ and $0$
 otherwise.
 \end{lemma}
+The word rule for $K\ge1$ is the must-repair rule for rows of \cite{lv2021} when a row holds one
+codeword. The column rule has no counterpart there: without a budget a column is never must-repair.
 
 \begin{theorem}[Fault-store bound]\label{th:kernel}
 After applying Lemma~\ref{lem:mr} to a fixed point and deleting covered faults, a repairable
@@ -175,6 +185,8 @@ Branching on a word with two remaining faults $b_1,b_2$ into ``replace the word'
 $b_1$'' and ``replace column $b_2$'', and, when no such word is left, spending the remaining spares in
 order of decreasing gain, returns a repair with minimum $E$ after at most $3^{R+S}$ leaves.
 \end{theorem}
+Branching on a multi-fault word is also the principle of the search tree of \cite{lv2021}; the depth
+bound and the buy-back step are what the budget adds.
 
 \begin{theorem}[Fixed $S$]\label{th:enum}
 For a fixed number $S$ of spare columns the problem is solved in $O(W^S|F|)$ time for words of $W$
@@ -507,9 +519,10 @@ every corner is \num{period.min}\,ns. The layout is not sign-off clean: at the s
 \num{diode.att} more are the pins those diodes are attached to, together \num{diode.share}\,\%. The macro
 is treated as verified IP in LVS and in the design-rule check. The timing analysis includes its timing
 arcs, but its model is analytical and exists for the typical corner only, so it is used in all nine
-corners and slack through the macro at the slow corner is optimistic; the half-cycle read path keeps at
+corners and slack through the macro at the slow corner is optimistic (Section~\ref{sec:opt} checks it
+at the circuit level); the half-cycle read path keeps at
 least \num{macro.read.min}\,ns. The power figure of \num{power.mw}\,mW at the typical corner is a
-vectorless estimate.
+vectorless estimate (Section~\ref{sec:opt} gives figures from simulated activity).
 
 \begin{table}[t]
 \caption{Sign-off status of the routed design}
@@ -547,6 +560,43 @@ Corner & Setup & Hold & \multicolumn{3}{c}{Through the macro} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Two options and a circuit-level check of the macro}\label{sec:opt}
+Two parameters of the core, off by default so that the layouts above are unchanged, address the test
+time and the power after the test; neither technique is new. With the first, a partition in which the
+first pass saw no fault is not enumerated and not visited by the second pass. A miter proves the
+sequencer with the option off cycle-identical to the previous one, and with the option on the RTL
+agrees with the golden model on \num{opt.mass.maps} fault maps in \num{opt.mass.cfgs} configurations.
+The test time of the layout configuration falls from \num{opt.bt.clean.base} to \num{opt.bt.clean.opt}
+cycles for a fault-free memory (\num{opt.bt.clean.pct}\,\%) and from \num{opt.bt.die.base} to
+\num{opt.bt.die.opt} for a memory with eleven faults in three of sixteen partitions
+(\num{opt.bt.die.pct}\,\%); the longest time, \num{opt.bt.max.base} cycles, is unchanged. The price is
+that a fault which first shows after the first pass in a skipped partition gets no spare: on the fault
+classes of Section~\ref{sec:arch} beyond stuck-at no die escapes or exceeds its budget,
+\num{opt.fm.classes.same} of 13 classes are unchanged, and with state coupling across partitions
+\num{opt.fm.k0.pass.opt} instead of \num{opt.fm.k0.pass.base} of 300 dies pass at $K=0$. With the
+second option the march engine, the enumerator, the dynamic programme and the ECC-word store are
+clocked through one clock-gating cell that is open only during the test; a lockstep simulation against
+the ungated core shows no difference at any pin. A layout with both options on the same die
+(\texttt{\num{opt.tag}}) meets setup and hold at all nine corners (\num{opt.ws} and \num{opt.wh}\,ns)
+for \num{opt.area.pct}\,\% more logic, and is no closer to sign-off: \num{opt.slew.slow} pins exceed
+the slew limit at the slow corner. Power computed from gate-level simulated activity (zero-delay, all
+\num{opt.pw.pins} pins annotated) at the typical corner falls from \num{opt.pw.idle.base} to
+\num{opt.pw.idle.opt}\,mW when idle after the test and from \num{opt.pw.active.base} to
+\num{opt.pw.active.opt}\,mW under read and write traffic; during the test it is
+\num{opt.pw.bist.base} against \num{opt.pw.bist.opt}\,mW.
+
+The analytical timing model of the macro was checked by transistor-level simulation of a read on the
+schematic netlist of the process kit, with the array trimmed to the cells on two word lines and one
+bit-line pair, at the three process corners. The output is valid \num{sp.q90.ff}, \num{sp.q90.tt} and
+\num{sp.q90.ss}\,ns after the falling clock edge (fast, typical, slow), against less than 0.5\,ns in
+the model, and it is cleared \num{sp.held.ff}, \num{sp.held.tt} and \num{sp.held.ss}\,ns after the
+next rising edge, which the model does not describe. With Liberty files that carry these two arcs, the
+read path keeps at least \num{sp.rs.base}\,ns of setup slack and \num{sp.rh.base}\,ns of hold slack in
+the layout above, where the model of the kit reports \num{sp.rh.pdk.base}\,ns of hold slack; a layout
+made with these files (\texttt{\num{opt.tag2}}) closes with \num{sp.rs.opt2} and \num{sp.rh.opt2}\,ns
+on that path. The simulation has no wire parasitics and does not cover the constraints of the macro
+inputs, so the write path still rests on the analytical model.
 
 \section{Several Memories Behind One Analyser}\label{sec:multi}
 Serving several memories with one analyser and sharing spare elements among memories are both
@@ -783,8 +833,8 @@ fault-free in the Monte Carlo study, although the hardware handles faulty spare 
 The lifetime comparison is a model with an assumed rate of new stuck cells; it is not tied to
 the RTL, and the scrubber does not re-steer spare columns. The processor demonstration is a simulation
 with a behavioural memory. The baselines
-that use ECC first were built from published descriptions. Most related work was available to us as
-abstracts only. In the RTL of the first layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
+that use ECC first were built from published descriptions. Apart from \cite{lv2021}, most related
+work was available to us as abstracts only. In the RTL of the first layout run the analyser counted the conflict and single-fault words of a partition in 7-bit counters, which wrap for a partition of 128 words; the layout and every regression use partitions of at most 64 words.
 \ifwindowcheck With 128-word partitions (two partitions of the $256\times24$ memory), \num{w128.bad} of \num{w128.maps} simulated maps were accepted by that analyser although unrepairable and were rejected only by the final verification pass. The counters are now as wide as the partition needs; the same maps give \num{w128.fixed} mismatches, and the synthesis reports of the configurations with smaller partitions are unchanged.\fi{}
 The audit pass costs area and margin: the multi-memory layout closes with \num{ml.ws.min}\,ns of worst setup slack at the slowest corner at a 21\,ns clock, and the in-field layout holds the 20\,ns clock of the single-memory layout only with a registered ECC-word store on a die 120\,\textmu m taller. The Lean statements are tied to the Python model and the RTL by tests only, and the written proofs and the Lean statements have not been reviewed by a second person.
 

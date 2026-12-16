@@ -1,8 +1,8 @@
 # Hand-maintained record of the last full regression (update after every run of the gates below).
-commit: phase 11 (registered-store audit RTL)
+commit: phase 13 (options SKIP_CLEAN / CLK_GATE off by default; core RTL of the three layouts unchanged)
 rtl_config_for_layout: {pbits: 4, r: 2, nbg: 6}
 gates:
-  - {id: model_tests, name: "Python golden-model and theory tests", command: "pytest -q model", result: "138 passed", status: ok}
+  - {id: model_tests, name: "Python golden-model and theory tests", command: "pytest -q model", result: "161 passed", status: ok}
   - {id: datapath, name: "Datapath unit tests (cocotb + Icarus)", command: "bash tb/regress.sh", result: "6 of 6", status: ok}
   - {id: system, name: "System tests against the golden model, three parameter sets", command: "bash tb/regress.sh", result: "20 of 20 in each of 3 configurations plus the six-background seeding test", status: ok}
   - {id: mutation, name: "Mutation check: injected RTL bugs detected", command: "bash tb/mutation_check.sh", result: "30 of 30", status: ok}
@@ -31,4 +31,9 @@ gates:
   - {id: life_audit_unit, name: "Unit test: ecc_audit vs ecc_audit_p, random traffic at the real size", command: "bash tb/run.sh audit_pair_tb test_audit ../rtl/ecc_audit.v ../rtl/ecc_audit_p.v ../rtl/alloc_enum.v audit_pair_tb.v", result: "210,000 random cycles, events in consecutive cycles, outputs equal every cycle, count/multi equal a reference model", status: ok}
   - {id: fault_models, name: "Fault models beyond stuck-at against the functional reference (13 classes x K in {0,8} x 300 dies)", command: "bash tb/mass_fm.sh", result: "7,800 dies, 0 mismatches, 0 over budget", status: ok}
   - {id: mutation_mass, name: "Mutation check with random stuck-at maps only (MASS=1200)", command: "MASS=1200 bash tb/mutation_check.sh", result: "22 of 30; 8 out of reach of stuck-at-only maps by design", status: warn}
+  - {id: opt_formal, name: "Formal: SKIP_CLEAN = 0 is cycle-identical to the previous sequencer; skipping a zero-cost partition leaves the dynamic programme unchanged; an empty window enumerates to nothing", command: "bash formal/run.sh skip_eq skip_dp:p4r2 skip_dp:p8r2 skip_dp:p4r4 skip_enum:small", result: "proved (unbounded miter; complete bounded checks for 4 and 8 partitions; 16 partitions did not finish in 5 h)", status: ok}
+  - {id: opt_mass, name: "Mass regression with both options on, five configurations", command: "MASS_VFLAGS=\"-GSKIP_CLEAN=1 -GCLK_GATE=1\" bash tb/mass.sh 100000 20000", result: "180,000 maps, 0 mismatches", status: ok}
+  - {id: opt_lock, name: "Lockstep: gated-clock core against free-clock core at every pin", command: "bash tb/regress_lock.sh", result: "40 maps with SKIP_CLEAN off and on, 0 differences", status: ok}
+  - {id: opt_fm, name: "Fault classes beyond stuck-at with both options on", command: "MASS_FM_VFLAGS=\"-GSKIP_CLEAN=1 -GCLK_GATE=1\" bash tb/mass_fm.sh", result: "7,800 dies: no escape, no over-budget pass; 12 of 13 classes unchanged, state coupling across partitions repairs fewer dies (55 instead of 69 of 300 at K = 0)", status: warn}
+  - {id: opt_gls, name: "Post-route gate-level simulation of the layouts with both options", command: "bash tb/gls.sh p12_c6 librelane; bash tb/gls.sh p13_c1 librelane", result: "2 of 2 cases each", status: ok}
 system_configs: ["PBITS=4 R=2", "PBITS=2 R=1", "PBITS=3 R=4"]

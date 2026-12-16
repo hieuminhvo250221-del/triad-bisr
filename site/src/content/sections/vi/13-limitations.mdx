@@ -16,8 +16,13 @@ id: limitations
 - Tốc độ lỗi mềm thô lấy từ tài liệu, không đo trên macro này. Upset lật hai bit của cùng một từ chỉ được
   xét như một tham số độ nhạy.
 - Các baseline ECC-trước được dựng từ mô tả đã công bố, không có toàn văn bài báo.
-- Phần lớn công trình liên quan chỉ có tóm tắt. "Nhận" trên trang này nghĩa là "không tìm thấy trong lượt
-  khảo sát".
+- Ngoài Lv và cộng sự (2021), phần lớn công trình liên quan chỉ có tóm tắt. "Nhận" trên trang này nghĩa
+  là "không tìm thấy trong lượt khảo sát".
+- Hai tối ưu tuỳ chọn (bỏ qua phân vùng không lỗi, ngắt clock của các khối tự test) chỉ có cho lõi một
+  bộ nhớ; khi bỏ qua, lỗi xuất hiện lần đầu sau lượt 1 trong một phân vùng bị bỏ qua vẫn được đếm hoặc
+  bị loại nhưng không còn được sửa.
+- Phép kiểm ở mức mạch điện của macro chỉ bao phủ đường đọc, trên netlist schematic không có ký sinh dây;
+  đường ghi vẫn dựa trên mô hình timing giải tích.
 - <Window128 />
 - So sánh vòng đời khi vận hành là một mô hình với tốc độ giả định, không gắn với RTL; bộ scrub không lái lại cột
   dự phòng, lỗi chập chờn và hỏng flip-flop của từ dự phòng không được mô hình hoá, và scrub chỉ có cho wrapper

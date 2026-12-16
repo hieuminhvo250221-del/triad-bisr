@@ -22,10 +22,11 @@ import doubts from "../data/generated/doubts.json";
 import fsm from "../data/generated/fsm.json";
 import layout_demo from "../data/generated/layout_demo.json";
 import playground_vectors from "../data/generated/playground_vectors.json";
+import options from "../data/generated/options.json";
 
 export const data = {
   asic, verification, ppa, protocol, reliability, automb,
-  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128, multimem, infield, soc, cases, proofs, doubts, fsm, layout_demo, playground_vectors,
+  protocol_large, chip3d, traces, static: staticTables, bist_time, lean, refs, mass, window128, multimem, infield, soc, cases, proofs, doubts, fsm, layout_demo, playground_vectors, options,
 };
 
 type Files = keyof typeof data;

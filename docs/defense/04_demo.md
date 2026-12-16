@@ -84,6 +84,19 @@ Trong GTKWave, `tools/demo/die.gtkw` xếp 95 tín hiệu thành 12 nhóm theo k
 `u_audit`); trạng thái của `bisr_ctrl`, của March và tên phần tử March hiện bằng chữ. `bash tools/demo/wave_at.sh <µs>
 [số chu kỳ]` mở lại file dump đó ở đúng thời điểm, mặc định 16 chu kỳ một khung (đã kiểm bằng ảnh chụp ở 2,62 µs).
 
+**Hai tuỳ chọn tối ưu (bổ sung 2026-12-16).** `die.sh` nhận thêm `--opt` (đặt sau K, dùng chung được với `--waves`): dựng
+testbench với `SKIP_CLEAN=1` và `CLK_GATE=1` trong thư mục riêng `build/sim/demo_opt`, dòng đầu in `@@ variant: options on`.
+Chạy cùng một die hai lần để thấy kết quả sửa giống hệt còn số chu kỳ giảm (đã chạy ngày 16/12, cả hai khớp mô hình ở mọi dòng):
+
+```bash
+bash tools/demo/die.sh "10:1:0,10:2:0,10:3:1,10:4:0,120:5:1,120:6:1,120:7:1,120:8:1,50:1:0,51:2:0,52:3:1" 1          # 153 640 chu kỳ, khoảng 60 giây
+bash tools/demo/die.sh "10:1:0,10:2:0,10:3:1,10:4:0,120:5:1,120:6:1,120:7:1,120:8:1,50:1:0,51:2:0,52:3:1" 1 --opt    # 96 466 chu kỳ, khoảng 20 giây
+```
+
+Layout có hai tuỳ chọn: `bash tools/demo/layout.sh p12_c6 klayout` (chưa mở thử cho run này; ảnh tĩnh ở
+`results/asic/p12_c6/layout.png`, bản đồ module ở `results/demo/p12_c6/`). Dạng sóng mô phỏng mạch của macro:
+`thesis/fig/c5_sram_spice.png`; ba tệp Liberty từ mô phỏng: `flow/common/lib/`.
+
 **Bản quay sẵn** nếu demo hỏng: `results/demo/die_log_*.txt` (hai nhật ký của `die.sh`), `results/demo/bist_wave.png`
 (sóng một lần BIST), `results/demo/<lần chạy>/` (bản đồ module và ảnh các bước của luồng); tất cả cũng nằm trên web ở mục
 Layout và Verification. Trên web còn có **Sân chơi**: bấm chọn ô lỗi trên bộ nhớ 8 × 8, chọn R, S, K và xem lời giải

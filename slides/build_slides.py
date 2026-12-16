@@ -254,7 +254,7 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "in-field repair.",
 ], size=17)
 text(s, MARGIN, Inches(6.2), CONTENT_W, Inches(0.5),
-     ["“New” means not found in the literature survey; for most papers only the abstract was available."],
+     ["“New” means not found in the literature survey; Lv 2021 was read in full, most other papers as abstracts."],
      size=13, color=MUTED)
 notes(s, "What is claimed as new is narrow and comes with proofs. Everything else is either engineering that "
       "is measured or the reproduction of techniques that are published. ECC for hard faults, a limit on "
@@ -265,18 +265,20 @@ s = new_slide("What exists, what is added", 4)
 table(s, MARGIN, BODY_TOP + Inches(0.1), [3.6, 4.6, 3.9],
       ["Approach", "Prior work", "This work"],
       [
-       ["ECC + spares analysis", "Lv 2021, Han 2021: on the tester", "exact, on chip, budget K"],
+       ["ECC + spares analysis", "Lv 2021: optimal search on the tester, no budget; Han 2021", "budget K, bound, exact on chip"],
        ["On-chip ECC repair", "EBISR 2016, Sun 2011: ECC first", "joint allocation"],
        ["Partitioned column steering", "Rab, Bawa, Touba 2009: in the array, fuses", "soft table in the wrapper"],
        ["Wrapper repair of spare-less macros", "commercial tools, autoMBIST", "not claimed; used as setting and baseline"],
       ],
       row_h=Inches(0.62), size=15, head_size=13)
 text(s, MARGIN, Inches(6.0), CONTENT_W, Inches(0.35),
-     ["Based on the surveyed literature; some full texts were not available."], size=13, color=MUTED)
+     ["Lv 2021 read in full; its must-repair rule for words and branching on multi-fault words are not claimed."], size=13, color=MUTED)
 notes(s, "Neither ECC repair nor spare allocation is new and we claim neither. Lv and Han analyse ECC plus "
       "spares on the tester; EBISR and Sun apply ECC first on chip; Rab, Bawa and Touba steer columns per "
-      "partition inside the array with fuses, while we keep a soft table in the wrapper. The full texts "
-      "of several cited works were not available, so we do not claim that no earlier work overlaps.")
+      "partition inside the array with fuses, while we keep a soft table in the wrapper. Lv 2021 was read "
+      "in full: it solves spare rows and columns with ECC by search on the tester, without a budget; its "
+      "row must-repair rule and its branching on multi-fault codewords are prior art. Sun 2011 and "
+      "several others were available as abstracts only.")
 
 # ============================ 5: formulation ============================
 s = new_slide("Formulation", 5)
@@ -747,8 +749,36 @@ notes(s, "A fault-free memory goes from the analysis straight to the verificatio
       "pass, which programs the steering table and the spare words, has nothing to do; a memory the budget "
       "cannot repair stops after the analysis.")
 
-# ============================ 20: limitations ============================
-s = new_slide("Limitations", 20)
+# ============================ 20: two options and a macro check ============================
+s = new_slide("Two options and a macro check", 20)
+table(s, MARGIN, BODY_TOP + Inches(0.1), [4.1, 2.5, 2.5],
+      ["", "Options off (p10_c1)", "Options on (p12_c6)"],
+      [
+       ["Self-test cycles (fault-free / 11-fault die / longest)",
+        f"{N('opt.bt.clean.base')} / {N('opt.bt.die.base')} / {N('opt.bt.max.base')}",
+        f"{N('opt.bt.clean.opt')} / {N('opt.bt.die.opt')} / {N('opt.bt.max.opt')}"],
+       ["Power after self-test, mW (idle / traffic)",
+        f"{N('opt.pw.idle.base')} / {N('opt.pw.active.base')}",
+        f"{N('opt.pw.idle.opt')} / {N('opt.pw.active.opt')}"],
+       ["Read-path hold slack, ns (PDK model → simulated macro timing)",
+        f"{N('sp.rh.pdk.base')} → {N('sp.rh.base')}", f"{N('sp.rh.pdk.opt')} → {N('sp.rh.opt')}"],
+      ],
+      aligns=[L, R, R], row_h=Inches(0.55), size=13, head_size=12, mono_cols=(1, 2))
+_pw_png = ROOT / "thesis" / "fig" / "c5_power_vcd.png"
+if _pw_png.is_file():
+    pic(s, _pw_png, MARGIN + Inches(9.4), BODY_TOP + Inches(0.1), SW - MARGIN - (MARGIN + Inches(9.4)), Inches(3.4))
+text(s, MARGIN, Inches(6.4), CONTENT_W, Inches(0.6),
+     ["Options are off by default; both techniques are standard. Power from gate-level simulated activity. "
+      "The layout with the options is not sign-off clean."],
+     size=12, color=MUTED)
+notes(s, "Two elaboration parameters, both off by default: skipping fault-free partitions shortens the "
+      "self-test, and clock gating removes about three fifths of the power after the test (from simulated activity). The routed "
+      "layout with the options meets setup and hold in all nine corners but keeps slew and fanout "
+      "violations, so it is not sign-off clean. The simulated macro timing revealed a hold constraint "
+      "the PDK model does not contain.")
+
+# ============================ 21: limitations ============================
+s = new_slide("Limitations", 21)
 lim = [
     "There is no silicon.",
     "The memory is small (8 kbit); defect mixes and the soft-error rate are assumptions.",
@@ -776,8 +806,8 @@ bullets(s, MARGIN, BODY_TOP, CONTENT_W, lim, size=13)
 notes(s, "The results are simulations on assumed defect mixes, not silicon measurements, and the memory is only "
       "8 kbit. The layout is not sign-off clean. The allocator is verified for partitions of at most 64 words.")
 
-# ============================ 21: conclusion ============================
-s = new_slide("Conclusion", 21)
+# ============================ 22: conclusion ============================
+s = new_slide("Conclusion", 22)
 bullets(s, MARGIN, BODY_TOP, CONTENT_W, [
     "Built: an exact on-chip allocator for spare words, partition-steered spare columns and a budgeted ECC, wrapped around an unmodified OpenRAM macro, RTL to GDS in sky130.",
     f"Numbers: {N('n90.dl.R2.K0.TD')} → {N('n90.dl.R2.K8.P16')} defects at 90 % repair (DATE'06 matrix, K = 8, 16 partitions); "
@@ -859,7 +889,7 @@ MAIN = ["title", "The problem", "What is new and what is not", "Formulation", "W
         "Pooled against independent spare words", "In-field repair: scrub, classify, promote",
         "Lifetime: which policy removes the risk?", "A RISC-V core on the repaired memory", "Limitations", "Conclusion"]
 BACKUP = ["Backup", "What exists, what is added", "Mechanised in Lean 4", "Evaluation setup", "Against autoMBIST",
-          "Timing in every corner", "Cost of the pipeline", "Test time", "Several memories behind one analyser",
+          "Timing in every corner", "Cost of the pipeline", "Test time", "Two options and a macro check", "Several memories behind one analyser",
           "Three-memory layout", "Why not simply add more spares or more ECC?", "Faults beyond stuck-at"]
 ORDER = MAIN + BACKUP
 by_title = {t: i for i, t in TITLES.items()}

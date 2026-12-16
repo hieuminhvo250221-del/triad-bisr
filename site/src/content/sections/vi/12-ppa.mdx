@@ -27,3 +27,17 @@ Cùng RTL đó với 4096 từ 32 bit, 256 phân vùng và 8 từ dự phòng đ
 kích thước này không có layout. RTL của nó khớp với mô hình trên <Num k="mass.big_maps" /> bản đồ lỗi ngẫu nhiên của hồi quy.
 
 <DataTable id="ppa-large" />
+
+## Hai tuỳ chọn, mặc định tắt
+
+Hai tham số thêm hành vi tuỳ chọn: `SKIP_CLEAN` (phân vùng mà lượt đầu không thấy lỗi thì không
+được phân tích lại) và `CLK_GATE` (các khối tự kiểm tra chỉ nhận clock trong lúc tự kiểm tra). Cả hai
+mặc định bằng 0; các layout và phần kiểm chứng ở trên dùng giá trị mặc định. Cả hai kỹ thuật đều
+không mới. Bảng dưới cho thấy chúng thay đổi gì trên một layout thứ hai của lõi. Bỏ qua phân vùng
+rút ngắn tự kiểm tra khi có phân vùng không lỗi và giữ nguyên thời gian dài nhất. Chặn clock giảm
+công suất sau tự kiểm tra và tốn thêm một ít trong lúc tự kiểm tra. Cái giá: logic nhiều hơn một
+chút, layout có nhiều vi phạm slew hơn bản không có tuỳ chọn, và lỗi chỉ xuất hiện sau lượt 1 trong
+một phân vùng đã bỏ qua vẫn bị đếm hoặc bị loại nhưng không còn được sửa. Hai tuỳ chọn chỉ có cho
+lõi một bộ nhớ.
+
+<DataTable id="options" />

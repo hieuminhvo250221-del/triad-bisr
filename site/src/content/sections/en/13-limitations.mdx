@@ -16,8 +16,13 @@ id: limitations
 - The raw soft-error rate is taken from the literature, not measured on this macro. Upsets that flip two
   bits of one word enter only as a sensitivity parameter.
 - The ECC-first baselines were built from published descriptions, without the full papers.
-- Most related work was available to us as abstracts only. "Claimed" on this page means "not found in the
-  survey".
+- Apart from Lv et al. (2021), most related work was available to us as abstracts only. "Claimed" on this
+  page means "not found in the survey".
+- The two optional optimisations (skipping fault-free partitions, clock gating of the self-test blocks)
+  exist for the single-memory core only; with skipping, a fault that first shows after pass 1 in a
+  skipped partition is counted or rejected but no longer repaired.
+- The circuit-level check of the macro covers the read path only, on a schematic netlist without wire
+  parasitics; the write path still rests on the analytical timing model.
 - <Window128 />
 - The in-field lifetime comparison is a model with assumed rates, not tied to the RTL; the scrubber does not
   re-steer spare columns, intermittent faults and spare-word flip-flop failures are not modelled, and scrubbing
