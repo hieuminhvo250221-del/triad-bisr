@@ -2,6 +2,54 @@
 
 Cập nhật file này sau mỗi mốc. Mục mới nhất ở trên cùng.
 
+## 2026-12-16 — Pha 13: bằng chứng thêm cho hai tuỳ chọn, mô hình timing macro từ SPICE, layout p13_c1, toàn văn Lv 2021
+
+Không sửa `rtl/`. Chưa push; chưa cập nhật paper, website, slide.
+
+**1. Công trình liên quan.** Đọc được **toàn văn Lv 2021** (bản thảo tác giả đăng trên ResearchGate, 13 trang;
+`build/prior/lv2021.pdf`, không vào git). Kết quả so từng điểm ở `docs/defense/07_cong_trinh_lien_quan.md`:
+- Trùng, không còn nhận: điều kiện "mỗi từ mã còn tối đa một ô hỏng", luật must-repair theo từ (M2 khi K ≥ 1 = luật
+  theo hàng của họ khi mỗi hàng một từ mã), nguyên lý rẽ nhánh trên từ nhiều lỗi. Với K không giới hạn và mỗi hàng một
+  từ mã, TRR là trường hợp riêng của bài toán của họ.
+- Không có ở đó: ngân sách K và mục tiêu tối thiểu, must-repair theo cột (họ nói rõ là không có), chặn
+  `R + S(R+K) + K`, chặn 3^(R+S) và bước mua lại, đa thức khi S cố định, NP-đầy đủ, phân rã theo phân vùng, hiện thực
+  trên chip (thuật toán của họ là phần mềm trên máy test, nói rõ không xét BIRA).
+- Sun 2011 vẫn chỉ có tóm tắt. Đã sửa: luận văn (1.5, 2.3.1, 2.4.1, Introduction, Conclusion), `claims.yaml`
+  (L1-bound, L1-exact, đầu file; sửa luôn dòng cũ "planned (phase 5)" của L1-partition), bản khảo sát (mục 2.1, 5),
+  `docs/defense/03_hoi_dap.md`, `05_checklist.md`.
+
+**2. `SKIP_CLEAN`, bằng chứng hình thức.** `formal/skip_dp.sby`: hai bản `alloc_dp` trên vector chi phí bất kỳ, một bản
+bỏ qua các phân vùng chi phí 0; `best_total` và mọi `q` đọc lại giống nhau. PASS p4r2 (12 s), p4r4 (2,5 phút), p8r2
+(26 phút); **p16r2 không xong sau 5 giờ** (dừng ở bước 19, ngoài danh sách mặc định); đối chứng âm thất bại ở bước 2.
+`formal/skip_enum.sby`: phân vùng rỗng duyệt ra chi phí 0, không lái, không từ nào bị phân loại; PASS ở kích thước thật
+(WBITS 4, CW 30, 984 chu kỳ, 17 phút) và kích thước nhỏ; đối chứng âm thất bại.
+
+**3. Hồi quy lớn với hai tuỳ chọn bật.** `tb/mass.sh` (cùng seed, 10 shard): 180 000 bản đồ, năm cấu hình, **0 sai
+khác**, số chu kỳ giảm 7–30 % (`results/verification/rtl_mass_opt.csv`). `tb/mass_fm.sh` (13 lớp lỗi × K ∈ {0, 8} ×
+300; thêm `MASS_FM_VFLAGS`, và `tick()` của `mass_fm_main.cpp` nay `eval` pha clock thấp — chạy lại bản mặc định cho
+CSV giống hệt bản đã lưu): escape/leak/over_budget = 0 ở mọi dòng; 12 lớp giống hệt; **lỗi ghép cặp trạng thái giữa
+hai phân vùng** khác tham chiếu ở 30 die (K = 0: 55 đạt thay vì 69, thêm 14 bị loại mã 3) và 37 die (K = 8: vẫn đạt
+cả 300). Đây là cái giá đo được của việc lượt 2 không ghé phân vùng sạch (`rtl_fault_models_opt.csv`).
+
+**4. Mô hình timing macro từ SPICE.** `sram_char.py --loads` mô phỏng lại ba góc ở ba tải của bảng Liberty (1,72 /
+6,89 / 27,56 fF; `results/spice/sram_char_loads.csv`). `flow/common/sram_lib_spice.py` ghi ba tệp
+`flow/common/lib/*_spice.lib` (tt, ss, ff) từ tệp PDK, chỉ đổi `dout0`: trễ sau sườn xuống = thời điểm đạt 90 %; thêm
+một arc **sườn lên** = thời gian giá trị cũ còn được giữ; transition 10–90 %. Ràng buộc đầu vào, độ rộng xung, công
+suất, cổng 1 vẫn là số giải tích góc điển hình → **đường ghi chưa được kiểm**.
+- STA lại hai layout cũ với các tệp này (`macro_paths.sh` với `MACRO_LIB_SPICE`, `OUT_NAME`): đường đọc p10_c1 setup
+  ≥ 4,33 ns, hold ≥ **0,09 ns**; p12_c6 setup ≥ 3,50, hold ≥ 0,21 (tệp PDK báo hold ≥ 8,75 / 9,20). Số ước lượng tay
+  hôm qua (0,03 / 0,22 ở 20 fF) được thay bằng số STA này.
+- **Layout `p13_c1`** (`CONFIG=config_spice.json bash flow/librelane/run_opt.sh p13_c1`): đóng ngay lần đầu, setup
+  +1,199 ns, hold +0,087 ns ở chín góc, đường đọc setup ≥ 3,40 / hold ≥ 0,22; routing/KLayout/LVS/antenna 0, Magic 570
+  trong macro (chưa chạy blackbox), GLS 2/2. Slew 12 313 / fanout 2 878 / cap 57 ở góc chậm: không sạch sign-off.
+  `CURRENT_OPT` vẫn là `p12_c6` (công suất đo trên đó).
+
+**5. Báo cáo.** Mục 5.8.1 thêm bằng chứng hình thức, hồi quy 180 000 và "giá đo được"; 5.8.4 viết lại hai kết luận;
+mục mới 5.8.5 (2 bảng) thay bảng biên tính tay; Conclusion cập nhật. `thesis/src_vi/` không cập nhật.
+
+**Ghi chú vận hành.** Job nền trong WSL chết khi lệnh `wsl` khởi động nó kết thúc (hồi quy 20 000 bản đồ × 3 phải chạy
+lại): giữ một lệnh `wsl` gắn tới khi xong. Ổ C: còn 19 GB (mỗi run LibreLane 3 GB; `p12_c1` có thể xoá nếu cần chỗ).
+
 ## 2026-12-15 — Pha 12: hai tuỳ chọn tối ưu của lõi, layout p12_c6, công suất có vector, SPICE macro
 
 Tuần 1 của kế hoạch hai tuần trước ngày bảo vệ (100 % ASIC, không có bo FPGA). Mọi thay đổi RTL là **tham số mặc định

@@ -9,6 +9,8 @@
 # one cell the report has a "MACRO=<cell>" line before the groups of each macro.
 # MACRO_PORT1=1 adds the paths of the macro's second port (addr1/csb1 setup and hold, dout1 launch) and restricts the
 # write group to port 0; tools/sta_summaries.py then also writes macro_paths_port1.csv.
+# MACRO_LIB_SPICE=<dir> reads the corner-specific macro liberty of that directory (flow/common/lib, read timing of dout0
+# from circuit simulation) instead of MACRO_LIBS; OUT_NAME (default macro_path_groups.rpt) names the report.
 # Writes build/export_p4/asic/<tag>/macro_path_groups.rpt (override: EXPORT_DIR) and then runs
 # tools/sta_summaries.py there, which derives macro_paths.csv.
 set -euo pipefail
@@ -39,7 +41,13 @@ set pv $env(PDK_LIBRELANE)
 regexp {^(min|nom|max)_(.*)$} $corner -> rc pvt
 set libmap {ss_100C_1v60 sky130_fd_sc_hd__ss_100C_1v60.lib tt_025C_1v80 sky130_fd_sc_hd__tt_025C_1v80.lib ff_n40C_1v95 sky130_fd_sc_hd__ff_n40C_1v95.lib}
 read_liberty "$pv/libs.ref/sky130_fd_sc_hd/lib/[dict get $libmap $pvt]"
-foreach l $env(MACRO_LIBS) { read_liberty "$pv/libs.ref/sky130_sram_macros/lib/$l" }
+if { [info exists ::env(MACRO_LIB_SPICE)] } {
+    # corner-specific macro liberty with the simulated read timing (flow/common/sram_lib_spice.py)
+    set tagmap {ss_100C_1v60 SS_1p6V_100C tt_025C_1v80 TT_1p8V_25C ff_n40C_1v95 FF_1p95V_n40C}
+    read_liberty "$::env(MACRO_LIB_SPICE)/sky130_sram_1kbyte_1rw1r_32x256_8_[dict get $tagmap $pvt]_spice.lib"
+} else {
+    foreach l $env(MACRO_LIBS) { read_liberty "$pv/libs.ref/sky130_sram_macros/lib/$l" }
+}
 set top $env(DESIGN)
 read_verilog "$run/final/nl/$top.nl.v"
 link_design $top
@@ -77,11 +85,11 @@ foreach cell $env(MACRO_CELLS) {
 }
 __TCL_END__
 
-rpt="$out/macro_path_groups.rpt"
+rpt="$out/${OUT_NAME:-macro_path_groups.rpt}"
 : > "$rpt"
 for c in max_ss_100C_1v60 nom_ss_100C_1v60 min_ss_100C_1v60 max_tt_025C_1v80 nom_tt_025C_1v80 \
          min_tt_025C_1v80 max_ff_n40C_1v95 nom_ff_n40C_1v95 min_ff_n40C_1v95; do
   echo "=================== $c ===================" >> "$rpt"
   CORNER="$c" sta -no_init -exit "$tcl" >> "$rpt" 2>&1 </dev/null
 done
-python3 tools/sta_summaries.py "$out"
+[ "${OUT_NAME:-macro_path_groups.rpt}" = macro_path_groups.rpt ] && python3 tools/sta_summaries.py "$out" || true

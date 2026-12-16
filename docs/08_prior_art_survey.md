@@ -37,7 +37,7 @@ mức. Tài liệu này thay cho phần đánh giá tính mới trong `docs/01_r
 | Sun, Zhao, Wang, Zheng, Zhang, ISAS 2011 | A | BIRA giá rẻ tận dụng ECC trên chip, "same soft error tolerance" | Chưa đọc được thuật toán |
 | Wu, Chen, Lee, Lin, Wu, Tien, ITC 2012 (EEMR) | A | Sắp thứ tự ECC và BIRA để tăng yield; dùng bitmap lỗi thật của hơn 100 000 bộ nhớ | Luồng back-end, không phải bộ phân bổ chính xác |
 | Lu, Tsai, Hashizume, ATS 2015 và TVLSI 2016 (EBISR) | A | ECC sửa lỗi đơn trước, spare cho phần còn lại (ESP); giai đoạn online để giữ độ tin cậy ban đầu | Heuristic, ECC trước; không ngân sách |
-| Lv, Sun, Xin, Zheng, IEEE TC 2021 | E | RA tối ưu cho bộ nhớ có spare và ECC trong bộ nhớ; must-repair theo từ mã cho hàng, có nhắc must-repair cột; cây tìm kiếm lai | Chạy trên máy test, DRAM; trong trích đoạn không thấy ngân sách hay chặn trên |
+| Lv, Sun, Xin, Zheng, IEEE TC 2021 | **G (toàn văn, 15/12/2026)** | RA tối ưu cho mảng con DRAM có hàng/cột dự phòng và ECC sửa một bit trong bộ nhớ; điều kiện "mỗi từ mã còn tối đa một ô hỏng"; must-repair cho hàng (N_EUCD − N_EUCW > SC), nói rõ không có must-repair cho cột; lọc EUCW/EUCD cô lập; dừng sớm; cây tìm kiếm lai duyệt theo chiều sâu; thêm một heuristic | Phần mềm trên máy test (nói rõ không xét BIRA); không ngân sách, mục tiêu chỉ là sửa được; không chặn trên bộ lưu lỗi; số nút tệ nhất là hàm mũ theo số lỗi. Trùng với đề tài: điều kiện sửa được, luật must-repair theo từ (M2), nguyên lý rẽ nhánh trên từ nhiều lỗi. So sánh từng điểm: `docs/defense/07_cong_trinh_lien_quan.md` mục 4 |
 | Han, Lee, Lee, Kang, IEEE Access 2021 | A, E | RA khớp mẫu có xét ECC; "8.6 times higher reliability" nhờ dùng ECC ít hơn | Máy test, heuristic khớp mẫu |
 | Yeon et al., ITC 2026, "A Novel Approach Enables Synergy between Repair Algorithm and Multi-Bit On-Die ECC in HBM" | A | Phân tích lỗi phía máy test (EDS) kết hợp thuật toán sửa với ECC nhiều bit trên die của HBM, dùng dữ liệu ô lỗi | DRAM/HBM, phía máy test, ECC sửa cụm; không có ngân sách theo số từ, không phải bộ phân bổ chính xác trên chip |
 | Cha, Gupta, ATS 2011; Kim et al., TVLSI 2012 | A | Mô hình thiết kế: chọn số spare và độ mạnh ECC theo yield/diện tích | Mô hình lúc thiết kế, không phải thuật toán phân bổ |
@@ -190,9 +190,15 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 
 ## 5. Rủi ro còn lại và cổng tính mới
 
-- Ba điểm mức 1 có thể trùng một phần với Lv 2021 (must-repair theo từ mã, cây tìm kiếm) hoặc Sun 2011
-  (BIRA trên chip với ECC), vì chưa đọc được toàn văn. Cách giảm rủi ro: diễn đạt có điều kiện, và trích
-  hai bài này ngay cạnh mỗi tuyên bố.
+- **Lv 2021 đã đọc toàn văn (15/12/2026).** Hai thành phần của Chương 2 có ở đó và không được nhận là mới: luật
+  must-repair theo từ (M2 với K ≥ 1 = luật theo hàng của họ khi mỗi hàng một từ mã) và nguyên lý rẽ nhánh trên
+  từ nhiều lỗi. Ba điểm mức 1 vẫn đứng với phát biểu đã thu hẹp: ngân sách K và mục tiêu tối thiểu, luật theo
+  cột (M1), chặn `R + S(R+K) + K`, chặn 3^(R+S) và bước mua lại, đa thức khi S cố định, NP-đầy đủ, phân rã theo
+  phân vùng, làm trên chip. Với K không giới hạn và mỗi hàng một từ mã, TRR là trường hợp riêng của bài toán
+  của Lv 2021.
+- Sun 2011 (BIRA trên chip với ECC) vẫn chỉ có tóm tắt; Lv 2021 (cùng tác giả liên hệ) viết rằng bài toán
+  phân tích sửa chữa cho bộ nhớ có cả dự phòng và ECC "chưa từng được khảo sát", đây là bằng chứng gián tiếp,
+  không thay được việc đọc. Cách giảm rủi ro: diễn đạt có điều kiện và trích bài này cạnh mỗi tuyên bố.
 - Bài Siemens ITC 2026 mới có tóm tắt; nếu nó định nghĩa ngân sách theo số từ thì tuyên bố về K phải thu
   hẹp thêm (chỉ còn "chính xác, trên chip, có chứng minh").
 - **Cổng tính mới:** chạy lại tìm kiếm có mục tiêu trước pha 5 (nhiều bộ nhớ), trước pha 6 (vận hành) và
@@ -204,6 +210,7 @@ Sổ tuyên bố đầy đủ, kèm file bằng chứng và lệnh tái lập: `
 | 2026-11-27 | Pha 5, nhiều bộ nhớ (8 truy vấn, chỉ đọc tóm tắt và phần đầu bằng sáng chế) | Thêm 5 công trình về chia sẻ dự phòng giữa các bộ nhớ (mục 2.3), trong đó cơ chế gộp từ dự phòng đã có. Chưa thấy: phân bổ chính xác chung từ dự phòng gộp và ngân sách ECC toàn chip. TRIAD-M giữ mức 2 (kỹ thuật); phần mức 1 chỉ là Mệnh đề 8 áp cho nhiều bộ nhớ |
 | 2026-11-29 | Pha 6, sửa khi vận hành (8 truy vấn, đọc tóm tắt, phần đầu bằng sáng chế và trích đoạn mục 3 của Su 2005) | Mọi thành phần của TRIAD-L đều có công trình trước: scrub có ghi lại, phân biệt cứng/mềm bằng ghi lại rồi đọc lại (Su 2005, US 12,340,861), ngưỡng đếm lỗi (IBM EP 0530554, Shuma), chuyển từ còn sửa được sang spare (Mayuga), scrub qua cổng thứ hai tận dụng chu kỳ rỗi (Open Logic FT), so chính sách bằng mô hình vòng đời (FaultSim, IBM 1984). Thêm 9 dòng vào mục 2.4. TRIAD-L giữ **mức 3** (tích hợp); không có tuyên bố mức 1 hay mức 2 mới nào về cơ chế. Phần đo được của đề tài: hiện thực mở trên macro thật, scoreboard toàn vẹn dữ liệu, và so chính sách với cùng bộ cấp phát chính xác và cùng ngân sách K |
 | 2026-12-01 | Trước bản cuối, ba tuyên bố mức 1 (6 truy vấn, chỉ đọc tóm tắt) | Không thấy công trình nào phát biểu chặn `R + S(R+K) + K`, bài toán có ngân sách theo số từ nhờ ECC, hay quy hoạch động chung theo phân vùng. Thêm ba công trình: Yeon et al. ITC 2026 (ECC nhiều bit + thuật toán sửa cho HBM, phía máy test), Chang–Li–Huang 2008 (BIRA với hàng, cột và từ dự phòng, heuristic) và Schöber 2001 (từ dự phòng); hai bài sau phải được trích trong paper. Bài Siemens ITC 2026 vẫn chỉ có tóm tắt, không rõ định nghĩa ngân sách. Ba tuyên bố mức 1 giữ nguyên, vẫn kèm điều kiện "theo hiểu biết của chúng tôi, dựa trên tóm tắt" |
+| 2026-12-15 | Lv 2021, toàn văn (bản thảo được chấp nhận trên ResearchGate, 13 trang); tìm lại Sun 2011 (2 truy vấn, chỉ có tóm tắt) | Ba điểm mức 1 đứng vững sau khi thu hẹp: luật must-repair theo từ và nguyên lý rẽ nhánh trên từ nhiều lỗi đã có ở Lv 2021 và không còn được nhận; không thấy ngân sách, chặn trên bộ lưu lỗi, luật theo cột, bước mua lại, kết quả độ phức tạp hay phân rã theo phân vùng ở đó. Luận văn (mục 1.5, 2.3.1, 2.4.1, Conclusion), `claims.yaml` và `docs/defense/07_cong_trinh_lien_quan.md` đã cập nhật |
 
 ## 6. Truy vấn đã dùng (rút gọn)
 

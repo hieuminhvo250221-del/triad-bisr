@@ -158,6 +158,11 @@ BIST_REF= BIST_LABEL=opt BIST_VFLAGS="-GSKIP_CLEAN=1 -GCLK_GATE=1" BIST_DIR=buil
 bash flow/librelane/run_opt.sh <tag>        # LibreLane run of the core with both options (flow/librelane/triad_bisr_top/config_opt.json); export with CONFIG=config_opt.json EXPORT_DIR=... flow/librelane/export.sh <tag>
 bash flow/power/vcd_power.sh <tag>          # vector-based power of a routed core netlist: gate-level VCD of three windows + OpenSTA read_vcd -> build/export/power/<tag>/ (~4 min)
 python model/analysis/sram_char.py build/spice   # ngspice read access of the macro in the three STA corners (trimmed schematic netlist, ~12 min); python tools/spice_margins.py <results/asic/tag> <sram_char.csv> <out.csv> puts the times into the read-path margins
+MASS_FM_VFLAGS="-GSKIP_CLEAN=1 -GCLK_GATE=1" MASS_FM_DIR=build/p13/fm_opt MASS_FM_OUT=build/p13/fm_opt_out bash tb/mass_fm.sh   # fault classes with the options on: exits non-zero (67 expected differences in cf_st_other); escape/leak/over_budget must be 0
+python model/analysis/sram_char.py build/spice --runs tt:20,ss:20,ff:20 --loads 1.7225,6.89,27.56 --csv sram_char_loads.csv   # read access at the three Liberty table loads (~1.5 h with 2 jobs)
+python flow/common/sram_lib_spice.py $SRAM_MACRO_DIR/lib/sky130_sram_1kbyte_1rw1r_32x256_8_TT_1p8V_25C.lib build/spice/sram_char_loads.csv flow/common/lib   # the three macro Liberty files with the simulated dout0 timing (committed in flow/common/lib)
+CONFIG=config_spice.json bash flow/librelane/run_opt.sh <tag>   # core with both options, laid out with those Liberty files (p13_c1)
+MACRO_LIB_SPICE=$PWD/flow/common/lib OUT_NAME=macro_path_groups_spice.rpt EXPORT_DIR=build/export/asic/<tag> bash flow/librelane/macro_paths.sh <tag>   # macro-path STA of an existing run with those files
 python tools/check_claims.py                # claim register: evidence files and bibliography keys exist (--strict at the end)
 ```
 
@@ -196,6 +201,11 @@ python tools/check_claims.py                # claim register: evidence files and
   otherwise, for `u_march`/`u_enum`/`u_dp`/`u_audit`). `formal/skip_eq.sby` proves `SKIP_CLEAN = 0` cycle-identical to `formal/ref/bisr_ctrl_p11.v`;
   `p12_c6` (`results/asic/CURRENT_OPT`) is the layout with both on. A latch sits in the clock path of that variant: a cycle-based harness must
   evaluate the low clock phase (`tick()` of `tb/verilator/mass_main.cpp`). TRIAD-M, TRIAD-L and the SoC do not have the options.
+- Phase 13: `flow/common/lib/*_spice.lib` replace only the `dout0` timing of the PDK Liberty file (falling-edge delay, an added rising-edge arc for
+  the cleared output); input constraints stay analytical, so the write path is not covered. `formal/skip_dp.sby` (tasks p4r2, p8r2, p4r4 in the default
+  list; p16r2 does not finish) and `formal/skip_enum.sby` back the SKIP_CLEAN argument. The prior-art comparison with the full text of Lv 2021 is in
+  `docs/defense/07_cong_trinh_lien_quan.md`: the must-repair rule for words and branching on a multi-fault word are NOT claimed.
+- A background job started inside a `wsl` command dies when that command returns; keep one `wsl` call attached for the whole job.
 - `tools/sync_results.sh` copies everything under the mirror's `build/export/`, which still holds old exports: on 2026-12-15 it overwrote seven
   tracked files of `results/` and added 125 stray ones (restored with git). Copy the directories you produced instead until `build/export/` is cleaned.
 - Phase 10 added the budget audit: `rtl/ecc_audit.v` (ECC-word store), `formal/audit*` (its proofs), audit states in

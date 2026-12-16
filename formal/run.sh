@@ -11,13 +11,18 @@
 #   audit_eq.sby   ecc_audit_p cycle-identical to ecc_audit at the small size (abc pdr, unbounded)
 #   skip_eq.sby    bisr_ctrl SKIP_CLEAN=0 cycle-identical to the p11 sequencer (abc pdr, unbounded)
 #   skip_ne.sby    negative control: SKIP_CLEAN=1 must fail (bounded; not in the default list)
+#   skip_dp.sby    skipping a fault-free partition does not change the DP plan (complete bounded check;
+#                  tasks p4r2 p8r2 p4r4 in the default list; p16r2 and neg are not: p16r2 did not
+#                  finish in 5 h, neg is the negative control)
+#   skip_enum.sby  an empty window enumerates to "no cost, no steering" (bounded; task small in the
+#                  default list, task real (WBITS=4 CW=30, ~980 steps) is not)
 #   audit_eq_big.sby  the same at the real size (bounded, depth 45, 30 min limit; not in the default list)
 # Usage: bash formal/run.sh [file | file:task ...]     (default: all)
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p ../build/formal
 fail=0
-[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit audit_p audit_eq skip_eq
+[ "$#" -eq 0 ] && set -- ecc roundtrip dp steer audit audit_p audit_eq skip_eq skip_dp:p4r2 skip_dp:p8r2 skip_dp:p4r4 skip_enum:small
 for it in "$@"; do
   f="${it%%:*}"; task=""; [ "$it" != "$f" ] && task="${it#*:}"
   log="../build/formal/$f${task:+_$task}.log"

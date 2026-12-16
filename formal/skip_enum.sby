@@ -1,0 +1,27 @@
+[tasks]
+small
+real
+neg
+
+[options]
+mode bmc
+small: depth 70
+real: depth 990
+neg: depth 70
+real: timeout 1800
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal skip_enum_formal.v
+read -formal alloc_enum.v
+small: chparam -set WBITS 2 -set R 2 -set CW 6 skip_enum_formal
+real: chparam -set WBITS 4 -set R 2 -set CW 30 skip_enum_formal
+neg: chparam -set WBITS 2 -set R 2 -set CW 6 -set FAULT 1 skip_enum_formal
+prep -top skip_enum_formal
+flatten
+
+[files]
+skip_enum_formal.v
+../rtl/alloc_enum.v

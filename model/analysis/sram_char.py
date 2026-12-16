@@ -51,7 +51,7 @@ CORNERS = {"tt": ("tt", 1.80, 25), "ss": ("ss", 1.60, 100), "ff": ("ff", 1.95, -
 KEEP_ROWS, KEEP_COLS = {0, 127}, {0, 1}
 ADDR_A, ADDR_B = 0x00, 0xFE  # row 0 and row 127, column-mux input 0
 SLEW = 0.2e-9  # 0-100 % edge of every input
-LOAD = 20e-15  # on each data output
+LOAD = 20e-15  # default load on each data output; --loads sweeps it
 T_FIRST = 5e-9  # first rising clock edge
 IDLE = 1  # clock cycles before the first access
 TMAX = 100e-12  # largest time step
@@ -211,7 +211,7 @@ def edge(period: float, k: int) -> float:
     return T_FIRST + (IDLE + k) * period
 
 
-def deck(corner: str, period: float, ports: list[str], classes: dict[tuple[str, str], int]) -> str:
+def deck(corner: str, period: float, ports: list[str], classes: dict[tuple[str, str], int], load: float = LOAD) -> str:
     model, vdd, temp = CORNERS[corner]
     change = lambda k: edge(period, k) - period / 2  # inputs change in the middle of the low phase
     n = len(CYCLES)
@@ -258,7 +258,7 @@ def deck(corner: str, period: float, ports: list[str], classes: dict[tuple[str, 
         f"Vdin din 0 {pwl(din, 1, vdd)}", f"Varow arow 0 {pwl(row, 0, vdd)}",
         "Xsram " + " ".join(net[p] for p in ports) + f" {MACRO_NAME}",
     ]
-    lines += [f"Cq{i} q{i} 0 {LOAD:.3e}" for i in range(32)]
+    lines += [f"Cq{i} q{i} 0 {load:.3e}" for i in range(32)]
     lines += [".option reltol=1e-3 abstol=1e-12 vntol=1e-5 method=gear",
               ".control", "set wr_singlescale", "set wr_vecnames",
               "save " + " ".join(f"v({p})" for p in PROBES),  # only these vectors are kept in memory
@@ -287,7 +287,7 @@ def value_at(t: list[float], v: list[float], when: float) -> float:
     return v[-1]
 
 
-def measure(work: Path, corner: str, period: float) -> dict:
+def measure(work: Path, corner: str, period: float, load: float = LOAD) -> dict:
     _, vdd, temp = CORNERS[corner]
     rows = [ln.split() for ln in (work / "waves.txt").read_text().splitlines()]
     names = [n.lower() for n in rows[0]]
@@ -296,7 +296,7 @@ def measure(work: Path, corner: str, period: float) -> dict:
     t = col["time"]
     sig = lambda p: col[f"v({p})"]
     half = vdd / 2
-    res = dict(corner=corner, vdd=vdd, temp_c=temp, period_ns=period * 1e9, load_ff=LOAD * 1e15, slew_ns=SLEW * 1e9)
+    res = dict(corner=corner, vdd=vdd, temp_c=temp, period_ns=period * 1e9, load_ff=round(load * 1e15, 4), slew_ns=SLEW * 1e9)
     ok = True
     delays = {0: [], 1: []}
     settle = []  # rising output at 90 % of VDD
@@ -331,15 +331,28 @@ def measure(work: Path, corner: str, period: float) -> dict:
     t4 = crossing(t, sig("clk"), half, True, edge(period, 4) - SLEW, edge(period, 4) + 2 * SLEW)
     th = crossing(t, sig("q0"), 0.9 * vdd, False, t4, edge(period, 5))
     res["q_held_after_rise_ns"] = round((th - t4) * 1e9, 3) if th is not None else ""
+    # 10-90 % transition times (the slew thresholds of the macro's Liberty file): the rising output of the
+    # read of a 1, and the falling output when that 1 is cleared after the next rising edge
+    r10 = crossing(t, sig("q0"), 0.1 * vdd, True, t3, edge(period, 4))
+    r90 = crossing(t, sig("q0"), 0.9 * vdd, True, t3, edge(period, 4))
+    f10 = crossing(t, sig("q0"), 0.1 * vdd, False, t4, edge(period, 5))
+    res["q_rise_1090_ns"] = round((r90 - r10) * 1e9, 3) if None not in (r10, r90) else ""
+    res["q_fall_1090_ns"] = round((f10 - th) * 1e9, 3) if None not in (f10, th) else ""
     res["reads_correct"] = int(ok)
     return res
 
 
+def run_dir(root: Path, corner: str, period: float, load: float) -> Path:
+    """Run directory; the default load keeps the name of the first runs."""
+    name = f"{corner}_{period * 1e9:g}ns"
+    return root / (name if abs(load - LOAD) < 1e-18 else f"{name}_{load * 1e15:g}fF")
+
+
 def run(task) -> dict:
-    root, corner, period, ports, classes = task
-    work = root / f"{corner}_{period * 1e9:g}ns"
+    root, corner, period, load, ports, classes = task
+    work = run_dir(root, corner, period, load)
     work.mkdir(parents=True, exist_ok=True)
-    (work / "tb.spice").write_text(deck(corner, period, ports, classes))
+    (work / "tb.spice").write_text(deck(corner, period, ports, classes, load))
     (work / ".spiceinit").write_text(SPICEINIT)
     (work / "waves.txt").unlink(missing_ok=True)
     t0 = time.time()
@@ -347,8 +360,8 @@ def run(task) -> dict:
         rc = subprocess.run(["ngspice", "-b", "tb.spice"], cwd=work, stdout=log, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL).returncode
     if rc or not (work / "waves.txt").exists():
-        return dict(corner=corner, period_ns=period * 1e9, reads_correct=0, error=f"ngspice exit {rc}")
-    res = measure(work, corner, period)
+        return dict(corner=corner, period_ns=period * 1e9, load_ff=round(load * 1e15, 4), reads_correct=0, error=f"ngspice exit {rc}")
+    res = measure(work, corner, period, load)
     res["sim_minutes"] = round((time.time() - t0) / 60, 1)
     return res
 
@@ -357,6 +370,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
     ap.add_argument("--runs", default="tt:20,ss:20,ff:20,ss:10", help="corner:period in ns, comma separated")
+    ap.add_argument("--loads", default="20", help="output loads in fF, comma separated; every run is repeated for each")
+    ap.add_argument("--csv", default="sram_char.csv", help="name of the result file inside the output directory")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--measure-only", action="store_true", help="re-read waves.txt of earlier runs")
     ap.add_argument("--must-pass", default="tt:20,ss:20,ff:20", help="runs whose reads must be correct")
@@ -368,7 +383,7 @@ def main() -> None:
     tasks = []
     for item in a.runs.split(","):
         corner, _, ns = item.partition(":")
-        tasks.append((a.out, corner, float(ns) * 1e-9, ports))
+        tasks += [(a.out, corner, float(ns) * 1e-9, float(ld) * 1e-15, ports) for ld in a.loads.split(",")]
     if not a.measure_only:
         classes = classes_of(text)
         for corner in sorted({t[1] for t in tasks}):
@@ -377,14 +392,14 @@ def main() -> None:
             print(check_models(a.out, corner, classes, info), f"{n} device lines rewritten")
         tasks = [t + (classes,) for t in tasks]
     if a.measure_only:
-        rows = [measure(root / f"{c}_{p * 1e9:g}ns", c, p) for root, c, p, *_ in tasks]
+        rows = [measure(run_dir(root, c, p, ld), c, p, ld) for root, c, p, ld, *_ in tasks]
     else:
         with ThreadPoolExecutor(a.jobs) as ex:
             rows = list(ex.map(run, tasks))
     keys = []
     for r in rows:
         keys += [k for k in r if k not in keys]
-    with open(a.out / "sram_char.csv", "w", newline="") as fh:
+    with open(a.out / a.csv, "w", newline="") as fh:
         w = csv.DictWriter(fh, keys, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)

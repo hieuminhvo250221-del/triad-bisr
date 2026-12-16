@@ -5,7 +5,8 @@
 - [ ] Đọc lại `01_tom_tat.md` và `03_hoi_dap.md`; tự trả lời thành tiếng từng câu, nhất là nhóm A (tính mới) và D (layout).
 - [ ] Nhờ thầy hướng dẫn đọc bảng đối chiếu định lý ở mục 8 của `docs/04_theory.md` và Bảng II của paper: Lean loại lỗi
       suy luận, không loại việc phát biểu khác ý định.
-- [ ] Hỏi thầy về toàn văn hai bài gần nhất (Lv et al., IEEE TC 2021; Sun et al., ISAS 2011) và bài Siemens ITC 2026.
+- [x] Lv et al., IEEE TC 2021: đã đọc toàn văn ngày 15/12 (bản tác giả đăng trên ResearchGate, `build/prior/lv2021.pdf`); so sánh ở `07_cong_trinh_lien_quan.md`.
+- [ ] Hỏi thầy về toàn văn Sun et al., ISAS 2011 và bài Siemens ITC 2026 (mới có tóm tắt).
       Nếu đọc được và thấy trùng, phải thu hẹp tuyên bố mức 1 tương ứng trong `docs/claims.yaml`, paper và slide.
 - [ ] Xác nhận thời lượng trình bày (kịch bản đang soạn cho 15 phút) và ngôn ngữ nói.
 - [ ] Xác nhận tên trường viết đầy đủ trên trang bìa theo mẫu của khoa.

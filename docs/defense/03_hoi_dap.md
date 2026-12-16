@@ -10,15 +10,17 @@ Ba điểm, đều hẹp và có chứng minh: (a) sau must-repair có tính t�
 `R + S(R+K) + K` từ lỗi, và chặn này đạt được; (b) bộ giải chính xác tối thiểu hoá số từ nhờ ECC dưới ngân sách K,
 đa thức khi số cột dự phòng cố định, và bài toán NP-đầy đủ với mọi K cố định; (c) với cột dự phòng lái theo phân vùng,
 tối ưu toàn cục có được bằng quy hoạch động trên các phân vùng với từ dự phòng và K dùng chung. Luôn nói kèm: "theo
-hiểu biết của chúng tôi, dựa trên tóm tắt của các công trình đã khảo sát".
+hiểu biết của chúng tôi, dựa trên toàn văn bài Lv 2021 và tóm tắt của các công trình khác đã khảo sát". Không nhận:
+luật must-repair theo từ và nguyên lý rẽ nhánh trên từ nhiều lỗi (đã có ở Lv 2021).
 Nguồn: `docs/claims.yaml` (L1-*), `docs/04_theory.md`, `lean/`.
 
 **2. Dùng ECC để sửa lỗi cứng thì đã có rồi, vậy khác gì?**
 Đúng, đã có và đề tài không nhận. EBISR (Lu, 2015–2016) dùng ECC trước rồi mới tới dự phòng, là heuristic. Lv et al.
-(2021) có phân tích tối ưu nhưng chạy trên máy test cho DRAM. Siemens (2024–2026) cho người dùng chọn sau silicon phần
+(2021, đã đọc toàn văn) có phân tích tối ưu bằng tìm kiếm cho hàng/cột dự phòng với ECC, là phần mềm trên máy test
+cho DRAM, không có ngân sách và không có chặn độ phức tạp. Siemens (2024–2026) cho người dùng chọn sau silicon phần
 ECC dành cho yield. Đề tài khác ở chỗ: tối thiểu hoá **chính xác** số từ nhờ ECC dưới một ngân sách **tính theo số từ**,
-làm **trên chip**, có chứng minh. Giới hạn: phần lớn các bài này tôi chỉ đọc được tóm tắt.
-Nguồn: `docs/08_prior_art_survey.md` mục 2.1, Bảng I của paper.
+làm **trên chip**, có chứng minh. Giới hạn: trừ Lv 2021, phần lớn các bài này tôi chỉ đọc được tóm tắt.
+Nguồn: `docs/defense/07_cong_trinh_lien_quan.md`, `docs/08_prior_art_survey.md` mục 2.1, Bảng I của paper.
 
 **3. Ngân sách K có phải ý tưởng của đề tài không?**
 Không. Giới hạn do người dùng đặt cho phần ECC dùng để sửa đã có trong bài báo, sản phẩm và bằng sáng chế. K ở đây
@@ -37,9 +39,9 @@ vùng, và nó tốn sáu bit kiểm tra mỗi từ cùng bảng lái cột. **K
 Nguồn: `results/automb/`, mục IV-B của paper.
 
 **6. Vì sao tin là chưa ai làm ba điểm đó?**
-Không dám khẳng định tuyệt đối. Có bốn lượt tìm kiếm có ghi lại truy vấn (23/11, 27/11, 29/11, 1/12/2026). Hai bài
-gần nhất (Lv 2021, Sun 2011) tôi chưa đọc toàn văn; bài Siemens ITC 2026 mới có tóm tắt. Vì vậy mọi tuyên bố mức 1
-đều viết có điều kiện. Nguồn: mục 5 và 6 của `docs/08_prior_art_survey.md`.
+Không dám khẳng định tuyệt đối. Có năm lượt tìm kiếm có ghi lại (23/11, 27/11, 29/11, 1/12, 15/12/2026). Bài gần
+nhất, Lv 2021, đã đọc toàn văn và đã so từng điểm (file 07); Sun 2011 và bài Siemens ITC 2026 mới có tóm tắt. Vì vậy
+mọi tuyên bố mức 1 vẫn viết có điều kiện. Nguồn: mục 5 và 6 của `docs/08_prior_art_survey.md`.
 
 ## B. Lý thuyết
 
